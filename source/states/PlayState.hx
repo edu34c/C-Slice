@@ -1296,9 +1296,9 @@ class PlayState extends MusicBeatState
 
 		var tempScore:String;
 		if (!instakillOnMiss)
-			tempScore = Language.getPhrase('score_text', 'Score: {1} | Misses: {2} | Rating: {3}', [songScore, songMisses, str]);
+			tempScore = Language.getPhrase('score_text', 'Puntos: {1} | Fallos: {2} | Rango: {3}', [songScore, songMisses, str]);
 		else
-			tempScore = Language.getPhrase('score_text_instakill', 'Score: {1} | Rating: {2}', [songScore, str]);
+			tempScore = Language.getPhrase('score_text_instakill', 'Puntos: {1} | Rango: {2}', [songScore, str]);
 		scoreTxt.text = tempScore;
 	}
 
