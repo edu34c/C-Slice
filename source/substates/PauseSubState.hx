@@ -39,6 +39,8 @@ class PauseSubState extends MusicBeatSubstate
 
 	var missingTextBG:FlxSprite;
 	var missingText:FlxText;
+	var pauseBackground:FlxSprite;
+	var isClosing:Bool = false;
 
 	var inVid:Bool;
 
@@ -122,6 +124,7 @@ class PauseSubState extends MusicBeatSubstate
 		FlxG.sound.list.add(pauseMusic);
 
 		var bg:FlxSprite = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
+		pauseBackground = bg;
 		bg.scale.set(FlxG.width, FlxG.height);
 		bg.updateHitbox();
 		bg.alpha = 0;
@@ -174,7 +177,14 @@ class PauseSubState extends MusicBeatSubstate
 		levelDifficulty.x = FlxG.width - (levelDifficulty.width + 20);
 		blueballedTxt.x = FlxG.width - (blueballedTxt.width + 20);
 
-		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
+		FlxTween.tween(bg, {alpha: 1}, 0.4, {
+			ease: FlxEase.quartInOut,
+			onComplete: function(tween:FlxTween)
+			{
+				if (!isClosing && PlayState.instance != null)
+					PlayState.instance.persistentDraw = false;
+			}
+		});
 		FlxTween.tween(levelInfo, {alpha: 1, y: 20}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
 		FlxTween.tween(levelDifficulty, {alpha: 1, y: levelDifficulty.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.5});
 		FlxTween.tween(blueballedTxt, {alpha: 1, y: blueballedTxt.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.7});
@@ -241,10 +251,12 @@ class PauseSubState extends MusicBeatSubstate
 
 		super.update(elapsed);
 
+		if (isClosing)
+			return;
+
 		if (controls.BACK)
 		{
-			specialAction = RESUME;
-			close();
+			closeWithFade(RESUME);
 			return;
 		}
 
@@ -376,8 +388,7 @@ class PauseSubState extends MusicBeatSubstate
 			{
 				case "Resume":
 					CacheSystem.clearUnusedMemory();
-					specialAction = RESUME;
-					close();
+					closeWithFade(RESUME);
 				case 'Change Difficulty':
 					menuItems = difficultyChoices;
 					deleteSkipTimeText();
@@ -454,8 +465,7 @@ class PauseSubState extends MusicBeatSubstate
 				default:
 					if (selectedOption == cutscene_skipTxt)
 					{
-						specialAction = SKIP;
-						close();
+						closeWithFade(SKIP);
 					}
 					else if (selectedOption == cutscene_resetTxt)
 					{
@@ -463,12 +473,45 @@ class PauseSubState extends MusicBeatSubstate
 							restartSong();
 						else
 						{
-							specialAction = RESTART;
-							close();
+							closeWithFade(RESTART);
 						}
 					}
 			}
 		}
+	}
+
+	function closeWithFade(action:PauseSpecialAction):Void
+	{
+		if (isClosing)
+			return;
+
+		isClosing = true;
+		specialAction = action;
+
+		if (PlayState.instance != null)
+			PlayState.instance.persistentDraw = true;
+
+		if (pauseBackground == null)
+		{
+			close();
+			return;
+		}
+
+		FlxTween.cancelTweensOf(pauseBackground);
+		FlxTween.tween(pauseBackground, {alpha: 0}, 0.3, {
+			ease: FlxEase.quartInOut,
+			onComplete: function(tween:FlxTween)
+			{
+				close();
+			}
+		});
+	}
+
+	override function close()
+	{
+		if (PlayState.instance != null)
+			PlayState.instance.persistentDraw = true;
+		super.close();
 	}
 
 	function deleteSkipTimeText()
