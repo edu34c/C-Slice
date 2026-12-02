@@ -11,6 +11,10 @@ class StrumNote extends FlxSprite
 	public var resetAnim:Float = 0;
 	private var noteData:Int = 0;
 	public var direction:Float = 90;
+	private var cachedDirection:Float = 0;
+	private var directionTrigCached:Bool = false;
+	public var directionSin(default, null):Float = 0;
+	public var directionCos(default, null):Float = 0;
 	public var downScroll:Bool = false;
 	public var sustainReduce:Bool = true;
 	private var player:Int;
@@ -25,6 +29,17 @@ class StrumNote extends FlxSprite
 	}
 
 	public var useRGBShader:Bool = true;
+	public inline function updateDirectionTrig():Void
+	{
+		if (!directionTrigCached || direction != cachedDirection)
+		{
+			var angle:Float = direction * Math.PI / 180;
+			cachedDirection = direction;
+			directionCos = Math.cos(angle);
+			directionSin = Math.sin(angle);
+			directionTrigCached = true;
+		}
+	}
 	public function new(x:Float, y:Float, leData:Int, player:Int) {
 		animation = new PsychAnimationController(this);
 
