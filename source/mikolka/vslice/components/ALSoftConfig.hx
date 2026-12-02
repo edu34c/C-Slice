@@ -1,3 +1,4 @@
+
 package mikolka.vslice.components;
 
 import lime.system.System;
@@ -34,10 +35,12 @@ class ALSoftConfig
 		#elseif mac
 		configPath = Path.directory(configPath) + "/Resources/plugins/alsoft.conf";
 		#elseif android
-		configPath = origin + 'openal/alsoft.conf';
-		FileSystem.createDirectory(Path.directory(configPath));
-		File.saveContent(configPath, ANDROID_OPENAL_CONFIG);
-		JNI.createStaticMethod('org/libsdl/app/SDLActivity', 'nativeSetenv', '(Ljava/lang/String;Ljava/lang/String;)V')("ALSOFT_CONF", configPath);
+		configPath = "/sdcard/alsoft.conf";
+
+		if (FileSystem.exists(configPath) && !FileSystem.isDirectory(configPath))
+		{
+			JNI.createStaticMethod('org/libsdl/app/SDLActivity', 'nativeSetenv', '(Ljava/lang/String;Ljava/lang/String;)V')("ALSOFT_CONF", configPath);
+		}
 		#else
 		configPath += "/plugins/alsoft.conf";
 		#end
@@ -52,25 +55,7 @@ class ALSoftConfig
 	public static function setupConfig()
 	{
 		var fields = Context.getBuildFields();
-		var pos = Context.currentPos();
-
-		if (!FileSystem.exists('alsoft.txt')) return fields;
-
-		var newFields = fields.copy();
-		for (i => field in fields)
-		{
-			if (field.name == 'ANDROID_OPENAL_CONFIG')
-			{
-				newFields[i] = {
-					name: 'ANDROID_OPENAL_CONFIG',
-					access: [APrivate, AStatic, AFinal],
-					kind: FVar(macro :String, macro $v{File.getContent('alsoft.txt')}),
-					pos: pos,
-				};
-			}
-		}
-
-		return newFields;
+		return fields;
 	}
 	#end
-}
+} 
