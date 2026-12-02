@@ -23,6 +23,7 @@ class Conductor
 	public static var safeZoneOffset:Float = 0; // is calculated in create(), is safeFrames in milliseconds
 
 	public static var bpmChangeMap:Array<BPMChangeEvent> = [];
+	private static var bpmChangeMapSorted:Bool = true;
 
 	public static function judgeNote(arr:Array<Rating>, diff:Float=0):Rating // die
 	{
@@ -46,10 +47,30 @@ class Conductor
 			bpm: bpm,
 			stepCrochet: stepCrochet
 		}
-		for (i in 0...Conductor.bpmChangeMap.length)
+		if (bpmChangeMapSorted)
 		{
-			if (time >= Conductor.bpmChangeMap[i].songTime)
-				lastChange = Conductor.bpmChangeMap[i];
+			var low:Int = 0;
+			var high:Int = Conductor.bpmChangeMap.length - 1;
+
+			while (low <= high)
+			{
+				var mid:Int = low + Std.int((high - low) / 2);
+				if (time >= Conductor.bpmChangeMap[mid].songTime)
+					low = mid + 1;
+				else
+					high = mid - 1;
+			}
+
+			if (high >= 0)
+				lastChange = Conductor.bpmChangeMap[high];
+		}
+		else
+		{
+			for (i in 0...Conductor.bpmChangeMap.length)
+			{
+				if (time >= Conductor.bpmChangeMap[i].songTime)
+					lastChange = Conductor.bpmChangeMap[i];
+			}
 		}
 
 		return lastChange;
@@ -98,6 +119,7 @@ class Conductor
 	public static function mapBPMChanges(song:SwagSong)
 	{
 		bpmChangeMap = [];
+		bpmChangeMapSorted = true;
 
 		var curBPM:Float = song.bpm;
 		var totalSteps:Int = 0;
@@ -113,6 +135,8 @@ class Conductor
 					bpm: curBPM,
 					stepCrochet: calculateCrochet(curBPM)/4
 				};
+				if (Math.isNaN(event.songTime) || (bpmChangeMap.length > 0 && event.songTime < bpmChangeMap[bpmChangeMap.length - 1].songTime))
+					bpmChangeMapSorted = false;
 				bpmChangeMap.push(event);
 			}
 
