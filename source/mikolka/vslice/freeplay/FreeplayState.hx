@@ -171,6 +171,10 @@ class FreeplayState extends MusicBeatSubstate
 	var intendedCompletion:Float = 0;
 	var lerpScore:Float = 0;
 	var intendedScore:Int = 0;
+
+	// Avoid updating score sprites and completion text when their displayed values do not change.
+	var lastDisplayedScore:Int = -1;
+	var lastDisplayedCompletion:Null<String> = null;
 	
 
 	var grpDifficulties:FlxTypedSpriteGroup<DifficultySprite>;
@@ -1670,21 +1674,33 @@ class FreeplayState extends MusicBeatSubstate
 			lerpCompletion = intendedCompletion;
 		}
 
-		fp.updateScore(Std.int(lerpScore));
-
-		txtCompletion.text = '${Math.floor(lerpCompletion * 100)}';
-
-		// Right align the completion percentage
-		switch (txtCompletion.text.length)
+		// The score group updates digit animations, so only refresh it when the integer changes.
+		var displayedScore:Int = Std.int(lerpScore);
+		if (displayedScore != lastDisplayedScore)
 		{
-			case 3:
-				txtCompletion.offset.x = 10;
-			case 2:
-				txtCompletion.offset.x = 0;
-			case 1:
-				txtCompletion.offset.x = -24;
-			default:
-				txtCompletion.offset.x = 0;
+			fp.updateScore(displayedScore);
+			lastDisplayedScore = displayedScore;
+		}
+
+		// The percentage and its alignment only change when the displayed integer changes.
+		var displayedCompletion:String = '${Math.floor(lerpCompletion * 100)}';
+		if (displayedCompletion != lastDisplayedCompletion)
+		{
+			txtCompletion.text = displayedCompletion;
+
+			// Right align the completion percentage.
+			switch (displayedCompletion.length)
+			{
+				case 3:
+					txtCompletion.offset.x = 10;
+				case 2:
+					txtCompletion.offset.x = 0;
+				case 1:
+					txtCompletion.offset.x = -24;
+				default:
+					txtCompletion.offset.x = 0;
+			}
+			lastDisplayedCompletion = displayedCompletion;
 		}
 	} 
 	function handleInputs(elapsed:Float):Void
