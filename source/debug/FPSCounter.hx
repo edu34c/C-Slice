@@ -80,10 +80,23 @@ class FPSCounter extends TextField
 
 	public dynamic function updateText():Void // so people can override it in hscript
 	{
-		text = 
-		'FPS: $currentFPS' + 
-		'\nMemory: ${flixel.util.FlxStringUtil.formatBytes(memoryMegas)}' +
-		os;
+		var gcUsed:Float = cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);
+		var gcReserved:Float = cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_RESERVED);
+
+		var usedText:String;
+		var reservedText:String;
+
+		if (gcUsed >= 1073741824)
+			usedText = '${Math.round(gcUsed / 107374182.4) / 10}G';
+		else
+			usedText = '${Math.round(gcUsed / 1048576)}MB';
+
+		if (gcReserved >= 1073741824)
+			reservedText = '${Math.round(gcReserved / 107374182.4) / 10}G';
+		else
+			reservedText = '${Math.round(gcReserved / 1048576)}MB';
+
+		text = '$currentFPS FPS\n$usedText/$reservedText GC';
 
 		textColor = 0xFFFFFFFF;
 		if (currentFPS < FlxG.drawFramerate * 0.5)
@@ -140,4 +153,4 @@ class FPSCounter extends TextField
 		return "Unknown";
 	}
 	#end
-}
+} 
