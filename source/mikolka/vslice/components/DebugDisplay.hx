@@ -38,6 +38,8 @@ class FunkinDebugDisplay extends Sprite
 	#if !html5
 	var gcMem:Float;
 	var gcMemPeak:Float;
+	var gcMemUsed:Float;
+	var gcMemReserved:Float;
 
 	var taskMem:Float;
 	var taskMemPeak:Float;
@@ -62,6 +64,8 @@ class FunkinDebugDisplay extends Sprite
 		#if !html5
 		this.gcMem = 0.0;
 		this.gcMemPeak = 0.0;
+		this.gcMemUsed = 0.0;
+		this.gcMemReserved = 0.0;
 		this.taskMem = 0.0;
 		this.taskMemPeak = 0.0;
 		#end
@@ -177,6 +181,14 @@ class FunkinDebugDisplay extends Sprite
 		if (gcMem > gcMemPeak)
 			gcMemPeak = gcMem;
 
+		#if cpp
+		gcMemUsed = cpp.vm.Gc.memInfo(cpp.vm.Gc.MEM_INFO_USAGE);
+		gcMemReserved = cpp.vm.Gc.memInfo(cpp.vm.Gc.MEM_INFO_RESERVED);
+		#else
+		gcMemUsed = gcMem;
+		gcMemReserved = gcMemPeak;
+		#end
+
 		if (MemoryUtil.supportsTaskMem())
 		{
 			taskMem = MemoryUtil.getTaskMemory();
@@ -196,6 +208,17 @@ class FunkinDebugDisplay extends Sprite
 		}
 
 		deltaTimeout = 0.0;
+	}
+
+	function formatMemory(bytes:Float):String
+	{
+		if (bytes >= 1073741824)
+			return '${Math.round(bytes / 107374182.4) / 10}G';
+
+		if (bytes >= 1048576)
+			return '${Math.round(bytes / 1048576)}M';
+
+		return '${Math.round(bytes / 1024)}K';
 	}
 
 	function updateAdvancedDisplay():Void
@@ -228,13 +251,13 @@ class FunkinDebugDisplay extends Sprite
 		{
 			final info:Array<String> = [];
 
-			info.push('FPS: $currentFPS');
+			info.push('$currentFPS FPS');
 
 			#if !html5
-			info.push('GC MEM: ${FlxStringUtil.formatBytes(gcMem).toLowerCase()} / ${FlxStringUtil.formatBytes(gcMemPeak).toLowerCase()}');
+			info.push('${formatMemory(gcMemUsed)}/${formatMemory(gcMemReserved)} GC');
 
 			if (MemoryUtil.supportsTaskMem())
-				info.push('TASK MEM: ${FlxStringUtil.formatBytes(taskMem).toLowerCase()} / ${FlxStringUtil.formatBytes(taskMemPeak).toLowerCase()}');
+				info.push('${formatMemory(taskMem)}/${formatMemory(taskMemPeak)} TASK MEM');
 			#end
 
 			infoDisplay.text = info.join('\n');
@@ -278,4 +301,4 @@ class FunkinDebugDisplay extends Sprite
 
 		return backgroundOpacity = value;
 	}
-}
+} 
