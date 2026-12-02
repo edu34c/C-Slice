@@ -1,155 +1,45 @@
 
-on:
-  workflow_call:
-    inputs:
-      name:
-        required: true
-        type: string
-      os:
-        required: true
-        type: string
-      buildArgs:
-        required: true
-        type: string
-      artifactName:
-        required: true
-        type: string
-      artifactPath:
-        required: true
-        type: string
-      cachePath:
-        required: true
-        type: string
-      cacheLibrariesPath:
-        required: true
-        type: string
-      exportPath:
-        required: true
-        type: string
+name: Build the game
 
-env:
-  HAXE_VERSION: 4.3.6
-  PROJECT_NAME: PSliceEngine
+on:
+  push:
+    branches:
+      - P-Slice-Opt-(Test-and-experimental)
+  workflow_dispatch:
 
 jobs:
-  build:
-    name: Build
-    runs-on: ${{ inputs.os }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@main
+  BuildMobileCache:
+    name: Build Caches
+    permissions: write-all
+    uses: ./.github/workflows/dependencies.yml
+    with:
+      os: ubuntu-24.04
+      CACHE_NAME: P-Slice.1.0.mobile-cache
+      setupScript: sh ./setup/mobile.sh
 
-      - name: Setup Haxe
-        uses: krdlab/setup-haxe@master
-        with:
-          haxe-version: ${{ env.HAXE_VERSION }}
-
-      - name: Restore Libraries for compilation
-        id: load-lib-cache
-        uses: actions/cache@v5
-        with:
-          key: ${{ inputs.cacheLibrariesPath }}
-          fail-on-cache-miss: true
-          enableCrossOsArchive: true
-          path: |
-            .haxelib/
-          restore-keys: |
-            ${{ inputs.cacheLibrariesPath }}
-
-      - name: Restore existing build cache for faster compilation
-        id: load-cache
-        uses: actions/cache@v5
-        with:
-          key: ${{ inputs.cachePath }}
-          path: |
-            export/release/${{ inputs.exportPath }}/haxe/
-            export/release/${{ inputs.exportPath }}/obj/
-          restore-keys: |
-            cache-build-${{ inputs.exportPath }}
-
-      - name: Configure Android
-        if: inputs.exportPath == 'android'
-        run: |
-          haxelib run lime config ANDROID_SDK $ANDROID_HOME
-          haxelib run lime config ANDROID_NDK_ROOT $ANDROID_NDK_HOME
-          haxelib run lime config JAVA_HOME $JAVA_HOME_17_X64
-          haxelib run lime config ANDROID_SETUP true
-          cat << 'EOF' > ./setup/google-services.json
-          {
-            "project_info": {
-              "project_number": "123456789000",
-              "project_id": "pslice-custom-build",
-              "storage_bucket": "://appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:123456789000:android:0000000000000000",
-                  "android_client_info": {
-                    "package_name": "com.mikolka9144.pslice"
-                  }
-                },
-                "api_key": [
-                  {
-                    "current_key": "AIzaSyDummyKeyForCustomCompilation12345"
-                  }
-                ]
-              }
-            ],
-            "configuration_version": "1"
-          }
-          EOF
-
-      - name: Compile
-        run: haxelib run lime build ${{ inputs.buildArgs }}
-
-      - name: Sign APK with custom key
-        if: inputs.exportPath == 'android'
-        env:
-          OUT_DIR: ./export/release/android/bin/app/build/outputs/apk/release/
-        run: |
-          rm -f ./key.keystore
-          keytool -genkey -v -keystore key.keystore -alias pslice -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=PSlice, OU=Mod, O=FNF, L=World, S=State, C=MX"
-          if [ -f "${{env.OUT_DIR}}PSliceEngine-release.apk" ]; then
-            mv '${{env.OUT_DIR}}PSliceEngine-release.apk' '${{env.OUT_DIR}}PSliceEngine-unsigned.apk'
-          fi
-          $ANDROID_HOME/build-tools/35.0.1/zipalign -P 16 -f -v 4 '${{env.OUT_DIR}}PSliceEngine-unsigned.apk' '${{env.OUT_DIR}}PSliceEngine-release.apk' > /dev/null
-          $ANDROID_HOME/build-tools/35.0.1/apksigner sign --ks key.keystore --ks-key-alias pslice --ks-pass pass:123456 --key-pass pass:123456 '${{env.OUT_DIR}}PSliceEngine-release.apk'
-          rm -f '${{env.OUT_DIR}}PSliceEngine-unsigned.apk'
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@main
-        with:
-          name: ${{ inputs.artifactName }}
-          path: ${{ inputs.artifactPath }}
-          if-no-files-found: error
-
-      - name: Clearing already existing cache
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const caches = await github.rest.actions.getActionsCacheList({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-            })
-            for (const cache of caches.data.actions_caches) {
-              if (cache.key == "${{ inputs.cachePath }}") {
-                console.log('Clearing ' + cache.key + '...')
-                await github.rest.actions.deleteActionsCacheById({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  cache_id: cache.id,
-                })
-                console.log("Cache cleared.")
-              }
-            }
-
-      - name: Uploading new cache
-        uses: actions/cache@v5
-        with:
-          key: ${{ inputs.cachePath }}
-          path: |
-            export/release/${{ inputs.exportPath }}/haxe/
-            export/release/${{ inputs.exportPath }}/obj/
-          restore-keys: |
-            ${{ inputs.cachePath }} 
+  BuildMobile:
+    permissions: write-all
+    needs: BuildMobileCache
+    name: Build mobile
+    strategy:
+      matrix:
+        include:
+          - name: Android
+            os: ubuntu-24.04
+            exportPath: android
+            buildArgs: "android"
+            cacheLibrariesPath: P-Slice.1.0.mobile-cache
+            artifactName: P-Slice.1.0.android
+            cachePath: P-Slice.1.0.build-android
+            artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+    with:
+      name: ${{ matrix.name }}
+      os: ${{ matrix.os }}
+      buildArgs: ${{ matrix.buildArgs }}
+      exportPath: ${{ matrix.exportPath }}
+      artifactName: ${{ matrix.artifactName }}
+      cacheLibrariesPath: ${{ matrix.cacheLibrariesPath }}
+      artifactPath: ${{ matrix.artifactPath }}
+      cachePath: ${{matrix.cachePath}} 
