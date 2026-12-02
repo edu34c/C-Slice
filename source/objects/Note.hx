@@ -547,10 +547,19 @@ class Note extends FlxSprite
 				y -= (frameHeight * scale.y) - (Note.swagWidth / 2);
 			}
 		}
-		if(copyScale){
-			scale.x = strumScale.x;
-			if(!isSustainNote) scale.y = strumScale.y;
-			updateHitbox();
+		if (copyScale)
+		{
+			var scaleChanged:Bool = scale.x != strumScale.x;
+			if (!isSustainNote && scale.y != strumScale.y)
+				scaleChanged = true;
+
+			if (scaleChanged)
+			{
+				scale.x = strumScale.x;
+				if (!isSustainNote)
+					scale.y = strumScale.y;
+				updateHitbox();
+			}
 		}
 	}
 
