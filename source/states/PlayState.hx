@@ -4092,6 +4092,22 @@ public function callOnScripts(funcToCall:String, args:Array<Dynamic> = null, ign
 		excludeValues:Array<Dynamic> = null):Dynamic
 {
 	var returnVal:String = LuaUtils.Function_Continue;
+
+	#if LUA_ALLOWED
+	var hasLuaScripts:Bool = luaArray != null && luaArray.length > 0;
+	#else
+	var hasLuaScripts:Bool = false;
+	#end
+
+	#if HSCRIPT_ALLOWED
+	var hasHScriptScripts:Bool = hscriptArray != null && hscriptArray.length > 0;
+	#else
+	var hasHScriptScripts:Bool = false;
+	#end
+
+	if (!hasLuaScripts && !hasHScriptScripts)
+		return returnVal;
+
 	if (args == null)
 		args = [];
 	if (exclusions == null)
