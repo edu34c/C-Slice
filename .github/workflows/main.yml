@@ -1,9 +1,12 @@
+
 name: Build the game
 
 on:
   push:
-    branches: [master]
+    branches:
+      - P-Slice-Opt-(Test-and-experimental)
   workflow_dispatch:
+
 jobs:
   BuildMobileCache:
     name: Build Caches
@@ -39,5 +42,4 @@ jobs:
       artifactName: ${{ matrix.artifactName }}
       cacheLibrariesPath: ${{ matrix.cacheLibrariesPath }}
       artifactPath: ${{ matrix.artifactPath }}
-      cachePath: ${{matrix.cachePath}}
-      
+      cachePath: ${{matrix.cachePath}} 
