@@ -1,3 +1,4 @@
+
 on:
   workflow_call:
     inputs:
@@ -45,7 +46,7 @@ jobs:
 
       - name: Restore Libraries for compilation
         id: load-lib-cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           key: ${{ inputs.cacheLibrariesPath }}
           fail-on-cache-miss: true
@@ -57,7 +58,7 @@ jobs:
 
       - name: Restore existing build cache for faster compilation
         id: load-cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           key: ${{ inputs.cachePath }}
           path: |
@@ -124,7 +125,7 @@ jobs:
           if-no-files-found: error
 
       - name: Clearing already existing cache
-        uses: actions/github-script@v6
+        uses: actions/github-script@v8
         with:
           script: |
             const caches = await github.rest.actions.getActionsCacheList({
@@ -144,7 +145,7 @@ jobs:
             }
 
       - name: Uploading new cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           key: ${{ inputs.cachePath }}
           path: |
