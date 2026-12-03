@@ -1942,12 +1942,16 @@ override public function update(elapsed:Float)
 	}
 	else
 		FlxG.camera.followLerp = 0;
-	callOnScripts('onUpdate', [elapsed]);
+	if (hasScripts())
+		callOnScripts('onUpdate', [elapsed]);
 
 	super.update(elapsed);
 
-	setOnScripts('curDecStep', curDecStep);
-	setOnScripts('curDecBeat', curDecBeat);
+	if (hasScripts())
+	{
+		setOnScripts('curDecStep', curDecStep);
+		setOnScripts('curDecBeat', curDecBeat);
+	}
 
 	if (botplayTxt != null && botplayTxt.visible)
 	{
@@ -2139,8 +2143,11 @@ override public function update(elapsed:Float)
 	}
 	#end
 
-	setOnScripts('botPlay', cpuControlled);
-	callOnScripts('onUpdatePost', [elapsed]);
+	if (hasScripts())
+	{
+		setOnScripts('botPlay', cpuControlled);
+		callOnScripts('onUpdatePost', [elapsed]);
+	}
 
 	#if debug
 	if (FlxG.keys.justPressed.F1)
@@ -2155,12 +2162,18 @@ override public function update(elapsed:Float)
 public dynamic function updateIconsScale(elapsed:Float)
 {
 	var mult:Float = FlxMath.lerp(1, iconP1.scale.x, Math.exp(-elapsed * 9 * playbackRate));
-	iconP1.scale.set(mult, mult);
-	iconP1.updateHitbox();
+	if (iconP1.scale.x != mult || iconP1.scale.y != mult)
+	{
+		iconP1.scale.set(mult, mult);
+		iconP1.updateHitbox();
+	}
 
-	var mult:Float = FlxMath.lerp(1, iconP2.scale.x, Math.exp(-elapsed * 9 * playbackRate));
-	iconP2.scale.set(mult, mult);
-	iconP2.updateHitbox();
+	mult = FlxMath.lerp(1, iconP2.scale.x, Math.exp(-elapsed * 9 * playbackRate));
+	if (iconP2.scale.x != mult || iconP2.scale.y != mult)
+	{
+		iconP2.scale.set(mult, mult);
+		iconP2.updateHitbox();
+	}
 }
 
 public dynamic function updateIconsPosition()
@@ -4087,6 +4100,21 @@ public function initHScript(file:String)
 	}
 }
 #end
+
+private inline function hasScripts():Bool
+{
+	#if LUA_ALLOWED
+	if (luaArray != null && luaArray.length > 0)
+		return true;
+	#end
+
+	#if HSCRIPT_ALLOWED
+	if (hscriptArray != null && hscriptArray.length > 0)
+		return true;
+	#end
+
+	return false;
+}
 
 public function callOnScripts(funcToCall:String, args:Array<Dynamic> = null, ignoreStops = false, exclusions:Array<String> = null,
 		excludeValues:Array<Dynamic> = null):Dynamic
