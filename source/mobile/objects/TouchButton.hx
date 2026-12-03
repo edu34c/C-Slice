@@ -62,6 +62,14 @@ class TouchButton extends TypedTouchButton<FlxSprite>
 		this.IDs = IDs == null ? [] : IDs;
 	}
 
+	override public function draw():Void
+	{
+		if (tag == "PAUSE" && label != null)
+			label.alpha = parentAlpha;
+
+		super.draw();
+	}
+
 	public inline function centerInBounds()
 	{
 		setPosition(bounds.x + ((bounds.width - frameWidth) / 2), bounds.y + ((bounds.height - frameHeight) / 2));
