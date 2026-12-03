@@ -174,6 +174,8 @@ class TouchPad extends MobileInputManager
 		button.tag = Graphic.toUpperCase();
 		if (Graphic.toUpperCase() == "PAUSE")
 		{
+			if (button.label != null)
+				button.label.shader = null;
 			button.canChangeLabelAlpha = false;
 			button.alpha = 0;
 			button.color = FlxColor.WHITE;
