@@ -172,7 +172,14 @@ class TouchPad extends MobileInputManager
 		button.solid = button.moves = false;
 		button.label.antialiasing = button.antialiasing = ClientPrefs.data.antialiasing;
 		button.tag = Graphic.toUpperCase();
-		button.color = Color;
+		if (Graphic.toUpperCase() == "PAUSE")
+		{
+			button.canChangeLabelAlpha = false;
+			button.alpha = 0;
+			button.color = FlxColor.WHITE;
+		}
+		else
+			button.color = Color;
 		button.parentAlpha = button.alpha;
 
 		button.onDown.callback = () -> onButtonDown.dispatch(button);
