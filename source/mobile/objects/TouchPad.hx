@@ -189,7 +189,12 @@ class TouchPad extends MobileInputManager
 
 	override function set_alpha(Value):Float
 	{
-		forEachAlive((button:TouchButton) -> button.parentAlpha = Value);
+		forEachAlive((button:TouchButton) ->
+		{
+			button.parentAlpha = Value;
+			if (button.tag == "PAUSE" && button.label != null)
+				button.label.alpha = Value;
+		});
 		return super.set_alpha(Value);
 	}
 }
