@@ -318,16 +318,15 @@
 	<!-- I hate you @superpowers04 for changing commits like that -->
 	<define name="SHUT_UP_LINC_LUAJIT" />
 
-	<!--Used
-	for crash handler-->
-	<section if="cpp">
-		<!-- !DO NOT ENABLE THIS -->
-		<!-- <haxedef name="HXCPP_GC_MOVING" unless="HXCPP_TRACY_MEMORY"/> -->
-		<!-- This will break the GC and delete textures on it's own-->
+	<!-- Diagnostic information only in C++ Debug builds -->
+	<section if="cpp debug">
 		<haxedef name="HXCPP_CHECK_POINTER" />
-
 		<haxedef name="HXCPP_STACK_LINE" />
 		<haxedef name="HXCPP_STACK_TRACE" />
+	</section>
+
+	<!-- Keep native segmentation-fault handling enabled for C++ builds -->
+	<section if="cpp">
 		<haxedef name="HXCPP_CATCH_SEGV" />
 	</section>
 	<section if="ios">
