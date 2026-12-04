@@ -13,8 +13,8 @@ import states.InitState;
 	public var hitbox2:Bool = true; // hitbox extra button position option
 	public var dynamicColors:Bool = true; // yes cause its cool -Karim
 	public var controlsAlpha:Float = 0.6;
-	public var pauseButtonBgAlpha:Float = 1;
-	public var pauseButtonIconAlpha:Float = 0.6;
+	public var pauseButtonBgAlpha:Float = 0.4;
+	public var pauseButtonIconAlpha:Float = 1;
 	public var screensaver:Bool = false;
 	public var wideScreen:Bool = false;
 	#if android
