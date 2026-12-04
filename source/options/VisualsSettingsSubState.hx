@@ -150,6 +150,30 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		option.decimals = 1;
 		addOption(option);
 		
+		#if (TOUCH_CONTROLS_ALLOWED || mobile)
+		var option:Option = new Option('Pause Button Background Opacity',
+			'Adjusts the pause button background opacity independently from Mobile Controls Opacity.',
+			'pauseButtonBgAlpha',
+			PERCENT);
+		option.scrollSpeed = 1.6;
+		option.minValue = 0.0;
+		option.maxValue = 1;
+		option.changeValue = 0.1;
+		option.decimals = 1;
+		addOption(option);
+
+		var option:Option = new Option('Pause Button Icon Opacity',
+			'Adjusts the pause button icon opacity independently from Mobile Controls Opacity.',
+			'pauseButtonIconAlpha',
+			PERCENT);
+		option.scrollSpeed = 1.6;
+		option.minValue = 0.0;
+		option.maxValue = 1;
+		option.changeValue = 0.1;
+		option.decimals = 1;
+		addOption(option);
+		#end
+
 		var option:Option = new Option('FPS Counter',
 			'If unchecked, hides FPS Counter.',
 			'showFPSOpacity',
