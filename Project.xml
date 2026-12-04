@@ -11,9 +11,9 @@
 	<app if="PROFILE_BUILD" title="P-Slice Engine Profiling build" file="PSliceEngine"
 		packageName="com.mikolka9144.testPslice" package="com.mikolka9144.testPslice" main="Main"
 		version="3.4.2" company="mikolka9144" />
-	<app if="mobile" unless="PROFILE_BUILD" title="P-Slice Engine" file="PSliceEngine"
-		packageName="com.mikolka9144.pslice" package="com.mikolka9144.pslice" main="Main"
-		version="3.4.2" company="mikolka9144" />
+	<app if="mobile" unless="PROFILE_BUILD" title="C-Slice Engine" file="PSliceEngine"
+		packageName="com.edu35c.cslice" package="com.edu35c.cslice" main="Main"
+		version="3.4.2" company="edu35c" />
 	<!--Switch
 	Export with Unique ApplicationID and Icon-->
 	<set name="APP_ID" value="0x0100f6c013bbc000" />

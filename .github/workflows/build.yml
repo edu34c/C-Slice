@@ -86,7 +86,7 @@ jobs:
                 "client_info": {
                   "mobilesdk_app_id": "1:123456789000:android:0000000000000000",
                   "android_client_info": {
-                    "package_name": "com.mikolka9144.pslice"
+                    "package_name": "com.edu35c.cslice"
                   }
                 },
                 "api_key": [
@@ -103,19 +103,35 @@ jobs:
       - name: Compile
         run: haxelib run lime build ${{ inputs.buildArgs }}
 
-      - name: Sign APK with custom key
+      - name: Sign and rename Android APK
         if: inputs.exportPath == 'android'
         env:
-          OUT_DIR: ./export/release/android/bin/app/build/outputs/apk/release/
+          OUT_DIR: ./export/release/android/bin/app/build/outputs/apk/release
+          CSLICE_KEYSTORE_BASE64: ${{ secrets.CSLICE_KEYSTORE_BASE64 }}
+          CSLICE_KEYSTORE_PASSWORD: ${{ secrets.CSLICE_KEYSTORE_PASSWORD }}
+          CSLICE_KEY_ALIAS: ${{ secrets.CSLICE_KEY_ALIAS }}
+          CSLICE_KEY_PASSWORD: ${{ secrets.CSLICE_KEY_PASSWORD }}
         run: |
-          rm -f ./key.keystore
-          keytool -genkey -v -keystore key.keystore -alias pslice -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=PSlice, OU=Mod, O=FNF, L=World, S=State, C=MX"
-          if [ -f "${{env.OUT_DIR}}PSliceEngine-release.apk" ]; then
-            mv '${{env.OUT_DIR}}PSliceEngine-release.apk' '${{env.OUT_DIR}}PSliceEngine-unsigned.apk'
-          fi
-          $ANDROID_HOME/build-tools/35.0.1/zipalign -P 16 -f -v 4 '${{env.OUT_DIR}}PSliceEngine-unsigned.apk' '${{env.OUT_DIR}}PSliceEngine-release.apk' > /dev/null
-          $ANDROID_HOME/build-tools/35.0.1/apksigner sign --ks key.keystore --ks-key-alias pslice --ks-pass pass:123456 --key-pass pass:123456 '${{env.OUT_DIR}}PSliceEngine-release.apk'
-          rm -f '${{env.OUT_DIR}}PSliceEngine-unsigned.apk'
+          set -euo pipefail
+          : "${CSLICE_KEYSTORE_BASE64:?Add the CSLICE_KEYSTORE_BASE64 repository secret before building.}"
+          : "${CSLICE_KEYSTORE_PASSWORD:?Add the CSLICE_KEYSTORE_PASSWORD repository secret before building.}"
+          : "${CSLICE_KEY_ALIAS:?Add the CSLICE_KEY_ALIAS repository secret before building.}"
+          : "${CSLICE_KEY_PASSWORD:?Add the CSLICE_KEY_PASSWORD repository secret before building.}"
+
+          printf '%s' "$CSLICE_KEYSTORE_BASE64" | base64 --decode > ./key.keystore
+          printf '%s' "$CSLICE_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/cslice-keystore.pass"
+          printf '%s' "$CSLICE_KEY_PASSWORD" > "$RUNNER_TEMP/cslice-key.pass"
+
+          test -f "$OUT_DIR/PSliceEngine-release.apk"
+          keytool -list -keystore ./key.keystore -storepass "$CSLICE_KEYSTORE_PASSWORD" -alias "$CSLICE_KEY_ALIAS" > /dev/null
+
+          mv "$OUT_DIR/PSliceEngine-release.apk" "$OUT_DIR/PSliceEngine-unsigned.apk"
+          "$ANDROID_HOME/build-tools/35.0.1/zipalign" -P 16 -f -v 4 "$OUT_DIR/PSliceEngine-unsigned.apk" "$OUT_DIR/PSliceEngine-release.apk" > /dev/null
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" sign --ks ./key.keystore --ks-key-alias "$CSLICE_KEY_ALIAS" --ks-pass "file:$RUNNER_TEMP/cslice-keystore.pass" --key-pass "file:$RUNNER_TEMP/cslice-key.pass" "$OUT_DIR/PSliceEngine-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose "$OUT_DIR/PSliceEngine-release.apk"
+
+          mv "$OUT_DIR/PSliceEngine-release.apk" "$OUT_DIR/C-Slice Engine.apk"
+          rm -f "$OUT_DIR/PSliceEngine-unsigned.apk" ./key.keystore "$RUNNER_TEMP/cslice-keystore.pass" "$RUNNER_TEMP/cslice-key.pass"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@main
