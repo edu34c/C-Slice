@@ -175,9 +175,12 @@ class TouchPad extends MobileInputManager
 		if (Graphic.toUpperCase() == "PAUSE")
 		{
 			if (button.label != null)
+			{
 				button.label.shader = null;
+				button.label.alpha = ClientPrefs.data.pauseButtonIconAlpha;
+			}
 			button.canChangeLabelAlpha = false;
-			button.alpha = 1;
+			button.alpha = ClientPrefs.data.pauseButtonBgAlpha;
 			button.color = FlxColor.WHITE;
 		}
 		else
@@ -197,9 +200,9 @@ class TouchPad extends MobileInputManager
 			button.parentAlpha = Value;
 			if (button.tag == "PAUSE")
 			{
-				button.alpha = 1;
+				button.alpha = ClientPrefs.data.pauseButtonBgAlpha;
 				if (button.label != null)
-					button.label.alpha = Value;
+					button.label.alpha = ClientPrefs.data.pauseButtonIconAlpha;
 			}
 		});
 		return result;
