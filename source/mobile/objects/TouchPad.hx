@@ -177,7 +177,7 @@ class TouchPad extends MobileInputManager
 			if (button.label != null)
 				button.label.shader = null;
 			button.canChangeLabelAlpha = false;
-			button.alpha = 0;
+			button.alpha = 1;
 			button.color = FlxColor.WHITE;
 		}
 		else
@@ -197,7 +197,7 @@ class TouchPad extends MobileInputManager
 			button.parentAlpha = Value;
 			if (button.tag == "PAUSE")
 			{
-				button.alpha = 0;
+				button.alpha = 1;
 				if (button.label != null)
 					button.label.alpha = Value;
 			}
