@@ -2775,7 +2775,7 @@ private function updateNoteCameraMovement(elapsed:Float):Void
 		var focus:String = 'dad';
 		if (SONG != null && curSection >= 0 && curSection < SONG.notes.length && SONG.notes[curSection] != null)
 		{
-			if (SONG.notes[curSection].gfSection)
+			if (gf != null && SONG.notes[curSection].gfSection)
 				focus = 'gf';
 			else if (SONG.notes[curSection].mustHitSection)
 				focus = 'boyfriend';
