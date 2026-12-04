@@ -151,8 +151,8 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 		
 		#if (TOUCH_CONTROLS_ALLOWED || mobile)
-		var option:Option = new Option('Pause Button Background Opacity',
-			'Adjusts the pause button background opacity independently from Mobile Controls Opacity.',
+		var option:Option = new Option('Pause Background Opacity',
+			'Adjusts the pause background opacity independently from Mobile Controls Opacity.',
 			'pauseButtonBgAlpha',
 			PERCENT);
 		option.scrollSpeed = 1.6;
@@ -162,8 +162,8 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		option.decimals = 1;
 		addOption(option);
 
-		var option:Option = new Option('Pause Button Icon Opacity',
-			'Adjusts the pause button icon opacity independently from Mobile Controls Opacity.',
+		var option:Option = new Option('Pause Icon Opacity',
+			'Adjusts the pause icon opacity independently from Mobile Controls Opacity.',
 			'pauseButtonIconAlpha',
 			PERCENT);
 		option.scrollSpeed = 1.6;
