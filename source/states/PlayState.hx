@@ -207,6 +207,18 @@ class PlayState extends MusicBeatState
 	public var luaTpadCam:FlxCamera;
 	public var cameraSpeed:Float = 1;
 
+	private var noteCameraBaseX:Float = 0;
+	private var noteCameraBaseY:Float = 0;
+	private var noteCameraOffsetX:Float = 0;
+	private var noteCameraOffsetY:Float = 0;
+	private var noteCameraAppliedOffsetX:Float = 0;
+	private var noteCameraAppliedOffsetY:Float = 0;
+	private var noteCameraIdleTimer:Float = 0;
+	private var noteCameraPlayerFocus:Bool = false;
+	private var noteCameraActive:Bool = false;
+	private var noteCameraSpeedOverridden:Bool = false;
+	private var noteCameraOriginalSpeed:Float = 1;
+
 	public var songScore:Int = 0;
 	public var songHits:Int = 0;
 	public var songMisses:Int = 0;
@@ -1945,6 +1957,7 @@ override public function update(elapsed:Float)
 	if (hasScripts())
 		callOnScripts('onUpdate', [elapsed]);
 
+	updateNoteCameraMovement(elapsed);
 	super.update(elapsed);
 
 	if (hasScripts())
@@ -2669,6 +2682,148 @@ public function triggerEvent(eventName:String, value1:String, value2:String, str
 	callOnScripts('onEvent', [eventName, value1, value2, strumTime]);
 }
 
+private function setNoteCameraFocus(focus:String):Void
+{
+	if (!ClientPrefs.data.cameraMovement || camFollow == null || isCameraOnForcedPos)
+		return;
+
+	if (!noteCameraSpeedOverridden)
+	{
+		noteCameraOriginalSpeed = cameraSpeed;
+		noteCameraSpeedOverridden = true;
+	}
+
+	noteCameraBaseX = camFollow.x;
+	noteCameraBaseY = camFollow.y;
+	noteCameraAppliedOffsetX = 0;
+	noteCameraAppliedOffsetY = 0;
+	noteCameraPlayerFocus = (focus == 'boyfriend');
+	cameraSpeed = 1.0;
+	noteCameraIdleTimer = ClientPrefs.data.cameraMovementReturnDelay;
+	noteCameraActive = true;
+}
+
+private function applyNoteCameraMovement(direction:Int, playerTurn:Bool):Void
+{
+	if (!ClientPrefs.data.cameraMovement || !noteCameraActive || camFollow == null
+		|| isCameraOnForcedPos || paused || inCutscene || endingSong)
+		return;
+
+	if (noteCameraPlayerFocus != playerTurn || direction < 0 || direction > 3)
+		return;
+
+	noteCameraIdleTimer = 0;
+	cameraSpeed = ClientPrefs.data.cameraMovementVelocity;
+	noteCameraOffsetX = 0;
+	noteCameraOffsetY = 0;
+
+	switch (direction)
+	{
+		case 0: noteCameraOffsetX = -ClientPrefs.data.cameraMovementStrength;
+		case 1: noteCameraOffsetY = ClientPrefs.data.cameraMovementStrength;
+		case 2: noteCameraOffsetY = -ClientPrefs.data.cameraMovementStrength;
+		case 3: noteCameraOffsetX = ClientPrefs.data.cameraMovementStrength;
+	}
+}
+
+private function restoreNoteCameraMovement(preserveCamera:Bool = false):Void
+{
+	if (!preserveCamera && noteCameraActive && camFollow != null && !isCameraOnForcedPos)
+	{
+		camFollow.x -= noteCameraAppliedOffsetX;
+		camFollow.y -= noteCameraAppliedOffsetY;
+	}
+
+	noteCameraOffsetX = 0;
+	noteCameraOffsetY = 0;
+	noteCameraAppliedOffsetX = 0;
+	noteCameraAppliedOffsetY = 0;
+	noteCameraIdleTimer = 0;
+	noteCameraActive = false;
+
+	if (noteCameraSpeedOverridden)
+	{
+		cameraSpeed = noteCameraOriginalSpeed;
+		noteCameraSpeedOverridden = false;
+	}
+}
+
+private function updateNoteCameraMovement(elapsed:Float):Void
+{
+	if (!ClientPrefs.data.cameraMovement)
+	{
+		if (noteCameraActive || noteCameraSpeedOverridden)
+			restoreNoteCameraMovement(isCameraOnForcedPos);
+		return;
+	}
+
+	if (camFollow == null)
+		return;
+
+	if (isCameraOnForcedPos || inCutscene || freezeCamera || endingSong)
+	{
+		if (noteCameraActive || noteCameraSpeedOverridden)
+			restoreNoteCameraMovement(true);
+		return;
+	}
+
+	if (paused)
+		return;
+
+	if (!noteCameraActive)
+	{
+		var focus:String = 'dad';
+		if (SONG != null && curSection >= 0 && curSection < SONG.notes.length && SONG.notes[curSection] != null)
+		{
+			if (SONG.notes[curSection].gfSection)
+				focus = 'gf';
+			else if (SONG.notes[curSection].mustHitSection)
+				focus = 'boyfriend';
+		}
+		setNoteCameraFocus(focus);
+		if (!noteCameraActive)
+			return;
+	}
+
+	if (Math.isNaN(elapsed) || elapsed <= 0)
+		return;
+
+	noteCameraIdleTimer += elapsed;
+	if (noteCameraIdleTimer >= ClientPrefs.data.cameraMovementReturnDelay)
+	{
+		var easeFactor:Float = elapsed * ClientPrefs.data.cameraMovementReturnSpeed;
+		if (easeFactor > 1.0)
+			easeFactor = 1.0;
+
+		noteCameraOffsetX += -noteCameraOffsetX * easeFactor;
+		noteCameraOffsetY += -noteCameraOffsetY * easeFactor;
+	}
+
+	if (Math.abs(noteCameraOffsetX) < 0.01)
+		noteCameraOffsetX = 0;
+	if (Math.abs(noteCameraOffsetY) < 0.01)
+		noteCameraOffsetY = 0;
+
+	var targetX:Float = noteCameraBaseX + noteCameraOffsetX;
+	var targetY:Float = noteCameraBaseY + noteCameraOffsetY;
+	var diffX:Float = camFollow.x - targetX;
+	var diffY:Float = camFollow.y - targetY;
+
+	if (Math.abs(diffX) > 80 || Math.abs(diffY) > 80)
+	{
+		noteCameraBaseX = camFollow.x - noteCameraOffsetX;
+		noteCameraBaseY = camFollow.y - noteCameraOffsetY;
+		targetX = noteCameraBaseX + noteCameraOffsetX;
+		targetY = noteCameraBaseY + noteCameraOffsetY;
+	}
+
+	if (Math.abs(camFollow.x - targetX) > 0.001 || Math.abs(camFollow.y - targetY) > 0.001)
+		camFollow.setPosition(targetX, targetY);
+
+	noteCameraAppliedOffsetX = noteCameraOffsetX;
+	noteCameraAppliedOffsetY = noteCameraOffsetY;
+}
+
 public function moveCameraSection(?sec:Null<Int>):Void
 {
 	if (sec == null)
@@ -2683,15 +2838,22 @@ public function moveCameraSection(?sec:Null<Int>):Void
 	{
 		moveCameraToGirlfriend();
 		callOnScripts('onMoveCamera', ['gf']);
+		setNoteCameraFocus('gf');
 		return;
 	}
 
 	var isDad:Bool = (SONG.notes[sec].mustHitSection != true);
 	moveCamera(isDad);
 	if (isDad)
+	{
 		callOnScripts('onMoveCamera', ['dad']);
+		setNoteCameraFocus('dad');
+	}
 	else
+	{
 		callOnScripts('onMoveCamera', ['boyfriend']);
+		setNoteCameraFocus('boyfriend');
+	}
 }
 
 public function moveCameraToGirlfriend()
@@ -3706,6 +3868,9 @@ function opponentNoteHit(note:Note):Void
 	if (result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll)
 		callOnHScript('opponentNoteHit', [note]);
 
+	if (note != null && !note.isSustainNote)
+		applyNoteCameraMovement(Std.int(Math.abs(note.noteData)), false);
+
 	spawnHoldSplashOnNote(note);
 
 	if (!note.isSustainNote)
@@ -3830,6 +3995,10 @@ public function goodNoteHit(note:Note):Void
 	var result:Dynamic = callOnLuas('goodNoteHit', [notes.members.indexOf(note), leData, leType, isSus]);
 	if (result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll)
 		callOnHScript('goodNoteHit', [note]);
+
+	if (note != null && !note.isSustainNote)
+		applyNoteCameraMovement(Std.int(Math.abs(note.noteData)), true);
+
 	spawnHoldSplashOnNote(note);
 	if (!note.isSustainNote)
 		invalidateNote(note);
@@ -3883,6 +4052,8 @@ public function spawnNoteSplash(note:Note, strum:StrumNote)
 
 override function destroy()
 {
+	restoreNoteCameraMovement(true);
+
 	if (psychlua.CustomSubstate.instance != null)
 	{
 		closeSubState();

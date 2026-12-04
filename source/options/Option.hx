@@ -26,6 +26,7 @@ class Option
 	public var scrollSpeed:Float = 50; //Only works on int/float, defines how fast it scrolls per second while holding left/right
 	public var variable(default, null):String = null; //Variable from ClientPrefs.hx
 	public var defaultValue:Dynamic = null;
+	public var enabled:Bool = true;
 
 	public var curOption:Int = 0; //Don't change this
 	public var options:Array<String> = null; //Only used in string type

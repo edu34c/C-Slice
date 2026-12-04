@@ -49,6 +49,11 @@ import states.InitState;
 	public var strictLoadingScreen:Bool = true;
 	public var framerate:Int = 60;
 	public var camZooms:Bool = true;
+	public var cameraMovement:Bool = false;
+	public var cameraMovementStrength:Float = 20;
+	public var cameraMovementVelocity:Float = 1.5;
+	public var cameraMovementReturnSpeed:Float = 2.0;
+	public var cameraMovementReturnDelay:Float = 0.25;
 	public var hideHud:Bool = false;
 
 	public var vsliceMobileControls:Bool = false;
@@ -229,6 +234,7 @@ class ClientPrefs {
 	}
 
 	public static function saveSettings() {
+		sanitizeCameraMovementPrefs();
 		for (key in Reflect.fields(data))
 			Reflect.setField(FlxG.save.data, key, Reflect.field(data, key));
 
@@ -245,12 +251,31 @@ class ClientPrefs {
 		FlxG.log.add("Settings saved!");
 	}
 
+	private static function sanitizeCameraMovementPrefs():Void
+	{
+		if (Math.isNaN(data.cameraMovementStrength))
+			data.cameraMovementStrength = 20;
+		if (Math.isNaN(data.cameraMovementVelocity))
+			data.cameraMovementVelocity = 1.5;
+		if (Math.isNaN(data.cameraMovementReturnSpeed))
+			data.cameraMovementReturnSpeed = 2.0;
+		if (Math.isNaN(data.cameraMovementReturnDelay))
+			data.cameraMovementReturnDelay = 0.25;
+
+		data.cameraMovementStrength = FlxMath.bound(data.cameraMovementStrength, 0, 100);
+		data.cameraMovementVelocity = FlxMath.bound(data.cameraMovementVelocity, 0.1, 5);
+		data.cameraMovementReturnSpeed = FlxMath.bound(data.cameraMovementReturnSpeed, 0.1, 10);
+		data.cameraMovementReturnDelay = FlxMath.bound(data.cameraMovementReturnDelay, 0, 5);
+	}
+
 	public static function loadPrefs() {
 		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
 
 		for (key in Reflect.fields(data))
 			if (key != 'gameplaySettings' && Reflect.hasField(FlxG.save.data, key))
 				Reflect.setField(data, key, Reflect.field(FlxG.save.data, key));
+
+		sanitizeCameraMovementPrefs();
 		
 		if(Main.debugDisplay != null){
 			Main.debugDisplay.isAdvanced = data.fpsRework;

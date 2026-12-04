@@ -181,7 +181,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 			FlxG.sound.play(Paths.sound('cancelMenu'));
 		}
 
-		if (nextAccept <= 0)
+		if (nextAccept <= 0 && curOption.enabled)
 		{
 			switch (curOption.type)
 			{
@@ -255,8 +255,8 @@ class BaseOptionsMenu extends MusicBeatSubstate
 									case INT:
 										curOption.setValue(Math.round(holdValue));
 
-									case PERCENT:
-										curOption.setValue(FlxMath.roundDecimal(holdValue, curOption.decimals));
+									case FLOAT, PERCENT:
+									curOption.setValue(FlxMath.roundDecimal(holdValue, curOption.decimals));
 
 									default:
 								}
@@ -308,6 +308,9 @@ class BaseOptionsMenu extends MusicBeatSubstate
 
 	function onAcceptPress()
 	{
+		if (curOption == null || !curOption.enabled)
+			return;
+
 		switch (curOption.type)
 		{
 			case BOOL:
@@ -561,15 +564,17 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		for (num => item in grpOptions.members)
 		{
 			item.targetY = num - curSelectedPartial;
-			item.alpha = 0.6;
-			if (num == curSelected)
-				item.alpha = 1;
+			if (!optionsArray[num].enabled)
+				item.alpha = 0.25;
+			else
+				item.alpha = (num == curSelected) ? 1 : 0.6;
 		}
 		for (text in grpTexts)
 		{
-			text.alpha = 0.6;
-			if (text.ID == curSelected)
-				text.alpha = 1;
+			if (!optionsArray[text.ID].enabled)
+				text.alpha = 0.25;
+			else
+				text.alpha = (text.ID == curSelected) ? 1 : 0.6;
 		}
 
 		descBox.setPosition(descText.x - 10, descText.y - 10);
@@ -577,6 +582,12 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		descBox.updateHitbox();
 
 		curOption = optionsArray[curSelected]; // shorter lol
+		holdTime = 0;
+	}
+
+	public function refreshOptionStates():Void
+	{
+		changeSelection(0, true);
 	}
 
 	function reloadCheckboxes()
