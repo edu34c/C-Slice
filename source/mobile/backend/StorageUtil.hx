@@ -55,9 +55,9 @@ class StorageUtil
 		}
 		catch (e:Exception)
 			if (alert)
-				CoolUtil.showPopUp('$fileName couldn\'t be saved.\n(${e.message})', "Error!")
+				CoolUtil.showPopUp('$fileName couldn\\'t be saved.\\n(${e.message})', "Error!")
 			else
-				trace('$fileName couldn\'t be saved. (${e.message})');
+				trace('$fileName couldn\\'t be saved. (${e.message})');
 	}
 
 	#if android
@@ -76,7 +76,7 @@ class StorageUtil
 		catch (e:Exception)
 		{
 			trace(e);
-			CoolUtil.showPopUp(e.message+'\nPlease create directory to\n' + StorageUtil.getStorageDirectory(true) + '\nPress OK to close the game', 'Error!');
+			CoolUtil.showPopUp(e.message+'\\nPlease create directory to\\n' + StorageUtil.getStorageDirectory(true) + '\\nPress OK to close the game', 'Error!');
 			//LimeSystem.exit(1);
 		}
 	}
@@ -101,7 +101,7 @@ class StorageUtil
 		//var has_READ_MEDIA_IMAGES = AndroidPermissions.getGrantedPermissions().contains('android.permission.READ_MEDIA_IMAGES');
 		if ((isAPI33 && !has_MANAGE_EXTERNAL_STORAGE)
 			|| (!isAPI33 && !has_READ_EXTERNAL_STORAGE))
-			CoolUtil.showPopUp('If you accepted the permissions you are all good!' + '\nIf you didn\'t then expect a crash' + '\nPress OK to see what happens',
+			CoolUtil.showPopUp('If you accepted the permissions you are all good!' + '\\nIf you didn\\'t then expect a crash' + '\\nPress OK to see what happens',
 				'Notice!');
 	}
 
@@ -115,7 +115,7 @@ enum abstract StorageType(String) from String to String
 {
 	final forcedPath = '/storage/emulated/0/';
 	final packageNameLocal = 'com.edu35c.cslice';
-	final fileLocal = 'CSlice Engine';
+	final fileLocal = 'CSliceEngine';
 
 	//* Important note
 	// These hold cached directories from methods 
