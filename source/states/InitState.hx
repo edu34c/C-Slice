@@ -5,7 +5,6 @@ import mikolka.funkin.custom.mobile.MobileScaleMode;
 import mikolka.vslice.ui.title.TitleState;
 import flixel.input.keyboard.FlxKey;
 import mikolka.vslice.ui.disclaimer.TextWarnings.FlashingState;
-import mikolka.vslice.ui.disclaimer.TextWarnings.OutdatedState;
 import mikolka.vslice.components.ScreenshotPlugin;
 
 #if android
@@ -18,10 +17,6 @@ class InitState extends MusicBeatState
     public static var muteKeys:Array<FlxKey> = [FlxKey.ZERO];
 	public static var volumeDownKeys:Array<FlxKey> = [FlxKey.NUMPADMINUS, FlxKey.MINUS];
 	public static var volumeUpKeys:Array<FlxKey> = [FlxKey.NUMPADPLUS, FlxKey.PLUS];
-
-    var mustUpdate:Bool = false;
-	public static var updateAlreadyShown:Bool = false;
-	public static var updateVersion:String = '';
 
 
 	override function create()
@@ -36,10 +31,6 @@ class InitState extends MusicBeatState
 		#if (cpp && windows)
 		trace("Fixing DPI aware:");
 		backend.Native.fixScaling();
-		#end
-
-		#if CHECK_FOR_UPDATES
-		fetchUpdateData();
 		#end
 
 		trace("checking asset list cache");
@@ -100,10 +91,6 @@ class InitState extends MusicBeatState
 			FlxTransitionableState.skipNextTransOut = true;
 			MusicBeatState.switchState(new FlashingState(new TitleState()));
 		}
-        else if (mustUpdate && !updateAlreadyShown){
-			updateAlreadyShown = true;
-            MusicBeatState.switchState(new OutdatedState(updateVersion,new TitleState()));
-        }
 		else
 		{
 			new FlxTimer().start(0.05, function(tmr:FlxTimer)
@@ -119,33 +106,4 @@ class InitState extends MusicBeatState
 		}
 	}
 
-	#if CHECK_FOR_UPDATES
-	function fetchUpdateData()
-	{
-		if (ClientPrefs.data.checkForUpdates)
-		{
-			trace('checking for update');
-			var http = new haxe.Http("https://raw.githubusercontent.com/mikolka9144/P-Slice/master/gitVersion.txt");
-
-			http.onData = function(data:String)
-			{
-				updateVersion = data.split('\n')[0].trim();
-				var curVersion:String = MainMenuState.pSliceVersion.trim();
-				trace('version online: ' + updateVersion + ', your version: ' + curVersion);
-				if (updateVersion != curVersion)
-				{
-					trace('versions arent matching!');
-					mustUpdate = true;
-				}
-			}
-
-			http.onError = function(error)
-			{
-				trace('error: $error');
-			}
-
-			http.request();
-		}
-	}
-	#end
 }
