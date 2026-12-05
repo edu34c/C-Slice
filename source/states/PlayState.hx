@@ -178,6 +178,9 @@ class PlayState extends MusicBeatState
 
 	private var generatedMusic:Bool = false;
 
+	private var cachedFakeCrochetBpm:Float = Math.NaN;
+	private var cachedFakeCrochet:Float = 0;
+
 	public var endingSong:Bool = false;
 	public var startingSong:Bool = false;
 
@@ -2092,7 +2095,12 @@ override public function update(elapsed:Float)
 			{
 				if (startedCountdown)
 				{
-					var fakeCrochet:Float = (60 / SONG.bpm) * 1000;
+					if (cachedFakeCrochetBpm != SONG.bpm)
+					{
+						cachedFakeCrochetBpm = SONG.bpm;
+						cachedFakeCrochet = (60 / SONG.bpm) * 1000;
+					}
+					var fakeCrochet:Float = cachedFakeCrochet;
 					notes.forEachAlive(function(daNote:Note)
 					{
 						var strumGroup:FlxTypedGroup<StrumNote> = playerStrums;
