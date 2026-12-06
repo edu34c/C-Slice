@@ -59,7 +59,7 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 			'Moves both arrow sides toward the center while Wide Screen Mode is enabled. Each point moves both sides inward by 1 pixel. Set to 0 to keep the original spacing.',
 			'wideScreenArrowOffset', INT);
 		wideScreenOffsetOption.minValue = 0;
-		wideScreenOffsetOption.maxValue = 300;
+		wideScreenOffsetOption.maxValue = 180;
 		wideScreenOffsetOption.scrollSpeed = 30;
 		wideScreenOffsetOption.displayFormat = '%v px';
 		wideScreenOffsetOption.enabled = ClientPrefs.data.wideScreen;
