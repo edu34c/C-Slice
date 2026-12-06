@@ -35,6 +35,16 @@ class VSliceSubState extends BaseOptionsMenu {
 			'vsliceLegacyBar',
 			BOOL,);
 		addOption(option);
+		var characterHealthColorsOption:Option = new Option('Use Character Health Colors',
+			'Restores the characters\' health bar colors while Use legacy bar is enabled',
+			'useCharacterHealthColors',
+			BOOL);
+		characterHealthColorsOption.enabled = ClientPrefs.data.vsliceLegacyBar;
+		addOption(characterHealthColorsOption);
+		option.onChange = function() {
+			characterHealthColorsOption.enabled = ClientPrefs.data.vsliceLegacyBar;
+			refreshOptionStates();
+		};
 		var option:Option = new Option('Special freeplay cards',
 			'If disabled will force every character to use BF\'s card (including pico)',
 			'vsliceSpecialCards',
