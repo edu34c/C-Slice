@@ -100,6 +100,60 @@ jobs:
           }
           EOF
 
+      - name: Configure Maven Central mirror
+        if: inputs.exportPath == 'android'
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+
+          mirror = "maven { url 'https://maven-central-eu.storage-download.googleapis.com/maven2/' }"
+          template_matches = list(Path(".haxelib").rglob("templates/android/template/build.gradle"))
+          if len(template_matches) != 1:
+              raise SystemExit(f"Expected one Lime Android template, found {len(template_matches)}")
+
+          lime_root = template_matches[0].parent.parent.parent.parent
+          required_files = [
+              lime_root / "templates/android/template/build.gradle",
+              lime_root / "templates/extension/dependencies/android/build.gradle",
+              lime_root / "dependencies/extension-api/build.gradle",
+          ]
+
+          generated_root = Path("export/release/android/bin/app")
+          files = required_files + (list(generated_root.rglob("build.gradle")) if generated_root.exists() else [])
+          seen = set()
+          updated = 0
+
+          for path in files:
+              path = path.resolve()
+              if path in seen:
+                  continue
+              seen.add(path)
+              if not path.is_file():
+                  raise SystemExit(f"Required Gradle template not found: {path}")
+
+              content = path.read_text()
+              if mirror in content:
+                  continue
+
+              if path in [p.resolve() for p in required_files] and "mavenCentral()" not in content:
+                  raise SystemExit(f"Expected mavenCentral() in required template: {path}")
+
+              patched, count = re.subn(
+                  r"(?m)^([ \t]*)mavenCentral\(\)",
+                  lambda match: f"{match.group(1)}{mirror}\n{match.group(1)}mavenCentral()",
+                  content,
+              )
+              if count:
+                  path.write_text(patched)
+                  updated += count
+
+          if updated == 0:
+              print("Google Maven Central mirror was already configured in the Android Gradle files.")
+          else:
+              print(f"Added Google Maven Central mirror before {updated} Maven Central declarations.")
+
       - name: Compile
         run: haxelib run lime build ${{ inputs.buildArgs }}
 
