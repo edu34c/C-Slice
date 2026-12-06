@@ -17,6 +17,7 @@ import states.InitState;
 	public var pauseButtonIconAlpha:Float = 1;
 	public var screensaver:Bool = false;
 	public var wideScreen:Bool = false;
+	public var wideScreenArrowOffset:Int = 0;
 	#if android
 	public var storageType:String = "EXTERNAL";
 	#end
@@ -235,6 +236,7 @@ class ClientPrefs {
 
 	public static function saveSettings() {
 		sanitizeCameraMovementPrefs();
+		sanitizeWideScreenArrowOffset();
 		for (key in Reflect.fields(data))
 			Reflect.setField(FlxG.save.data, key, Reflect.field(data, key));
 
@@ -268,6 +270,15 @@ class ClientPrefs {
 		data.cameraMovementReturnDelay = FlxMath.bound(data.cameraMovementReturnDelay, 0, 5);
 	}
 
+	private static function sanitizeWideScreenArrowOffset():Void
+	{
+		var rawOffset:Dynamic = Reflect.field(data, 'wideScreenArrowOffset');
+		var parsedOffset:Float = Std.parseFloat(Std.string(rawOffset));
+		if (Math.isNaN(parsedOffset))
+			parsedOffset = 0;
+		data.wideScreenArrowOffset = Std.int(FlxMath.bound(parsedOffset, 0, 300));
+	}
+
 	public static function loadPrefs() {
 		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
 
@@ -276,6 +287,7 @@ class ClientPrefs {
 				Reflect.setField(data, key, Reflect.field(FlxG.save.data, key));
 
 		sanitizeCameraMovementPrefs();
+		sanitizeWideScreenArrowOffset();
 		
 		if(Main.debugDisplay != null){
 			Main.debugDisplay.isAdvanced = data.fpsRework;
