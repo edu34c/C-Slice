@@ -1748,7 +1748,7 @@ class PlayState extends MusicBeatState
 		if (Math.isNaN(offset))
 			return 0;
 
-		offset = FlxMath.bound(offset, 0, 300);
+		offset = FlxMath.bound(offset, 0, 180);
 		return isPlayer ? -offset : offset;
 	}
 
