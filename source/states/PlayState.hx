@@ -1626,6 +1626,7 @@ class PlayState extends MusicBeatState
 							if (noteColumn > 1) // Up and Right
 								sustainNote.x += FlxG.width / 2 + 25;
 						}
+						sustainNote.x += getWideScreenArrowOffset(sustainNote.mustPress);
 					}
 				}
 
@@ -1641,6 +1642,7 @@ class PlayState extends MusicBeatState
 						swagNote.x += FlxG.width / 2 + 25;
 					}
 				}
+				swagNote.x += getWideScreenArrowOffset(swagNote.mustPress);
 				if (!noteTypes.contains(swagNote.noteType))
 					noteTypes.push(swagNote.noteType);
 
@@ -1737,6 +1739,19 @@ class PlayState extends MusicBeatState
 
 	public var skipArrowStartTween:Bool = false; // for lua
 
+	private static inline function getWideScreenArrowOffset(isPlayer:Bool):Float
+	{
+		if (!ClientPrefs.data.wideScreen)
+			return 0;
+
+		var offset:Float = Std.parseFloat(Std.string(ClientPrefs.data.wideScreenArrowOffset));
+		if (Math.isNaN(offset))
+			return 0;
+
+		offset = FlxMath.bound(offset, 0, 300);
+		return isPlayer ? -offset : offset;
+	}
+
 	private function generateStaticArrows(player:Int):Void
 	{
 		var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
@@ -1813,6 +1828,7 @@ class PlayState extends MusicBeatState
 
 		strumLineNotes.add(babyArrow);
 		babyArrow.playerPosition();
+		babyArrow.x += getWideScreenArrowOffset(player == 1);
 	}
 }
 
