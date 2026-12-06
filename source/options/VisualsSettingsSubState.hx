@@ -23,7 +23,12 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		splashes = new FlxTypedGroup<NoteSplash>();
 
 		// options
-		var noteSkins:Array<String> = Mods.mergeAllTextsNamed('images/noteSkins/list.txt');
+		var mergedSkinLists:Array<Array<String>> = Mods.mergeAllTextsNamedBatch([
+			'images/noteSkins/list.txt',
+			'images/noteSplashes/list.txt',
+			'images/holdCovers/list.txt'
+		]);
+		var noteSkins:Array<String> = mergedSkinLists[0];
 		if(noteSkins.length > 0)
 		{
 			if(!noteSkins.contains(ClientPrefs.data.noteSkin))
@@ -41,7 +46,7 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		}
 		
 		if (PlayState.SONG != null) PlayState.SONG.splashSkin = null; // Fix this component not working when entering from a song!
-		var noteSplashes:Array<String> = Mods.mergeAllTextsNamed('images/noteSplashes/list.txt');
+		var noteSplashes:Array<String> = mergedSkinLists[1];
 		if(noteSplashes.length > 0)
 		{
 			if(!noteSplashes.contains(ClientPrefs.data.splashSkin))
@@ -57,7 +62,7 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			option.onChange = onChangeSplashSkin;
 		}
 
-		var holdSkins:Array<String> = Mods.mergeAllTextsNamed('images/holdCovers/list.txt');
+		var holdSkins:Array<String> = mergedSkinLists[2];
 		if(holdSkins.length > 0)
 		{
 			if(!holdSkins.contains(ClientPrefs.data.holdSkin))
@@ -271,8 +276,12 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		super();
 		add(notes);
 		add(splashes);
+		previewInitializationReady = true;
 	}
 
+	var previewInitializationReady:Bool = false;
+	var previewInitPending:Bool = false;
+	var previewInitFrames:Int = 0;
 	var notesShown:Bool = false;
 	var lastSelected:Int = -1;
 	var notesInitialized:Bool = false;
@@ -320,20 +329,16 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		switch(curOption.variable)
 		{
 			case 'noteSkin', 'splashSkin', 'splashAlpha':
-				ensureNotePreviews();
-				if(!notesShown)
+				if (!previewInitializationReady)
 				{
-					for (note in notes.members)
-					{
-						FlxTween.cancelTweensOf(note);
-						FlxTween.tween(note, {y: noteY}, Math.abs(note.y / (200 + noteY)) / 3, {ease: FlxEase.quadInOut});
-					}
+					previewInitPending = true;
+					return;
 				}
-				notesShown = true;
-				if(curOption.variable.startsWith('splash') && notes.members.length > 0 && Math.abs(notes.members[0].y - noteY) < 25)
-					playNoteSplashes();
+				previewInitPending = false;
+				showNotePreviews();
 
 			default:
+				previewInitPending = false;
 				if(notesShown)
 				{
 					for (note in notes.members)
@@ -343,6 +348,45 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 					}
 				}
 				notesShown = false;
+		}
+	}
+
+	function showNotePreviews():Void
+	{
+		ensureNotePreviews();
+		if(!notesShown)
+		{
+			for (note in notes.members)
+			{
+				FlxTween.cancelTweensOf(note);
+				FlxTween.tween(note, {y: noteY}, Math.abs(note.y / (200 + noteY)) / 3, {ease: FlxEase.quadInOut});
+			}
+		}
+		notesShown = true;
+		if(curOption.variable.startsWith('splash') && notes.members.length > 0 && Math.abs(notes.members[0].y - noteY) < 25)
+			playNoteSplashes();
+	}
+
+	override function update(elapsed:Float)
+	{
+		super.update(elapsed);
+
+		if (!previewInitializationReady || !previewInitPending || notesInitialized) return;
+		if (previewInitFrames == 0)
+		{
+			previewInitFrames++;
+			return;
+		}
+
+		previewInitPending = false;
+		if (curOption != null)
+		{
+			switch (curOption.variable)
+			{
+				case 'noteSkin', 'splashSkin', 'splashAlpha':
+					showNotePreviews();
+				default:
+			}
 		}
 	}
 
