@@ -63,6 +63,7 @@ import states.InitState;
 	public var vsliceSmoothBar:Bool = true;
 	public var loggingType:String = "None";
 	public var vsliceLegacyBar:Bool = false;
+	public var useCharacterHealthColors:Bool = false;
 	public var vsliceNaughtyness:Bool = #if mobile false #else true #end;
 	public var vsliceForceNewTag:Bool = false;
 
