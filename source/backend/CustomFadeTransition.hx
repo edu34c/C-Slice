@@ -63,7 +63,9 @@ class CustomFadeTransition extends FlxSubState
 		}
 
 		transBlack = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
-		transBlack.scale.set(screenWidth, screenHeight);
+		var horizontalOverscan:Float = 32 / zoom;
+		transBlack.setPosition(-horizontalOverscan, 0);
+		transBlack.scale.set(screenWidth + horizontalOverscan * 2, screenHeight);
 		transBlack.updateHitbox();
 		transBlack.scrollFactor.set();
 		transBlack.alpha = isTransIn ? 1 : 0;
