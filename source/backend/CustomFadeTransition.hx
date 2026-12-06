@@ -1,15 +1,28 @@
 package backend;
 
-import flixel.util.FlxGradient;
+import flixel.FlxCamera;
+import flixel.FlxG;
+import flixel.FlxSprite;
 import flixel.FlxSubState;
+import flixel.math.FlxMath;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.util.FlxColor;
 
-class CustomFadeTransition extends FlxSubState {
+class CustomFadeTransition extends FlxSubState
+{
 	public static var finishCallback:Void->Void;
-	var isTransIn:Bool = false;
-	var transBlack:FlxSprite;
-	var transGradient:FlxSprite;
 
-	var duration:Float;
+	private var isTransIn:Bool = false;
+	private var transBlack:FlxSprite;
+	private var loadingText:FlxText;
+
+	private var duration:Float;
+	private var elapsedTime:Float = 0;
+	private var textStartY:Float = 0;
+	private var textTargetY:Float = 0;
+	private var finished:Bool = false;
+
 	public function new(duration:Float, isTransIn:Bool)
 	{
 		this.duration = duration;
@@ -19,50 +32,95 @@ class CustomFadeTransition extends FlxSubState {
 
 	override function create()
 	{
-		cameras = [FlxG.cameras.list[FlxG.cameras.list.length-1]];
-		var width:Int = Std.int(FlxG.width / Math.max(camera.zoom, 0.001));
-		var height:Int = Std.int(FlxG.height / Math.max(camera.zoom, 0.001));
-		transGradient = FlxGradient.createGradientFlxSprite(1, height, (isTransIn ? [0x0, FlxColor.BLACK] : [FlxColor.BLACK, 0x0]));
-		transGradient.scale.x = width;
-		transGradient.updateHitbox();
-		transGradient.scrollFactor.set();
-		transGradient.screenCenter(X);
-		add(transGradient);
+		var transitionCamera:FlxCamera = null;
+		if (FlxG.cameras != null && FlxG.cameras.list != null && FlxG.cameras.list.length > 0)
+			transitionCamera = FlxG.cameras.list[FlxG.cameras.list.length - 1];
+		else
+			transitionCamera = FlxG.camera;
+
+		if (transitionCamera == null)
+		{
+			super.create();
+			trace('[Carlos-Slice] Transition skipped: no active camera.');
+			finishTransition();
+			return;
+		}
+
+		cameras = [transitionCamera];
+
+		var zoom:Float = transitionCamera.zoom;
+		if (Math.isNaN(zoom) || zoom <= 0)
+			zoom = 1;
+
+		var screenWidth:Int = Std.int(FlxG.width / zoom);
+		var screenHeight:Int = Std.int(FlxG.height / zoom);
+		if (screenWidth <= 0 || screenHeight <= 0)
+		{
+			super.create();
+			trace('[Carlos-Slice] Transition skipped: invalid screen dimensions.');
+			finishTransition();
+			return;
+		}
 
 		transBlack = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
-		transBlack.scale.set(width, height + 400);
+		transBlack.scale.set(screenWidth, screenHeight);
 		transBlack.updateHitbox();
 		transBlack.scrollFactor.set();
-		transBlack.screenCenter(X);
+		transBlack.alpha = isTransIn ? 1 : 0;
 		add(transBlack);
 
-		if(isTransIn)
-			transGradient.y = transBlack.y - transBlack.height;
-		else
-			transGradient.y = -transGradient.height;
+		loadingText = new FlxText(0, 0, 0, 'LOADING...', 24);
+		loadingText.setFormat(Paths.font('vcr.ttf'), 24, FlxColor.WHITE, RIGHT);
+		loadingText.antialiasing = true;
+		loadingText.scrollFactor.set();
+		loadingText.updateHitbox();
+
+		var margin:Float = 22 / zoom;
+		loadingText.x = Math.max(margin, screenWidth - loadingText.width - margin);
+		textTargetY = Math.max(margin, screenHeight - loadingText.height - margin);
+		textStartY = screenHeight + margin;
+		loadingText.y = isTransIn ? textTargetY : textStartY;
+		loadingText.alpha = isTransIn ? 1 : 0;
+		add(loadingText);
 
 		super.create();
 	}
 
-	override function update(elapsed:Float) {
+	override function update(elapsed:Float)
+	{
 		super.update(elapsed);
 
-		final height:Float = FlxG.height * Math.max(camera.zoom, 0.001);
-		final targetPos:Float = transGradient.height + 50 * Math.max(camera.zoom, 0.001);
-		if(duration > 0)
-			transGradient.y += (height + targetPos) * elapsed / duration;
-		else
-			transGradient.y = (targetPos) * elapsed;
+		if (finished || transBlack == null || loadingText == null)
+			return;
 
-		if(isTransIn)
-			transBlack.y = transGradient.y + transGradient.height;
-		else
-			transBlack.y = transGradient.y - transBlack.height;
+		elapsedTime += Math.max(0, elapsed);
+		var progress:Float = duration > 0 ? FlxMath.bound(elapsedTime / duration, 0, 1) : 1;
 
-		if(transGradient.y >= targetPos)
+		if (isTransIn)
 		{
-			close();
+			transBlack.alpha = 1 - progress;
+			loadingText.alpha = 1 - progress;
 		}
+		else
+		{
+			transBlack.alpha = progress;
+
+			var textProgress:Float = FlxMath.bound((progress - 0.25) / 0.58, 0, 1);
+			loadingText.y = FlxMath.lerp(textStartY, textTargetY, FlxEase.backOut(textProgress));
+			loadingText.alpha = textProgress;
+		}
+
+		if (progress >= 1)
+			finishTransition();
+	}
+
+	private function finishTransition():Void
+	{
+		if (finished)
+			return;
+
+		finished = true;
+		close();
 	}
 
 	// Don't delete this
@@ -70,10 +128,9 @@ class CustomFadeTransition extends FlxSubState {
 	{
 		super.close();
 
-		if(finishCallback != null)
-		{
-			finishCallback();
-			finishCallback = null;
-		}
+		var callback:Void->Void = finishCallback;
+		finishCallback = null;
+		if (callback != null)
+			callback();
 	}
 }
