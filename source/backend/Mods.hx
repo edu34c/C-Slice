@@ -93,6 +93,82 @@ class Mods
 		return mergedList;
 	}
 
+
+	inline public static function mergeAllTextsNamedBatch(files:Array<String>, ?defaultDirectory:String = null, allowDuplicates:Bool = false):Array<Array<String>>
+	{
+		if (files == null || files.length == 0) return [];
+
+		if(defaultDirectory == null) defaultDirectory = Paths.getSharedPath();
+		defaultDirectory = defaultDirectory.trim();
+		if(!defaultDirectory.endsWith('/')) defaultDirectory += '/';
+		if(!defaultDirectory.startsWith('assets/')) defaultDirectory = 'assets/$defaultDirectory';
+
+		var pathsByFile:Array<Array<String>> = [];
+		for (file in files)
+		{
+			var filePaths:Array<String> = [];
+			var defaultPath:String = defaultDirectory + file;
+			if (NativeFileSystem.exists(defaultPath))
+				filePaths.push(defaultPath);
+
+			if (Paths.currentLevel != null && Paths.currentLevel != defaultDirectory)
+			{
+				var levelPath:String = Paths.getFolderPath(file, Paths.currentLevel);
+				if (NativeFileSystem.exists(levelPath) && !filePaths.contains(levelPath))
+					filePaths.push(levelPath);
+			}
+			pathsByFile.push(filePaths);
+		}
+
+		#if MODS_ALLOWED
+		var globalMods:Array<String> = Mods.getGlobalMods();
+		for (mod in globalMods)
+		{
+			var modRoot:String = Paths.mods(mod + '/');
+			for (i in 0...files.length)
+			{
+				var modPath:String = modRoot + files[i];
+				if (NativeFileSystem.exists(modPath) && !pathsByFile[i].contains(modPath))
+					pathsByFile[i].push(modPath);
+			}
+		}
+
+		var mainModsRoot:String = Paths.mods();
+		for (i in 0...files.length)
+		{
+			var modPath:String = mainModsRoot + files[i];
+			if (NativeFileSystem.exists(modPath) && !pathsByFile[i].contains(modPath))
+				pathsByFile[i].push(modPath);
+		}
+
+		if (Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0)
+		{
+			var currentModRoot:String = Paths.mods(Mods.currentModDirectory + '/');
+			for (i in 0...files.length)
+			{
+				var modPath:String = currentModRoot + files[i];
+				if (NativeFileSystem.exists(modPath) && !pathsByFile[i].contains(modPath))
+					pathsByFile[i].push(modPath);
+			}
+		}
+		#end
+
+		var results:Array<Array<String>> = [];
+		for (filePaths in pathsByFile)
+		{
+			var mergedList:Array<String> = [];
+			for (filePath in filePaths)
+			{
+				var list:Array<String> = CoolUtil.coolTextFile(filePath);
+				for (value in list)
+					if ((allowDuplicates || !mergedList.contains(value)) && value.length > 0)
+						mergedList.push(value);
+			}
+			results.push(mergedList);
+		}
+		return results;
+	}
+
 	inline public static function directoriesWithFile(path:String, fileToFind:String, mods:Bool = true)
 	{
 		var foldersToCheck:Array<String> = [];
