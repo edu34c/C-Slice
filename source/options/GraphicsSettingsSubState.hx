@@ -8,6 +8,7 @@ import options.Option;
 class GraphicsSettingsSubState extends BaseOptionsMenu
 {
 	var antialiasingOption:Int;
+	var wideScreenOffsetOption:Option = null;
 	var boyfriend:Character = null;
 	public function new()
 	{
@@ -51,8 +52,18 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		option = new Option('Wide Screen Mode',
 			'If checked, The game will stetch to fill your whole screen. (WARNING: Can result in bad visuals & break some mods that resizes the game/cameras)',
 			'wideScreen', BOOL);
-		option.onChange = () -> MobileScaleMode.enabled = ClientPrefs.data.wideScreen;
+		option.onChange = onChangeWideScreenMode;
 		addOption(option);
+
+		wideScreenOffsetOption = new Option('Wide Screen Arrow Offset',
+			'Moves both arrow sides toward the center while Wide Screen Mode is enabled. Each point moves both sides inward by 1 pixel. Set to 0 to keep the original spacing.',
+			'wideScreenArrowOffset', INT);
+		wideScreenOffsetOption.minValue = 0;
+		wideScreenOffsetOption.maxValue = 300;
+		wideScreenOffsetOption.scrollSpeed = 30;
+		wideScreenOffsetOption.displayFormat = '%v px';
+		wideScreenOffsetOption.enabled = ClientPrefs.data.wideScreen;
+		addOption(wideScreenOffsetOption);
 
 		#if !html5 //Apparently other framerates isn't correctly supported on Browser? Probably it has some V-Sync shit enabled by default, idk
 		var option:Option = new Option('Framerate',
@@ -71,6 +82,16 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 
 		super();
 		insert(1, boyfriend);
+	}
+
+	function onChangeWideScreenMode():Void
+	{
+		MobileScaleMode.enabled = ClientPrefs.data.wideScreen;
+		if (wideScreenOffsetOption == null)
+			return;
+
+		wideScreenOffsetOption.enabled = ClientPrefs.data.wideScreen;
+		refreshOptionStates();
 	}
 
 	function onChangeAntiAliasing()
