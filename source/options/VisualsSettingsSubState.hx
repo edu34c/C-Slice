@@ -18,22 +18,9 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		title = Language.getPhrase('visuals_menu', 'Visuals Settings');
 		rpcTitle = 'Visuals Settings Menu'; //for Discord Rich Presence
 
-		// for note skins and splash skins
+		// Preview objects are created only when their options are first opened.
 		notes = new FlxTypedGroup<StrumNote>();
 		splashes = new FlxTypedGroup<NoteSplash>();
-		for (i in 0...Note.colArray.length)
-		{
-			var note:StrumNote = new StrumNote(370 + (560 / Note.colArray.length) * i, -200, i, 0);
-			changeNoteSkin(note);
-			notes.add(note);
-			
-			var splash:NoteSplash = new NoteSplash(0, 0, NoteSplash.defaultNoteSplash + NoteSplash.getSplashSkinPostfix());
-			splash.inEditor = true;
-			splash.babyArrow = note;
-			splash.ID = i;
-			splash.kill();
-			splashes.add(splash);
-		}
 
 		// options
 		var noteSkins:Array<String> = Mods.mergeAllTextsNamed('images/noteSkins/list.txt');
@@ -288,15 +275,52 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 
 	var notesShown:Bool = false;
 	var lastSelected:Int = -1;
+	var notesInitialized:Bool = false;
+	var splashesInitialized:Bool = false;
+
+	function ensureNotePreviews():Void
+	{
+		if (notesInitialized) return;
+
+		for (i in 0...Note.colArray.length)
+		{
+			var note:StrumNote = new StrumNote(370 + (560 / Note.colArray.length) * i, -200, i, 0);
+			changeNoteSkin(note);
+			notes.add(note);
+		}
+
+		notesInitialized = true;
+	}
+
+	function ensureSplashPreviews():Void
+	{
+		if (splashesInitialized) return;
+
+		ensureNotePreviews();
+		for (i in 0...Note.colArray.length)
+		{
+			if (i >= notes.members.length) break;
+
+			var splash:NoteSplash = new NoteSplash(0, 0, NoteSplash.defaultNoteSplash + NoteSplash.getSplashSkinPostfix());
+			splash.inEditor = true;
+			splash.babyArrow = notes.members[i];
+			splash.ID = i;
+			splash.kill();
+			splashes.add(splash);
+		}
+
+		splashesInitialized = true;
+	}
 	override function changeSelection(change:Float,usePrecision:Bool = false)
 	{
 		super.changeSelection(change,usePrecision);
 		if(lastSelected == curSelected) return;
-		else lastSelected = curSelected;
+		lastSelected = curSelected;
 
 		switch(curOption.variable)
 		{
 			case 'noteSkin', 'splashSkin', 'splashAlpha':
+				ensureNotePreviews();
 				if(!notesShown)
 				{
 					for (note in notes.members)
@@ -306,10 +330,11 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 					}
 				}
 				notesShown = true;
-				if(curOption.variable.startsWith('splash') && Math.abs(notes.members[0].y - noteY) < 25) playNoteSplashes();
+				if(curOption.variable.startsWith('splash') && notes.members.length > 0 && Math.abs(notes.members[0].y - noteY) < 25)
+					playNoteSplashes();
 
 			default:
-				if(notesShown) 
+				if(notesShown)
 				{
 					for (note in notes.members)
 					{
@@ -334,6 +359,7 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 
 	function onChangeNoteSkin()
 	{
+		ensureNotePreviews();
 		notes.forEachAlive(function(note:StrumNote) {
 			changeNoteSkin(note);
 			note.centerOffsets();
@@ -347,23 +373,26 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		var customSkin:String = skin + Note.getNoteSkinPostfix();
 		if(Paths.fileExists('images/$customSkin.png', IMAGE)) skin = customSkin;
 
-		note.texture = skin; //Load texture and anims
-		note.reloadNote();
+		note.texture = skin; // The texture setter loads the graphic and animations.
 		note.playAnim('static');
 	}
 
 	function onChangeSplashSkin()
-		{
-			var skin:String = NoteSplash.defaultNoteSplash + NoteSplash.getSplashSkinPostfix();
-			for (splash in splashes)
-				splash.loadSplash(skin);
-	
-			playNoteSplashes();
-		}
-	
-		function playNoteSplashes()
-		{
-			var rand:Int = 0;
+	{
+		ensureSplashPreviews();
+		var skin:String = NoteSplash.defaultNoteSplash + NoteSplash.getSplashSkinPostfix();
+		for (splash in splashes)
+			splash.loadSplash(skin);
+
+		playNoteSplashes();
+	}
+
+	function playNoteSplashes()
+	{
+		ensureSplashPreviews();
+		if (splashes.members.length == 0) return;
+
+		var rand:Int = 0;
 			if (splashes.members[0] != null && splashes.members[0].maxAnims > 1)
 				rand = FlxG.random.int(0, splashes.members[0].maxAnims - 1); // For playing the same random animation on all 4 splashes
 	
