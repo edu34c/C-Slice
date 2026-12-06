@@ -276,7 +276,7 @@ class ClientPrefs {
 		var parsedOffset:Float = Std.parseFloat(Std.string(rawOffset));
 		if (Math.isNaN(parsedOffset))
 			parsedOffset = 150;
-		data.wideScreenArrowOffset = Std.int(FlxMath.bound(parsedOffset, 0, 300));
+		data.wideScreenArrowOffset = Std.int(FlxMath.bound(parsedOffset, 0, 180));
 	}
 
 	public static function loadPrefs() {
