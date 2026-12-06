@@ -5,7 +5,7 @@ Carlos-Slice
 </p><p align="center">
   <strong>A personal Android-focused P-Slice fork.</strong>
   <br>
-  Custom changes, visual tweaks and a little bit of my own style. 🗿
+  Custom changes, visual tweaks and a little bit of my own style.
 </p><p align="center">
   <a href="https://github.com/edu34c/P-Slice/releases">Releases</a>
   ·
@@ -46,5 +46,5 @@ All original credits and licenses belong to their respective authors.
 <p align="center">
   <strong>Carlos-Slice</strong>
   <br>
-  Just my own take on P-Slice. 🔥
+  Just my own take on P-Slice.
 </p> 
