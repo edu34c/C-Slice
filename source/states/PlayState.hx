@@ -786,7 +786,7 @@ class PlayState extends MusicBeatState
 
 	public function reloadHealthBarColors()
 	{
-		if (ClientPrefs.data.vsliceLegacyBar)
+		if (ClientPrefs.data.vsliceLegacyBar && !ClientPrefs.data.useCharacterHealthColors)
 			healthBar.setColors(FlxColor.RED, FlxColor.LIME);
 		else
 			healthBar.setColors(FlxColor.fromRGB(dad.healthColorArray[0], dad.healthColorArray[1], dad.healthColorArray[2]),
