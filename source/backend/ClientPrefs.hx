@@ -17,7 +17,7 @@ import states.InitState;
 	public var pauseButtonIconAlpha:Float = 1;
 	public var screensaver:Bool = false;
 	public var wideScreen:Bool = false;
-	public var wideScreenArrowOffset:Int = 0;
+	public var wideScreenArrowOffset:Int = 150;
 	#if android
 	public var storageType:String = "EXTERNAL";
 	#end
@@ -275,7 +275,7 @@ class ClientPrefs {
 		var rawOffset:Dynamic = Reflect.field(data, 'wideScreenArrowOffset');
 		var parsedOffset:Float = Std.parseFloat(Std.string(rawOffset));
 		if (Math.isNaN(parsedOffset))
-			parsedOffset = 0;
+			parsedOffset = 150;
 		data.wideScreenArrowOffset = Std.int(FlxMath.bound(parsedOffset, 0, 300));
 	}
 
