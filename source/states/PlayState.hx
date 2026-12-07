@@ -12,6 +12,11 @@ import backend.StageData;
 import backend.WeekData;
 import backend.Song;
 import backend.Rating;
+import backend.Difficulty;
+import flixel.text.FlxText;
+import flixel.text.FlxTextAlign;
+import flixel.text.FlxTextBorderStyle;
+import flixel.util.FlxColor;
 import flixel.FlxBasic;
 import flixel.FlxObject;
 import flixel.FlxSubState;
@@ -226,6 +231,28 @@ class PlayState extends MusicBeatState
 	public var songHits:Int = 0;
 	public var songMisses:Int = 0;
 	public var scoreTxt:FlxText;
+	private var songTitle:FlxText;
+
+	private var scoreHudLastText:String = "";
+	private var scoreHudLastScore:Int = -1;
+	private var scoreHudLastMisses:Int = -1;
+	private var scoreHudLastHealth:Int = -1;
+	private var scoreHudLastRating:Float = -1;
+	private var scoreHudLastBotplay:Bool = false;
+	private var scoreHudLastPractice:Bool = false;
+	private var scoreHudLastInstakill:Bool = false;
+
+	private var scoreHudLastScreenW:Int = -1;
+	private var scoreHudLastScreenH:Int = -1;
+
+	private var scoreHudCurrentR:Float = 255;
+	private var scoreHudCurrentG:Float = 255;
+	private var scoreHudCurrentB:Float = 255;
+	private var scoreHudTargetR:Float = 255;
+	private var scoreHudTargetG:Float = 255;
+	private var scoreHudTargetB:Float = 255;
+	private var scoreHudLastColorZone:Int = -1;
+	private var scoreHudLastColor:Int = -1;
 
 	var timeTxt:FlxText;
 	var scoreTxtTween:FlxTween;
@@ -592,23 +619,53 @@ class PlayState extends MusicBeatState
 		iconP2.alpha = ClientPrefs.data.healthBarAlpha;
 		uiGroup.add(iconP2);
 
-		scoreTxt = new FlxText(0, healthBar.y + 40, FlxG.width, "", 20);
-		scoreTxt.antialiasing = ClientPrefs.data.antialiasing;
-		scoreTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		scoreTxt = new FlxText(0, healthBar.y + 40, FlxG.width, "", 16);
+		scoreTxt.antialiasing = true;
+		scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, FlxTextAlign.CENTER);
 		scoreTxt.scrollFactor.set();
-		scoreTxt.borderSize = 1.25;
 		scoreTxt.visible = !ClientPrefs.data.hideHud;
 		updateScore(false);
+		scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, FlxTextAlign.CENTER);
+		scoreTxt.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
+		scoreTxt.alpha = 0.9;
+		scoreTxt.antialiasing = true;
+		scoreTxt.y += 4;
 		uiGroup.add(scoreTxt);
 
 		botplayTxt = new FlxText(400, healthBar.y - 90, FlxG.width - 800, Language.getPhrase("Botplay").toUpperCase(), 32);
 		botplayTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		botplayTxt.scrollFactor.set();
 		botplayTxt.borderSize = 1.25;
-		botplayTxt.visible = cpuControlled;
+		botplayTxt.visible = false;
 		uiGroup.add(botplayTxt);
 		if (ClientPrefs.data.downScroll)
 			botplayTxt.y = healthBar.y + 70;
+
+		var cachedDiff:String = Difficulty.getString();
+		if (cachedDiff == null)
+			cachedDiff = "";
+
+		if (cachedDiff.length > 0)
+			cachedDiff = cachedDiff.charAt(0).toUpperCase() + cachedDiff.substr(1).toLowerCase();
+
+		var currentSongTitle:String = "Unknown";
+		if (SONG != null && SONG.song != null)
+			currentSongTitle = SONG.song;
+
+		songTitle = new FlxText(0, 0, 0, currentSongTitle + " - " + cachedDiff, 16);
+		songTitle.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, FlxTextAlign.LEFT);
+		songTitle.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
+		songTitle.alpha = 0;
+		songTitle.antialiasing = true;
+		songTitle.scrollFactor.set(0, 0);
+		songTitle.cameras = [camHUD];
+		add(songTitle);
+
+		scoreHudLastScreenW = FlxG.width;
+		scoreHudLastScreenH = FlxG.height;
+		updateSongTitlePosition();
+		updateScoreHudColor(1);
+		songTitle.alpha = 0.9;
 
 		uiGroup.cameras = [camHUD];
 		noteGroup.cameras = [camHUD];
@@ -1303,19 +1360,220 @@ class PlayState extends MusicBeatState
 
 	public dynamic function updateScoreText()
 	{
-		var str:String = Language.getPhrase('rating_$ratingName', ratingName);
-		if (totalPlayed != 0)
+		updateScoreHudText();
+	}
+
+	private function getScoreHudHealth():Int
+	{
+		var currentHealth:Float = health;
+		if (Math.isNaN(currentHealth))
+			currentHealth = 1;
+
+		var healthPercent:Int = Std.int((currentHealth / 2) * 100);
+		if (healthPercent > 100)
+			healthPercent = 100;
+		if (healthPercent < 0)
+			healthPercent = 0;
+
+		return healthPercent;
+	}
+
+	private function getScoreHudRating():Float
+	{
+		var currentRating:Float = 0;
+		if (!Math.isNaN(ratingPercent))
+			currentRating = ratingPercent * 100;
+
+		if (currentRating < 0)
+			currentRating = 0;
+		if (currentRating > 100)
+			currentRating = 100;
+
+		return Math.round(currentRating * 100) / 100;
+	}
+
+	private function updateScoreHudText():Void
+	{
+		if (scoreTxt == null)
+			return;
+
+		var healthPercent:Int = getScoreHudHealth();
+		var currentRating:Float = getScoreHudRating();
+
+		if (healthPercent == scoreHudLastHealth
+			&& songScore == scoreHudLastScore
+			&& songMisses == scoreHudLastMisses
+			&& currentRating == scoreHudLastRating
+			&& cpuControlled == scoreHudLastBotplay
+			&& practiceMode == scoreHudLastPractice
+			&& instakillOnMiss == scoreHudLastInstakill)
+			return;
+
+		var score:Int = songScore;
+		var misses:Int = songMisses;
+		var botplay:Bool = cpuControlled;
+		var practice:Bool = practiceMode;
+		var instakill:Bool = instakillOnMiss;
+
+		var ratingString:String = Std.string(currentRating);
+		var ratingParts:Array<String> = ratingString.split(".");
+		if (ratingParts.length < 2)
+			ratingString += ".00";
+		else if (ratingParts[1].length == 1)
+			ratingString += "0";
+
+		var text:String = "Health: " + healthPercent
+			+ "% | Score: " + score
+			+ " | Misses: " + misses;
+
+		if (botplay)
 		{
-			var percent:Float = CoolUtil.floorDecimal(ratingPercent * 100, 2);
-			str += ' (${percent}%) - ' + Language.getPhrase(ratingFC);
+			if (practice && instakill)
+				text += " | ¿Hmm?";
+			else if (practice)
+				text += " | BRUH...";
+			else if (instakill)
+				text += " | you're funny, huh?";
+			else
+				text += " | BOTPLAY";
+		}
+		else if (practice)
+		{
+			if (instakill)
+				text += " | but what are you doing?";
+			else
+				text += " | PRACTICE MODE";
+		}
+		else
+		{
+			var rank:String = ratingFC;
+			if (rank == null)
+				rank = "N/A";
+
+			var played:Bool = (score > 0 || misses > 0);
+			var currentRatingName:String = "Clear";
+			if (played && ratingName != null)
+				currentRatingName = ratingName;
+
+			if (played)
+			{
+				text += " | Rating: " + currentRatingName
+					+ " (" + ratingString + "%) - " + rank;
+			}
+			else
+				text += " | Rating: ?";
+
+			if (instakill)
+				text += " | Instakill";
 		}
 
-		var tempScore:String;
-		if (!instakillOnMiss)
-			tempScore = Language.getPhrase('score_text', 'Score: {1} | Misses: {2} | Rating: {3}', [songScore, songMisses, str]);
+		if (text != scoreHudLastText)
+		{
+			scoreHudLastText = text;
+			scoreTxt.text = text;
+		}
+
+		scoreHudLastScore = score;
+		scoreHudLastMisses = misses;
+		scoreHudLastHealth = healthPercent;
+		scoreHudLastRating = currentRating;
+		scoreHudLastBotplay = botplay;
+		scoreHudLastPractice = practice;
+		scoreHudLastInstakill = instakill;
+	}
+
+	private function updateSongTitlePosition():Void
+	{
+		if (songTitle == null)
+			return;
+
+		var offsetX:Float = 0;
+		var extraWidth:Float = FlxG.width - 1280;
+		if (extraWidth > 0)
+			offsetX = extraWidth * 0.4 - (FlxG.width * 0.01);
+
+		songTitle.x = offsetX + 4;
+		songTitle.y = FlxG.height - 20;
+	}
+
+	private function updateScoreHudColor(elapsed:Float):Void
+	{
+		if (scoreTxt == null)
+			return;
+
+		var healthPercent:Int = getScoreHudHealth();
+		var zone:Int;
+
+		if (healthPercent >= 80)
+			zone = 2;
+		else if (healthPercent <= 20)
+			zone = 0;
 		else
-			tempScore = Language.getPhrase('score_text_instakill', 'Score: {1} | Rating: {2}', [songScore, str]);
-		scoreTxt.text = tempScore;
+			zone = 1;
+
+		if (zone != scoreHudLastColorZone)
+		{
+			scoreHudLastColorZone = zone;
+
+			if (zone == 2)
+			{
+				scoreHudTargetR = 0;
+				scoreHudTargetG = 255;
+				scoreHudTargetB = 0;
+			}
+			else if (zone == 0)
+			{
+				scoreHudTargetR = 255;
+				scoreHudTargetG = 0;
+				scoreHudTargetB = 0;
+			}
+			else
+			{
+				scoreHudTargetR = 255;
+				scoreHudTargetG = 255;
+				scoreHudTargetB = 255;
+			}
+		}
+
+		var speed:Float = 7 * elapsed;
+		if (speed > 1)
+			speed = 1;
+
+		if (scoreHudCurrentR != scoreHudTargetR
+			|| scoreHudCurrentG != scoreHudTargetG
+			|| scoreHudCurrentB != scoreHudTargetB)
+		{
+			scoreHudCurrentR = FlxMath.lerp(scoreHudCurrentR, scoreHudTargetR, speed);
+			scoreHudCurrentG = FlxMath.lerp(scoreHudCurrentG, scoreHudTargetG, speed);
+			scoreHudCurrentB = FlxMath.lerp(scoreHudCurrentB, scoreHudTargetB, speed);
+
+			var red:Int = Std.int(scoreHudCurrentR);
+			var green:Int = Std.int(scoreHudCurrentG);
+			var blue:Int = Std.int(scoreHudCurrentB);
+			var color:Int = 0xFF000000 | (red << 16) | (green << 8) | blue;
+
+			if (color != scoreHudLastColor)
+			{
+				scoreTxt.color = color;
+				scoreHudLastColor = color;
+			}
+		}
+	}
+
+	private function updateScoreHud(elapsed:Float):Void
+	{
+		if (botplayTxt != null && botplayTxt.visible)
+			botplayTxt.visible = false;
+
+		if (FlxG.width != scoreHudLastScreenW || FlxG.height != scoreHudLastScreenH)
+		{
+			scoreHudLastScreenW = FlxG.width;
+			scoreHudLastScreenH = FlxG.height;
+			updateSongTitlePosition();
+		}
+
+		updateScoreHudColor(elapsed);
+		updateScoreHudText();
 	}
 
 	public dynamic function fullComboFunction()
@@ -2186,6 +2444,8 @@ override public function update(elapsed:Float)
 		setOnScripts('botPlay', cpuControlled);
 		callOnScripts('onUpdatePost', [elapsed]);
 	}
+
+	updateScoreHud(elapsed);
 
 	#if debug
 	if (FlxG.keys.justPressed.F1)
@@ -4119,6 +4379,15 @@ override function destroy()
 	backend.NoteTypesConfig.clearNoteTypesData();
 
 	NoteSplash.configs.clear();
+
+	if (songTitle != null)
+	{
+		remove(songTitle, true);
+		songTitle.cameras = null;
+		songTitle.destroy();
+		songTitle = null;
+	}
+
 	instance = null;
 	super.destroy();
 }
