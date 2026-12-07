@@ -4423,10 +4423,12 @@ public function spawnNoteSplashOnNote(note:Note)
 
 public function spawnNoteSplash(note:Note, strum:StrumNote)
 {
-	var splash:NoteSplash = new NoteSplash();
+	if (note != null && note.noteSplashData.disabled)
+		return;
+
+	var splash:NoteSplash = grpNoteSplashes.recycle(NoteSplash, () -> new NoteSplash());
 	splash.babyArrow = strum;
 	splash.spawnSplashNote(note);
-	grpNoteSplashes.add(splash);
 }
 
 override function destroy()
