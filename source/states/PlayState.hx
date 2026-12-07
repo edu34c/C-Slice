@@ -2409,9 +2409,11 @@ override public function update(elapsed:Float)
 		camHUD.zoom = FlxMath.lerp(1, camHUD.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
 	}
 
+	#if debug
 	FlxG.watch.addQuick("secShit", curSection);
 	FlxG.watch.addQuick("beatShit", curBeat);
 	FlxG.watch.addQuick("stepShit", curStep);
+	#end
 
 	// RESET = Quick Game Over Screen
 	if (!ClientPrefs.data.noReset && controls.RESET && canReset && !inCutscene && startedCountdown && !endingSong)
