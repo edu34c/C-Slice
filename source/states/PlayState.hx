@@ -2429,8 +2429,10 @@ override public function update(elapsed:Float)
 						cachedFakeCrochet = (60 / SONG.bpm) * 1000;
 					}
 					var fakeCrochet:Float = cachedFakeCrochet;
-					notes.forEachAlive(function(daNote:Note)
+					for (daNote in notes.members)
 					{
+						if (daNote == null || !daNote.exists || !daNote.alive)
+							continue;
 						var strumGroup:FlxTypedGroup<StrumNote> = playerStrums;
 						if (!daNote.mustPress)
 							strumGroup = opponentStrums;
@@ -2461,15 +2463,17 @@ override public function update(elapsed:Float)
 							daNote.active = daNote.visible = false;
 							invalidateNote(daNote);
 						}
-					});
+					}
 				}
 				else
 				{
-					notes.forEachAlive(function(daNote:Note)
+					for (daNote in notes.members)
 					{
+						if (daNote == null || !daNote.exists || !daNote.alive)
+							continue;
 						daNote.canBeHit = false;
 						daNote.wasGoodHit = false;
-					});
+					}
 				}
 			}
 		}
