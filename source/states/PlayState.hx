@@ -29,6 +29,7 @@ import mikolka.vslice.results.ResultState;
 import states.editors.ChartingState;
 import states.editors.CharacterEditorState;
 import substates.PauseSubState;
+import substates.ResumeCountdownSubState;
 import substates.GameOverSubstate;
 #if !flash
 import flixel.addons.display.FlxRuntimeShader;
@@ -2149,6 +2150,27 @@ override function closeSubState()
 	stagesFunc(function(stage:BaseStage) stage.closeSubState());
 	if (paused)
 	{
+		if (resumeCountdownRequested && !resumeCountdownRunning && startedCountdown && !startingSong && !endingSong && health > 0)
+		{
+			resumeCountdownRequested = false;
+			resumeCountdownRunning = true;
+			persistentDraw = true;
+
+			try
+			{
+				openSubState(new ResumeCountdownSubState());
+				return;
+			}
+			catch (e:Dynamic)
+			{
+				trace('Could not open resume countdown: ' + e);
+				resumeCountdownRunning = false;
+			}
+		}
+
+		resumeCountdownRequested = false;
+		resumeCountdownRunning = false;
+
 		if (FlxG.sound.music != null && !startingSong && canResync)
 		{
 			resyncVocals();
@@ -2232,6 +2254,8 @@ function resyncVocals():Void
 }
 
 public var paused:Bool = false;
+public var resumeCountdownRequested:Bool = false;
+public var resumeCountdownRunning:Bool = false;
 public var canReset:Bool = true;
 
 var startedCountdown:Bool = false;
