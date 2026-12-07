@@ -488,6 +488,9 @@ class PauseSubState extends MusicBeatSubstate
 		isClosing = true;
 		specialAction = action;
 
+		if (action == RESUME && PlayState.instance != null)
+			PlayState.instance.resumeCountdownRequested = true;
+
 		if (PlayState.instance != null)
 			PlayState.instance.persistentDraw = true;
 
