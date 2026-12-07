@@ -2094,7 +2094,7 @@ class PlayState extends MusicBeatState
 
 	private static inline function getWideScreenArrowOffset(isPlayer:Bool):Float
 	{
-		if (!ClientPrefs.data.wideScreen)
+		if (!ClientPrefs.data.wideScreen || ClientPrefs.data.middleScroll)
 			return 0;
 
 		var offset:Float = Std.parseFloat(Std.string(ClientPrefs.data.wideScreenArrowOffset));
