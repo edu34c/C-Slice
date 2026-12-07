@@ -66,7 +66,7 @@ class IntroSubstate extends MusicBeatSubstate
 		{
 
 			case 2:
-				createCoolText(['Funkin Crew Inc', 'Shadow Mario', 'mikolka9144']);
+				createCoolText(['Funkin Crew Inc', 'Shadow Mario', 'mikolka9144', 'edu34c']);
 			case 4:
 				addMoreText('present');
 			case 5:
