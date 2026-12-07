@@ -434,6 +434,7 @@ class PixelSplashShaderRef
 	{
 		if (tempShader != null)
 		{
+			enabled = true;
 			for (i in 0...3)
 			{
 				shader.r.value[i] = tempShader.shader.r.value[i];
