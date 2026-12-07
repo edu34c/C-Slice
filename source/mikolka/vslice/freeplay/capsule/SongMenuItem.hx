@@ -518,6 +518,18 @@ class SongMenuItem extends FlxSpriteGroup
 		checkClip();
 	}
 
+	override function kill():Void
+	{
+		if (sparkleTimer != null)
+		{
+			sparkleTimer.cancel();
+			sparkleTimer = null;
+		}
+		sparkle.visible = false;
+		super.kill();
+	}
+
+
 	function set_hsvShader(value:HSVShader):HSVShader
 	{
 		this.hsvShader = value;
