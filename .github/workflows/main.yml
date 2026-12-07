@@ -26,7 +26,7 @@ jobs:
           - name: Android
             os: ubuntu-24.04
             exportPath: android
-            buildArgs: "android"
+            buildArgs: "android -release"
             cacheLibrariesPath: P-Slice.1.0.mobile-cache
             artifactName: C-Slice-Engine-Android
             cachePath: P-Slice.1.0.build-android
