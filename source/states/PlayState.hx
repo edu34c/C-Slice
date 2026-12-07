@@ -229,8 +229,6 @@ class PlayState extends MusicBeatState
 	public var songHits:Int = 0;
 	public var songMisses:Int = 0;
 	public var scoreTxt:FlxText;
-	private var songTitle:FlxText;
-
 	private var scoreHudLastText:String = "";
 	private var scoreHudLastScore:Int = -1;
 	private var scoreHudLastMisses:Int = -1;
@@ -240,9 +238,6 @@ class PlayState extends MusicBeatState
 	private var scoreHudLastPractice:Bool = false;
 	private var scoreHudLastInstakill:Bool = false;
 	private var scoreHudLegacyMode:Bool = false;
-
-	private var scoreHudLastScreenW:Int = -1;
-	private var scoreHudLastScreenH:Int = -1;
 
 	private var scoreHudCurrentR:Float = 255;
 	private var scoreHudCurrentG:Float = 255;
@@ -644,32 +639,7 @@ class PlayState extends MusicBeatState
 		if (ClientPrefs.data.downScroll)
 			botplayTxt.y = healthBar.y + 70;
 
-		var cachedDiff:String = Difficulty.getString();
-		if (cachedDiff == null)
-			cachedDiff = "";
-
-		if (cachedDiff.length > 0)
-			cachedDiff = cachedDiff.charAt(0).toUpperCase() + cachedDiff.substr(1).toLowerCase();
-
-		var currentSongTitle:String = "Unknown";
-		if (SONG != null && SONG.song != null)
-			currentSongTitle = SONG.song;
-
-		songTitle = new FlxText(0, 0, 0, currentSongTitle + " - " + cachedDiff, 16);
-		songTitle.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT);
-		songTitle.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
-		songTitle.alpha = 0;
-		songTitle.visible = !ClientPrefs.data.vsliceLegacyBar;
-		songTitle.antialiasing = true;
-		songTitle.scrollFactor.set(0, 0);
-		songTitle.cameras = [camHUD];
-		add(songTitle);
-
-		scoreHudLastScreenW = FlxG.width;
-		scoreHudLastScreenH = FlxG.height;
-		updateSongTitlePosition();
 		updateScoreHudColor(1);
-		songTitle.alpha = 0.9;
 
 		uiGroup.cameras = [camHUD];
 		noteGroup.cameras = [camHUD];
@@ -1507,20 +1477,6 @@ class PlayState extends MusicBeatState
 		scoreHudLastInstakill = instakill;
 	}
 
-	private function updateSongTitlePosition():Void
-	{
-		if (songTitle == null || ClientPrefs.data.vsliceLegacyBar)
-			return;
-
-		var offsetX:Float = 0;
-		var extraWidth:Float = FlxG.width - 1280;
-		if (extraWidth > 0)
-			offsetX = extraWidth * 0.4 - (FlxG.width * 0.01);
-
-		songTitle.x = offsetX + 4;
-		songTitle.y = FlxG.height - 20;
-	}
-
 	private function updateScoreHudColor(elapsed:Float):Void
 	{
 		if (scoreTxt == null || ClientPrefs.data.vsliceLegacyBar)
@@ -1622,13 +1578,6 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		if (songTitle != null)
-		{
-			songTitle.visible = !legacyMode;
-			if (!legacyMode)
-				updateSongTitlePosition();
-		}
-
 		scoreHudLastText = "";
 		scoreHudLastScore = -1;
 		scoreHudLastMisses = -1;
@@ -1651,21 +1600,7 @@ class PlayState extends MusicBeatState
 		updateScoreHudMode();
 
 		if (ClientPrefs.data.vsliceLegacyBar)
-		{
-			if (songTitle != null)
-				songTitle.visible = false;
 			return;
-		}
-
-		if (songTitle != null)
-			songTitle.visible = true;
-
-		if (FlxG.width != scoreHudLastScreenW || FlxG.height != scoreHudLastScreenH)
-		{
-			scoreHudLastScreenW = FlxG.width;
-			scoreHudLastScreenH = FlxG.height;
-			updateSongTitlePosition();
-		}
 
 		updateScoreHudColor(elapsed);
 		updateScoreHudText();
@@ -4475,14 +4410,6 @@ override function destroy()
 	backend.NoteTypesConfig.clearNoteTypesData();
 
 	NoteSplash.configs.clear();
-
-	if (songTitle != null)
-	{
-		remove(songTitle, true);
-		songTitle.cameras = null;
-		songTitle.destroy();
-		songTitle = null;
-	}
 
 	instance = null;
 	super.destroy();
