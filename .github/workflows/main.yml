@@ -3,7 +3,7 @@ name: Build the game
 on:
   push:
     branches:
-      - c-slice
+      - c-slice-test
   workflow_dispatch:
 
 jobs:
