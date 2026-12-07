@@ -14,8 +14,6 @@ import backend.Song;
 import backend.Rating;
 import backend.Difficulty;
 import flixel.text.FlxText;
-import flixel.text.FlxTextAlign;
-import flixel.text.FlxTextBorderStyle;
 import flixel.util.FlxColor;
 import flixel.FlxBasic;
 import flixel.FlxObject;
@@ -621,11 +619,11 @@ class PlayState extends MusicBeatState
 
 		scoreTxt = new FlxText(0, healthBar.y + 40, FlxG.width, "", 16);
 		scoreTxt.antialiasing = true;
-		scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, FlxTextAlign.CENTER);
+		scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER);
 		scoreTxt.scrollFactor.set();
 		scoreTxt.visible = !ClientPrefs.data.hideHud;
 		updateScore(false);
-		scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, FlxTextAlign.CENTER);
+		scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER);
 		scoreTxt.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
 		scoreTxt.alpha = 0.9;
 		scoreTxt.antialiasing = true;
@@ -653,7 +651,7 @@ class PlayState extends MusicBeatState
 			currentSongTitle = SONG.song;
 
 		songTitle = new FlxText(0, 0, 0, currentSongTitle + " - " + cachedDiff, 16);
-		songTitle.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, FlxTextAlign.LEFT);
+		songTitle.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT);
 		songTitle.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
 		songTitle.alpha = 0;
 		songTitle.antialiasing = true;
