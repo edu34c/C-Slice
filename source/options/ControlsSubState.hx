@@ -35,7 +35,7 @@ class ControlsSubState extends MusicBeatSubstate
 		[true, 'Capture', 'screenshot', 'Capture'],
 		[true, 'Pause', 'pause', 'Pause'],
 		[false],
-		[false, 'P-SLICE'],
+		[false, 'C-SLICE'],
 		[true,"Chr menu","char_select","Character Menu"],
 		[true,"FP left","bar_left","Freeplay left"],
 		[true,"FP right","bar_right","Freeplay right"],
