@@ -2325,13 +2325,7 @@ override public function update(elapsed:Float)
 	if (healthBar.bounds.max != null && health > healthBar.bounds.max)
 		health = healthBar.bounds.max;
 
-	if (syncIconBopStyle())
-	{
-		if (vSliceIconBop == null)
-			vSliceIconBop = new VSliceIconBop(iconP1, iconP2);
-		vSliceIconBop.update(iconP1, iconP2, elapsed);
-	}
-	else
+	if (!syncIconBopStyle())
 		updateIconsScale(elapsed);
 
 	updateIconsPosition();
@@ -2510,6 +2504,14 @@ override public function update(elapsed:Float)
 	{
 		setOnScripts('botPlay', cpuControlled);
 		callOnScripts('onUpdatePost', [elapsed]);
+	}
+
+	if (syncIconBopStyle())
+	{
+		if (vSliceIconBop == null)
+			vSliceIconBop = new VSliceIconBop(iconP1, iconP2);
+		vSliceIconBop.update(iconP1, iconP2, elapsed);
+		updateIconsPosition();
 	}
 
 	updateScoreHud(elapsed);
