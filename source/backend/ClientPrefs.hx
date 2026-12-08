@@ -13,7 +13,7 @@ import states.InitState;
 	public var hitbox2:Bool = true; // hitbox extra button position option
 	public var dynamicColors:Bool = true; // yes cause its cool -Karim
 	public var controlsAlpha:Float = 0.6;
-	public var pauseButtonBgAlpha:Float = 0.4;
+	public var pauseButtonBgAlpha:Float = 0.2;
 	public var pauseButtonIconAlpha:Float = 1;
 	public var screensaver:Bool = false;
 	public var wideScreen:Bool = false;
@@ -51,9 +51,9 @@ import states.InitState;
 	public var framerate:Int = 60;
 	public var camZooms:Bool = true;
 	public var cameraMovement:Bool = false;
-	public var cameraMovementStrength:Float = 20;
+	public var cameraMovementStrength:Float = 25;
 	public var cameraMovementVelocity:Float = 1.5;
-	public var cameraMovementReturnSpeed:Float = 2.0;
+	public var cameraMovementReturnSpeed:Float = 2.2;
 	public var cameraMovementReturnDelay:Float = 0.25;
 	public var hideHud:Bool = false;
 
