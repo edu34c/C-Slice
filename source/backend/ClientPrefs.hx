@@ -56,6 +56,7 @@ import states.InitState;
 	public var cameraMovementReturnSpeed:Float = 2.2;
 	public var cameraMovementReturnDelay:Float = 0.25;
 	public var hideHud:Bool = false;
+	public var iconBopStyle:String = 'Psych';
 
 	public var vsliceMobileControls:Bool = false;
 	public var vsliceFreeplayColors:Bool = true;
