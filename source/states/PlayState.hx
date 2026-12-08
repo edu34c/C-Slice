@@ -208,6 +208,8 @@ class PlayState extends MusicBeatState
 
 	public var iconP1:HealthIcon;
 	public var iconP2:HealthIcon;
+	private var vSliceIconBop:VSliceIconBop = null;
+	private var activeIconBopStyle:String = null;
 	public var camHUD:FlxCamera;
 	public var camGame:FlxCamera;
 	public var camOther:FlxCamera;
@@ -2323,7 +2325,15 @@ override public function update(elapsed:Float)
 	if (healthBar.bounds.max != null && health > healthBar.bounds.max)
 		health = healthBar.bounds.max;
 
-	updateIconsScale(elapsed);
+	if (syncIconBopStyle())
+	{
+		if (vSliceIconBop == null)
+			vSliceIconBop = new VSliceIconBop(iconP1, iconP2);
+		vSliceIconBop.update(iconP1, iconP2, elapsed);
+	}
+	else
+		updateIconsScale(elapsed);
+
 	updateIconsPosition();
 
 	if (startedCountdown && !paused)
@@ -2514,6 +2524,37 @@ override public function update(elapsed:Float)
 }
 
 // Health icon updaters
+private function syncIconBopStyle():Bool
+{
+	var nextStyle:String = ClientPrefs.data.iconBopStyle == 'V-Slice' ? 'V-Slice' : 'Psych';
+
+	if (activeIconBopStyle == null)
+		activeIconBopStyle = nextStyle;
+	else if (activeIconBopStyle != nextStyle)
+	{
+		if (vSliceIconBop != null)
+			vSliceIconBop.reset(iconP1, iconP2);
+		else
+		{
+			resetIconBopScale(iconP1);
+			resetIconBopScale(iconP2);
+		}
+
+		activeIconBopStyle = nextStyle;
+	}
+
+	return nextStyle == 'V-Slice';
+}
+
+private function resetIconBopScale(icon:HealthIcon):Void
+{
+	if (icon == null)
+		return;
+
+	icon.scale.set(1, 1);
+	icon.updateHitbox();
+}
+
 public dynamic function updateIconsScale(elapsed:Float)
 {
 	var mult:Float = FlxMath.lerp(1, iconP1.scale.x, Math.exp(-elapsed * 9 * playbackRate));
@@ -4478,11 +4519,20 @@ override function beatHit()
 	if (generatedMusic)
 		notes.sort(FlxSort.byY, ClientPrefs.data.downScroll ? FlxSort.ASCENDING : FlxSort.DESCENDING);
 
-	iconP1.scale.set(1.2, 1.2);
-	iconP2.scale.set(1.2, 1.2);
+	if (syncIconBopStyle())
+	{
+		if (vSliceIconBop == null)
+			vSliceIconBop = new VSliceIconBop(iconP1, iconP2);
+		vSliceIconBop.beatHit(iconP1, iconP2, Conductor.stepCrochet);
+	}
+	else
+	{
+		iconP1.scale.set(1.2, 1.2);
+		iconP2.scale.set(1.2, 1.2);
 
-	iconP1.updateHitbox();
-	iconP2.updateHitbox();
+		iconP1.updateHitbox();
+		iconP2.updateHitbox();
+	}
 
 	characterBopper(curBeat);
 
