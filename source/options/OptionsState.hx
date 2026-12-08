@@ -1,7 +1,6 @@
 package options;
 
 import mikolka.funkin.custom.mobile.MobileScaleMode;
-import mikolka.vslice.components.crash.UserErrorSubstate;
 import backend.StageData;
 import flixel.FlxObject;
 
@@ -9,7 +8,6 @@ class OptionsState extends MusicBeatState
 {
 	var options:Array<String> = [
 		'Note Colors',
-		'Controls',
 		'Adjust Delay and Combo',
 		'Graphics',
 		'Visuals',
@@ -17,7 +15,6 @@ class OptionsState extends MusicBeatState
 		'Gameplay',
 		'P-Slice Options',
 		'V-Slice Options',
-		#if TRANSLATIONS_ALLOWED  'Language', #end
 		#if (TOUCH_CONTROLS_ALLOWED || mobile)'Mobile Options' #end
 	];
 	private var grpOptions:FlxTypedGroup<Alphabet>;
@@ -40,15 +37,6 @@ class OptionsState extends MusicBeatState
 		{
 			case 'Note Colors':
 				openSubState(new options.NotesColorSubState());
-			case 'Controls':
-				if (controls.mobileC)
-				{
-					funnyCam.visible = persistentUpdate = true;
-					UserErrorSubstate.makeMessage("Unsupported controls", 
-					"You don't need to go there on mobile!\n\nIf you wish to go there anyway\nSet 'Mobile Controls Opacity' to 0%");
-				}
-				else
-					openSubState(new options.ControlsSubState());
 			case 'Graphics':
 				openSubState(new options.GraphicsSettingsSubState());
 			case 'Visuals':
@@ -66,10 +54,6 @@ class OptionsState extends MusicBeatState
 			#if (TOUCH_CONTROLS_ALLOWED || mobile)
 			case 'Mobile Options':
 				openSubState(new mobile.options.MobileOptionsSubState());
-			#end
-			#if TRANSLATIONS_ALLOWED
-			case 'Language':
-				openSubState(new options.LanguageSubState());
 			#end
 		}
 	}
