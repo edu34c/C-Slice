@@ -2182,6 +2182,15 @@ override function closeSubState()
 		FlxTween.globalManager.forEach(function(twn:FlxTween) if (!twn.finished)
 			twn.active = true);
 
+		#if VIDEOS_ALLOWED
+		if (videoPausedForResume)
+		{
+			if (videoCutscene != null)
+				videoCutscene.resume();
+			videoPausedForResume = false;
+		}
+		#end
+
 		paused = false;
 		callOnScripts('onResume');
 		resetRPC(startTimer != null && startTimer.finished);
@@ -2258,6 +2267,7 @@ function resyncVocals():Void
 public var paused:Bool = false;
 public var resumeCountdownRequested:Bool = false;
 public var resumeCountdownRunning:Bool = false;
+private var videoPausedForResume:Bool = false;
 public var canReset:Bool = true;
 
 var startedCountdown:Bool = false;
@@ -2618,6 +2628,13 @@ function openPauseMenu()
 		vocals.pause();
 		opponentVocals.pause();
 	}
+	#if VIDEOS_ALLOWED
+	if (videoCutscene != null)
+	{
+		videoCutscene.pause();
+		videoPausedForResume = true;
+	}
+	#end
 	if (!cpuControlled)
 	{
 		for (note in playerStrums)
