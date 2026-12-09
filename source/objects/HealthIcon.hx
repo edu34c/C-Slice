@@ -6,6 +6,10 @@ class HealthIcon extends FlxSprite
 	private var isPlayer:Bool = false;
 	private var char:String = '';
 
+	// Lets the native icon bop distinguish its own hitbox updates from script changes.
+	public var nativeIconBopUpdating:Bool = false;
+	public var scaleUpdateRevision:Int = 0;
+
 	public function new(char:String = 'face', isPlayer:Bool = false, ?allowGPU:Bool = true)
 	{
 		super();
@@ -51,6 +55,9 @@ class HealthIcon extends FlxSprite
 	override function updateHitbox()
 	{
 		super.updateHitbox();
+		if (!nativeIconBopUpdating)
+			scaleUpdateRevision++;
+
 		if(autoAdjustOffset)
 		{
 			offset.x = iconOffsets[0];
