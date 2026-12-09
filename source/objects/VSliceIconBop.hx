@@ -15,6 +15,9 @@ private typedef VSliceIconBopState =
 	var firstFrame:Bool;
 	var horizontal:Bool;
 	var lastPixel:Int;
+	var scaleRevision:Int;
+	var lastScaleX:Float;
+	var lastScaleY:Float;
 }
 
 class VSliceIconBop
@@ -22,6 +25,7 @@ class VSliceIconBop
 	private static inline var BOP_SCALE:Float = 0.12;
 	private static inline var MAX_DURATION:Float = 0.190;
 	private static inline var DURATION_MULT:Float = 0.002;
+	private static inline var SCALE_EPSILON:Float = 0.0001;
 
 	private var player:VSliceIconBopState;
 	private var opponent:VSliceIconBopState;
@@ -93,7 +97,10 @@ class VSliceIconBop
 			active: false,
 			firstFrame: false,
 			horizontal: frameWidth > frameHeight,
-			lastPixel: -1
+			lastPixel: -1,
+			scaleRevision: icon != null ? icon.scaleUpdateRevision : 0,
+			lastScaleX: icon != null ? safeNumber(icon.scale.x, 1) : 1,
+			lastScaleY: icon != null ? safeNumber(icon.scale.y, 1) : 1
 		};
 	}
 
@@ -121,8 +128,9 @@ class VSliceIconBop
 		if (state.icon == null)
 			return;
 
-		state.currentSize = safeNumber(state.currentSize, state.baseSize);
-		state.kickSize = state.currentSize + (state.baseSize * BOP_SCALE);
+		// Every beat starts from the base size so unfinished bops cannot stack.
+		state.currentSize = state.baseSize;
+		state.kickSize = state.baseSize + (state.baseSize * BOP_SCALE);
 		state.tweenFrom = state.kickSize + (state.baseSize * BOP_SCALE);
 		state.elapsed = 0;
 		state.active = true;
@@ -131,8 +139,9 @@ class VSliceIconBop
 
 	private function updateState(state:VSliceIconBopState, frameElapsed:Float):Bool
 	{
+		var resized:Bool = syncExternalScale(state);
 		if (!state.active || state.icon == null)
-			return false;
+			return resized;
 
 		if (state.firstFrame)
 		{
@@ -161,11 +170,71 @@ class VSliceIconBop
 
 		var pixelSize:Int = safePixelSize(state.currentSize, state.baseSize);
 		if (pixelSize == state.lastPixel)
-			return false;
+			return resized;
 
 		applyIconSize(state, pixelSize);
 		state.lastPixel = pixelSize;
 		return true;
+	}
+
+	private function syncExternalScale(state:VSliceIconBopState):Bool
+	{
+		var icon:HealthIcon = state.icon;
+		if (icon == null)
+			return false;
+
+		var scaleX:Float = icon.scale.x;
+		var scaleY:Float = icon.scale.y;
+		var validScale:Bool = isValidNumber(scaleX) && isValidNumber(scaleY) && scaleX > 0 && scaleY > 0;
+		var revisionChanged:Bool = icon.scaleUpdateRevision != state.scaleRevision;
+		var scaleChanged:Bool = !validScale ||
+			Math.abs(scaleX - state.lastScaleX) > SCALE_EPSILON ||
+			Math.abs(scaleY - state.lastScaleY) > SCALE_EPSILON;
+
+		if (!revisionChanged && !scaleChanged)
+			return false;
+
+		state.scaleRevision = icon.scaleUpdateRevision;
+		state.lastScaleX = safeNumber(scaleX, 1);
+		state.lastScaleY = safeNumber(scaleY, 1);
+
+		if (!validScale)
+		{
+			state.currentSize = state.baseSize;
+			state.kickSize = state.baseSize;
+			state.tweenFrom = state.baseSize;
+			state.elapsed = 0;
+			state.active = false;
+			state.firstFrame = false;
+			state.lastPixel = -1;
+			applyIconSize(state, safePixelSize(state.baseSize, state.baseSize));
+			return true;
+		}
+
+		var scaleFactor:Float = state.horizontal ? scaleX : scaleY;
+		var targetSize:Float = state.baseSize * scaleFactor;
+		if (!isValidNumber(targetSize) || targetSize < 1)
+			targetSize = 1;
+
+		var wasClamped:Bool = targetSize > 8192;
+		if (wasClamped)
+			targetSize = 8192;
+
+		state.currentSize = targetSize;
+		state.kickSize = targetSize;
+		state.tweenFrom = targetSize;
+		state.elapsed = 0;
+		state.firstFrame = false;
+		state.lastPixel = safePixelSize(targetSize, state.baseSize);
+		state.active = state.lastPixel != safePixelSize(state.baseSize, state.baseSize);
+
+		if (wasClamped)
+		{
+			applyIconSize(state, state.lastPixel);
+			return true;
+		}
+
+		return false;
 	}
 
 	private function applyIconSize(state:VSliceIconBopState, pixelSize:Int):Void
@@ -173,12 +242,15 @@ class VSliceIconBop
 		if (state.icon == null)
 			return;
 
+		state.icon.nativeIconBopUpdating = true;
 		if (state.horizontal)
 			state.icon.setGraphicSize(pixelSize, 0);
 		else
 			state.icon.setGraphicSize(0, pixelSize);
 
 		state.icon.updateHitbox();
+		state.icon.nativeIconBopUpdating = false;
+		captureScaleSnapshot(state);
 	}
 
 	private function resetState(state:VSliceIconBopState):Void
@@ -193,9 +265,22 @@ class VSliceIconBop
 
 		if (state.icon != null)
 		{
+			state.icon.nativeIconBopUpdating = true;
 			state.icon.scale.set(1, 1);
 			state.icon.updateHitbox();
+			state.icon.nativeIconBopUpdating = false;
+			captureScaleSnapshot(state);
 		}
+	}
+
+	private function captureScaleSnapshot(state:VSliceIconBopState):Void
+	{
+		if (state.icon == null)
+			return;
+
+		state.scaleRevision = state.icon.scaleUpdateRevision;
+		state.lastScaleX = safeNumber(state.icon.scale.x, 1);
+		state.lastScaleY = safeNumber(state.icon.scale.y, 1);
 	}
 
 	private static function getCharacter(icon:HealthIcon):String
