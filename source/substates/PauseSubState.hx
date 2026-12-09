@@ -177,14 +177,7 @@ class PauseSubState extends MusicBeatSubstate
 		levelDifficulty.x = FlxG.width - (levelDifficulty.width + 20);
 		blueballedTxt.x = FlxG.width - (blueballedTxt.width + 20);
 
-		FlxTween.tween(bg, {alpha: 1}, 0.4, {
-			ease: FlxEase.quartInOut,
-			onComplete: function(tween:FlxTween)
-			{
-				if (!isClosing && PlayState.instance != null)
-					PlayState.instance.persistentDraw = false;
-			}
-		});
+		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
 		FlxTween.tween(levelInfo, {alpha: 1, y: 20}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
 		FlxTween.tween(levelDifficulty, {alpha: 1, y: levelDifficulty.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.5});
 		FlxTween.tween(blueballedTxt, {alpha: 1, y: blueballedTxt.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.7});
@@ -487,9 +480,6 @@ class PauseSubState extends MusicBeatSubstate
 
 		isClosing = true;
 		specialAction = action;
-
-		if (action == RESUME && PlayState.instance != null)
-			PlayState.instance.resumeCountdownRequested = true;
 
 		if (PlayState.instance != null)
 			PlayState.instance.persistentDraw = true;
