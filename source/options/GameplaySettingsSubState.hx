@@ -23,6 +23,53 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			['Psych', 'V-Slice']);
 		addOption(option);
 
+		var option:Option = new Option('HUD Style',
+			'Selects the independent C-Slice gameplay HUD layout.',
+			'hudStyle',
+			STRING,
+			['Psych', 'V-Slice M']);
+		addOption(option);
+
+		var option:Option = new Option('V-Slice M Player X',
+			'Horizontal offset for the player receptors in V-Slice M.',
+			'vSlicePlayerX',
+			INT);
+		option.minValue = -1000;
+		option.maxValue = 1000;
+		option.scrollSpeed = 100;
+		option.displayFormat = '%v px';
+		addOption(option);
+
+		var option:Option = new Option('V-Slice M Player Y',
+			'Vertical offset for the player receptors in V-Slice M.',
+			'vSlicePlayerY',
+			INT);
+		option.minValue = -1000;
+		option.maxValue = 1000;
+		option.scrollSpeed = 100;
+		option.displayFormat = '%v px';
+		addOption(option);
+
+		var option:Option = new Option('V-Slice M Opponent X',
+			'Horizontal offset for the opponent receptors in V-Slice M.',
+			'vSliceOpponentX',
+			INT);
+		option.minValue = -1000;
+		option.maxValue = 1000;
+		option.scrollSpeed = 100;
+		option.displayFormat = '%v px';
+		addOption(option);
+
+		var option:Option = new Option('V-Slice M Opponent Y',
+			'Vertical offset for the opponent receptors in V-Slice M.',
+			'vSliceOpponentY',
+			INT);
+		option.minValue = -1000;
+		option.maxValue = 1000;
+		option.scrollSpeed = 100;
+		option.displayFormat = '%v px';
+		addOption(option);
+
 		var option:Option = new Option('Middlescroll',
 			'If checked, your notes get centered.',
 			'middleScroll',
