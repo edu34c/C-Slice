@@ -777,7 +777,10 @@ class ModsMenuState extends MusicBeatState
 				continue;
 			}
 
-			mod.visible = (i >= minVisible && i <= maxVisible);
+			var isVisible:Bool = (i >= minVisible && i <= maxVisible);
+			mod.visible = isVisible;
+			// Skip updating offscreen mod groups and their animated icons.
+			mod.active = isVisible;
 			mod.x = bgList.x + 5;
 			mod.y = bgList.y + (86 * (i - centerMod + 2)) + 5;
 
