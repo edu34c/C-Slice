@@ -54,11 +54,26 @@ class CacheSystem
 	 */
 	public static function clearUnusedMemory()
 	{
-				// clear non local assets in the tracked assets list
+		// Build lookup tables once instead of scanning the tracking arrays for every cached asset.
+		var localAssetsLookup:Map<String, Bool> = [];
+		for (key in localTrackedAssets)
+		{
+			if (key != null)
+				localAssetsLookup.set(key, true);
+		}
+
+		var dumpExclusionsLookup:Map<String, Bool> = [];
+		for (key in dumpExclusions)
+		{
+			if (key != null)
+				dumpExclusionsLookup.set(key, true);
+		}
+
+		// clear non local assets in the tracked assets list
 		for (key in currentTrackedAssets.keys())
 		{
 			// if it is not currently contained within the used local assets
-			if (!localTrackedAssets.contains(key) && !dumpExclusions.contains(key))
+			if (!localAssetsLookup.exists(key) && !dumpExclusionsLookup.exists(key))
 			{
 				destroyGraphic(currentTrackedAssets.get(key)); // get rid of the graphic
 				currentTrackedAssets.remove(key); // and remove the key from local cache map
@@ -67,7 +82,7 @@ class CacheSystem
 		// clear all sounds that are cached
 		for (key => asset in currentTrackedSounds)
 		{
-			if (!localTrackedAssets.contains(key) && !dumpExclusions.contains(key) && asset != null)
+			if (!localAssetsLookup.exists(key) && !dumpExclusionsLookup.exists(key) && asset != null)
 			{
 				Assets.cache.clear(key);
 				var snd = currentTrackedSounds.get(key);
