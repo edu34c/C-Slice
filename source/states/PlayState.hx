@@ -2275,6 +2275,7 @@ override public function update(elapsed:Float)
 		callOnScripts('onUpdate', [elapsed]);
 
 	updateNoteCameraMovement(elapsed);
+	backend.VSliceHUD.apply(this);
 	super.update(elapsed);
 
 	if (hasScripts())
