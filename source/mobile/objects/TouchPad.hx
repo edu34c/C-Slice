@@ -43,6 +43,37 @@ class TouchPad extends MobileInputManager
 	public var buttonExtra:TouchButton = new TouchButton(0, 0, [MobileInputID.EXTRA_1]);
 	public var buttonExtra2:TouchButton = new TouchButton(0, 0, [MobileInputID.EXTRA_2]);
 
+	private var pauseButtonHidden:Bool = false;
+
+	public function setPauseButtonHidden(hidden:Bool, duration:Float = 0.18):Void
+	{
+		pauseButtonHidden = hidden;
+
+		var pauseButton = buttonP;
+		if (pauseButton == null || !pauseButton.exists)
+			return;
+
+		var pauseIcon = pauseButton.label;
+		FlxTween.cancelTweensOf(pauseButton);
+		if (pauseIcon != null)
+			FlxTween.cancelTweensOf(pauseIcon);
+
+		var backgroundAlpha:Float = hidden ? 0 : ClientPrefs.data.pauseButtonBgAlpha;
+		var iconAlpha:Float = hidden ? 0 : ClientPrefs.data.pauseButtonIconAlpha;
+
+		if (duration <= 0)
+		{
+			pauseButton.alpha = backgroundAlpha;
+			if (pauseIcon != null)
+				pauseIcon.alpha = iconAlpha;
+			return;
+		}
+
+		FlxTween.tween(pauseButton, {alpha: backgroundAlpha}, duration, {ease: FlxEase.quadOut});
+		if (pauseIcon != null)
+			FlxTween.tween(pauseIcon, {alpha: iconAlpha}, duration, {ease: FlxEase.quadOut});
+	}
+
 	public var instance:MobileInputManager;
 	public var onButtonDown:FlxTypedSignal<TouchButton->Void> = new FlxTypedSignal<TouchButton->Void>();
 	public var onButtonUp:FlxTypedSignal<TouchButton->Void> = new FlxTypedSignal<TouchButton->Void>();
@@ -201,9 +232,9 @@ class TouchPad extends MobileInputManager
 			button.parentAlpha = Value;
 			if (button.tag == "PAUSE")
 			{
-				button.alpha = ClientPrefs.data.pauseButtonBgAlpha;
+				button.alpha = pauseButtonHidden ? 0 : ClientPrefs.data.pauseButtonBgAlpha;
 				if (button.label != null)
-					button.label.alpha = ClientPrefs.data.pauseButtonIconAlpha;
+					button.label.alpha = pauseButtonHidden ? 0 : ClientPrefs.data.pauseButtonIconAlpha;
 			}
 		});
 		return result;
