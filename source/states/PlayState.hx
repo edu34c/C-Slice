@@ -2139,6 +2139,9 @@ override function openSubState(SubState:FlxSubState)
 			twn.active = false);
 	}
 
+	if (Std.isOfType(SubState, PauseSubState) && touchPad != null)
+		touchPad.setPauseButtonHidden(true);
+
 	super.openSubState(SubState);
 }
 
@@ -2146,6 +2149,7 @@ public var canResync:Bool = true;
 
 override function closeSubState()
 {
+	var closingPauseSubState:Bool = subState != null && Std.isOfType(subState, PauseSubState);
 	super.closeSubState();
 
 	stagesFunc(function(stage:BaseStage) stage.closeSubState());
@@ -2164,6 +2168,9 @@ override function closeSubState()
 		callOnScripts('onResume');
 		resetRPC(startTimer != null && startTimer.finished);
 	}
+
+	if (closingPauseSubState && touchPad != null)
+		touchPad.setPauseButtonHidden(false);
 }
 
 #if DISCORD_ALLOWED
