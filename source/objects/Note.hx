@@ -481,6 +481,33 @@ class Note extends FlxSprite
 	{
 		super.update(elapsed);
 
+		if (ClientPrefs.data.hudStyle == backend.VSliceHUD.STYLE_VSLICE)
+		{
+			if (!mustPress)
+			{
+				visible = false;
+				alpha = 0;
+			}
+			else
+			{
+				copyScale = false;
+				var targetScale:Float = 0.91 * 0.75;
+				if (isSustainNote)
+				{
+					if (scale.x != targetScale)
+					{
+						scale.x = targetScale;
+						updateHitbox();
+					}
+				}
+				else if (scale.x != targetScale || scale.y != targetScale)
+				{
+					scale.set(targetScale, targetScale);
+					updateHitbox();
+				}
+			}
+		}
+
 		if (mustPress)
 		{
 			canBeHit = (strumTime > Conductor.songPosition - (Conductor.safeZoneOffset * lateHitMult) &&
