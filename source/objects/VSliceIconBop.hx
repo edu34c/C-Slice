@@ -22,7 +22,7 @@ private typedef VSliceIconBopState =
 
 class VSliceIconBop
 {
-	private static inline var BOP_SCALE:Float = 0.12;
+	private static inline var BOP_SCALE:Float = 0.11;
 	private static inline var MAX_DURATION:Float = 0.190;
 	private static inline var DURATION_MULT:Float = 0.002;
 	private static inline var SCALE_EPSILON:Float = 0.0001;
