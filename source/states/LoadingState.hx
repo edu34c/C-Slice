@@ -596,11 +596,33 @@ class LoadingState extends MusicBeatState
 
 					if (stageData.objects != null)
 					{
+						// Index existing images so object sprites can be checked without rescanning the array.
+						var knownImages:Map<String, Bool> = [];
+						for (image in imgs)
+						{
+							if (image != null)
+								knownImages.set(image, true);
+						}
+
 						for (sprite in stageData.objects)
 						{
 							if (sprite.type == 'sprite' || sprite.type == 'animatedSprite')
-								if ((sprite.filters < 0 || StageData.validateVisibility(sprite.filters)) && !imgs.contains(sprite.image))
-									imgs.push(sprite.image);
+							{
+								if (sprite.filters < 0 || StageData.validateVisibility(sprite.filters))
+								{
+									var image:String = sprite.image;
+									if (image == null)
+									{
+										if (!imgs.contains(null))
+											imgs.push(image);
+									}
+									else if (!knownImages.exists(image))
+									{
+										knownImages.set(image, true);
+										imgs.push(image);
+									}
+								}
+							}
 						}
 					}
 					prepare(imgs, snds, mscs);
@@ -686,12 +708,34 @@ class LoadingState extends MusicBeatState
 		clearInvalidFrom(songsToPrepare, 'songs', '.${Paths.SOUND_EXT}', SOUND, 'songs');
 
 		for (arr in [imagesToPrepare, soundsToPrepare, musicToPrepare, songsToPrepare])
-			while (arr.contains(null))
-				arr.remove(null);
+		{
+			// Compact null entries in place, preserving order and avoiding repeated searches/removals.
+			var writeIndex:Int = 0;
+			var originalLength:Int = arr.length;
+			for (readIndex in 0...originalLength)
+			{
+				var asset:String = arr[readIndex];
+				if (asset != null)
+				{
+					arr[writeIndex] = asset;
+					writeIndex++;
+				}
+			}
+			if (writeIndex < originalLength)
+				arr.splice(writeIndex, originalLength - writeIndex);
+		}
 	}
 
 	static function clearInvalidFrom(arr:Array<String>, prefix:String, ext:String, type:AssetType, ?parentFolder:String = null)
 	{
+		// Keep the array's order while making folder-expansion duplicate checks constant-time.
+		var knownEntries:Map<String, Bool> = [];
+		for (entry in arr)
+		{
+			if (entry != null)
+				knownEntries.set(entry, true);
+		}
+
 		for (folder in arr.copy())
 		{
 			var nam:String = folder.trim();
@@ -704,8 +748,11 @@ class LoadingState extends MusicBeatState
 						if (file.endsWith(ext))
 						{
 							var toAdd:String = nam + haxe.io.Path.withoutExtension(file);
-							if (!arr.contains(toAdd))
+							if (!knownEntries.exists(toAdd))
+							{
+								knownEntries.set(toAdd, true);
 								arr.push(toAdd);
+							}
 						}
 					}
 				}
