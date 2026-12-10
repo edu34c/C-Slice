@@ -2483,18 +2483,18 @@ override public function update(elapsed:Float)
 	}
 	#end
 
-	if (hasScripts())
-	{
-		setOnScripts('botPlay', cpuControlled);
-		callOnScripts('onUpdatePost', [elapsed]);
-	}
-
 	if (syncIconBopStyle())
 	{
 		if (vSliceIconBop == null)
 			vSliceIconBop = new VSliceIconBop(iconP1, iconP2);
 		vSliceIconBop.update(iconP1, iconP2, elapsed);
 		updateIconsPosition();
+	}
+
+	if (hasScripts())
+	{
+		setOnScripts('botPlay', cpuControlled);
+		callOnScripts('onUpdatePost', [elapsed]);
 	}
 
 	updateScoreHud(elapsed);
