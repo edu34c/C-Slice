@@ -4538,7 +4538,7 @@ override function beatHit()
 	}
 
 	if (generatedMusic)
-		notes.sort(FlxSort.byY, ClientPrefs.data.downScroll ? FlxSort.ASCENDING : FlxSort.DESCENDING);
+		notes.sort(FlxSort.byY, (backend.VSliceHUD.isEnabled() || ClientPrefs.data.downScroll) ? FlxSort.ASCENDING : FlxSort.DESCENDING);
 
 	if (syncIconBopStyle())
 	{
