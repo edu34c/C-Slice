@@ -492,7 +492,7 @@ class Note extends FlxSprite
 			else
 			{
 				copyScale = false;
-				var targetScale:Float = 0.92 * 0.75;
+				var targetScale:Float = 0.91 * 0.75;
 				if (isSustainNote)
 				{
 					if (scale.x != targetScale)
@@ -565,8 +565,13 @@ class Note extends FlxSprite
 		if(copyX)
 			x = strumX + offsetX + myStrum.directionCos * distance;
 
-		if (backend.VSliceHUD.isEnabled() && mustPress && !copyScale && !isSustainNote)
-			x += (myStrum.width - width) * 0.5;
+		if (backend.VSliceHUD.isEnabled() && mustPress && !copyScale)
+		{
+			if (!isSustainNote)
+				x += (myStrum.width - width) * 0.5;
+			else if (animation.curAnim != null && animation.curAnim.name.endsWith('holdend'))
+				x += (myStrum.width - width) * 0.25;
+		}
 
 		if(copyY)
 		{
