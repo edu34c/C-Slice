@@ -4,17 +4,20 @@ import options.Option;
 
 class GameplaySettingsSubState extends BaseOptionsMenu
 {
+	var downscrollOption:Option;
+	var middlescrollOption:Option;
+
 	public function new()
 	{
 		title = Language.getPhrase('gameplay_menu', 'Gameplay Settings');
 		rpcTitle = 'Gameplay Settings Menu'; //for Discord Rich Presence
 
 		//I'd suggest using "Downscroll" as an example for making your own option since it is the simplest here
-		var option:Option = new Option('Downscroll', //Name
-			'If checked, notes go Down instead of Up, simple enough.', //Description
+		downscrollOption = new Option('Downscroll', //Name
+			'If checked, notes go Down instead of Up. Unavailable while HUD Style is V-Slice M, which uses a fixed layout.', //Description
 			'downScroll', //Save data variable name
 			BOOL); //Variable type
-		addOption(option);
+		addOption(downscrollOption);
 
 		var option:Option = new Option('Icon Bop Style',
 			'Chooses the health icon animation style: the current Psych bop or the V-Slice-style bop.',
@@ -23,18 +26,19 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			['Psych', 'V-Slice']);
 		addOption(option);
 
-		var option:Option = new Option('HUD Style',
+		var hudStyleOption:Option = new Option('HUD Style',
 			'Selects the independent C-Slice gameplay HUD layout.',
 			'hudStyle',
 			STRING,
 			['Psych', 'V-Slice M']);
-		addOption(option);
+		addOption(hudStyleOption);
+		hudStyleOption.onChange = onChangeHUDStyle;
 
-		var option:Option = new Option('Middlescroll',
-			'If checked, your notes get centered.',
+		middlescrollOption = new Option('Middlescroll',
+			'If checked, your notes get centered. Unavailable while HUD Style is V-Slice M, which uses its own fixed layout.',
 			'middleScroll',
 			BOOL);
-		addOption(option);
+		addOption(middlescrollOption);
 
 		var option:Option = new Option('Opponent Notes',
 			'If unchecked, opponent notes get hidden.',
@@ -148,6 +152,20 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 		
 
 		super();
+		refreshScrollOptionAvailability();
+	}
+
+	function onChangeHUDStyle()
+	{
+		refreshScrollOptionAvailability();
+	}
+
+	function refreshScrollOptionAvailability()
+	{
+		var scrollOptionsEnabled:Bool = ClientPrefs.data.hudStyle != backend.VSliceHUD.STYLE_VSLICE;
+		downscrollOption.enabled = scrollOptionsEnabled;
+		middlescrollOption.enabled = scrollOptionsEnabled;
+		refreshOptionStates();
 	}
 
 	function onChangeHitsoundVolume()
