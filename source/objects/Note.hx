@@ -507,15 +507,16 @@ class Note extends FlxSprite
 				copyScale = false;
 				if (PlayState.isPixelStage)
 				{
-					// Pixel V-Slice M uses a modest 10% size increase to match its lane spacing.
-					// Keep the native Pixel zoom; PIXEL_SCALE is only an additional style multiplier.
-					var pixelScale:Float = PlayState.daPixelZoom * backend.VSliceHUD.PIXEL_SCALE;
+					// Enlarge only regular Pixel player notes; sustain pieces keep their tested size.
+					var pixelScale:Float = PlayState.daPixelZoom
+						* (isSustainNote ? backend.VSliceHUD.PIXEL_SUSTAIN_SCALE : backend.VSliceHUD.PIXEL_PLAYER_SCALE);
+					var sustainCapScale:Float = PlayState.daPixelZoom * backend.VSliceHUD.PIXEL_SUSTAIN_SCALE;
 					var scaleChanged:Bool = scale.x != pixelScale;
 					if (!isSustainNote && scale.y != pixelScale)
 						scaleChanged = true;
 					else if (isSustainNote && animation.curAnim != null
 						&& animation.curAnim.name.endsWith('holdend')
-						&& scale.y != pixelScale)
+						&& scale.y != sustainCapScale)
 						scaleChanged = true;
 
 					if (scaleChanged)
@@ -524,7 +525,7 @@ class Note extends FlxSprite
 						if (!isSustainNote)
 							scale.y = pixelScale;
 						else if (animation.curAnim != null && animation.curAnim.name.endsWith('holdend'))
-							scale.y = pixelScale;
+							scale.y = sustainCapScale;
 						updateHitbox();
 					}
 				}
