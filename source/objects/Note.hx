@@ -296,6 +296,10 @@ class Note extends FlxSprite
 
 			offsetX -= width / 2;
 
+			// Match the sustain's horizontal centering to V-Slice M's note scale.
+			if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
+				offsetX *= (0.91 * 0.75) / 0.7;
+
 			if (PlayState.isPixelStage)
 				offsetX += 30;
 
