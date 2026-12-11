@@ -16,6 +16,8 @@ class VSliceHUD
 	private static var opponentTargetY:Array<Float> = [0, 0, 0, 0];
 	public static inline var STYLE_PSYCH:String = "Psych";
 	public static inline var STYLE_VSLICE:String = "V-Slice M";
+	// Pixel receptors and notes use the same modest enlargement to fit V-Slice M spacing.
+	public static inline var PIXEL_SCALE:Float = 1.1;
 
 	public static function isEnabled():Bool
 	{
@@ -40,7 +42,7 @@ class VSliceHUD
 		var halfDistance:Float = 270 * 0.5;
 		// Pixel receptors already include daPixelZoom in StrumNote.reloadNote().
 		// Do not shrink them again with the compact non-pixel HUD scales.
-		var playerStrumScale:Float = PlayState.isPixelStage ? 1 : 0.75;
+		var playerStrumScale:Float = PlayState.isPixelStage ? PIXEL_SCALE : 0.75;
 
 		for (i in 0...4)
 		{
@@ -89,7 +91,7 @@ class VSliceHUD
 				}
 
 				// Apply the opponent layout exactly once; no per-frame positional correction.
-				var opponentStrumScale:Float = PlayState.isPixelStage ? 1 : 0.32;
+				var opponentStrumScale:Float = PlayState.isPixelStage ? PIXEL_SCALE : 0.32;
 				var strumHeight:Float = strum.frameHeight * opponentStrumScale;
 				var centerY:Float = state.healthBar.y + (state.healthBar.bg.height - strumHeight) * 0.5;
 				var x:Float = centerX + ((i - 1.5) * 51) + 2;
