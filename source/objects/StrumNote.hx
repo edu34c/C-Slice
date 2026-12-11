@@ -18,6 +18,9 @@ class StrumNote extends FlxSprite
 	public var downScroll:Bool = false;
 	public var sustainReduce:Bool = true;
 	private var player:Int;
+	private var vSliceStaticOffsetX:Float = 0;
+	private var vSliceStaticOffsetY:Float = 0;
+	private var vSliceStaticOffsetCaptured:Bool = false;
 	
 	public var texture(default, set):String = null;
 	private function set_texture(value:String):String {
@@ -191,6 +194,18 @@ class StrumNote extends FlxSprite
 		if(animation.curAnim != null)
 		{
 			centerOffsets();
+			if (backend.VSliceHUD.isEnabled() && player == 0)
+			{
+				// Keep opponent receptors anchored to their static frame during confirm/pressed animations.
+				if (anim == 'static' || !vSliceStaticOffsetCaptured)
+				{
+					vSliceStaticOffsetX = offset.x;
+					vSliceStaticOffsetY = offset.y;
+					vSliceStaticOffsetCaptured = true;
+				}
+				else
+					offset.set(vSliceStaticOffsetX, vSliceStaticOffsetY);
+			}
 			centerOrigin();
 		}
 		if(useRGBShader) rgbShader.enabled = (animation.curAnim != null && animation.curAnim.name != 'static');
