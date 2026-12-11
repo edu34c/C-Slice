@@ -565,7 +565,7 @@ class Note extends FlxSprite
 		if(copyX)
 			x = strumX + offsetX + myStrum.directionCos * distance;
 
-		if (backend.VSliceHUD.isEnabled() && mustPress && !copyScale)
+		if (backend.VSliceHUD.isEnabled() && mustPress && !copyScale && !isSustainNote)
 			x += (myStrum.width - width) * 0.5;
 
 		if(copyY)
