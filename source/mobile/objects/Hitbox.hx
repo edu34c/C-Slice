@@ -32,6 +32,7 @@ class Hitbox extends MobileInputManager
 
 	var storedButtonsIDs:Map<String, Array<MobileInputID>> = new Map<String, Array<MobileInputID>>();
 	var hitboxType:HitboxType;
+	private var vSliceLayoutApplied:Bool = false;
 
 	/**
 	 * Create the zone.
@@ -108,7 +109,9 @@ class Hitbox extends MobileInputManager
 	 */
 	public function applyVSliceStrumLayout(strums:Array<StrumNote>):Void
 	{
-		if (strums == null || strums.length < 4)
+		// Receptors keep a fixed touch geometry. Do not rebuild it during confirm
+		// animations, whose atlas frames may have different visible bounds.
+		if (vSliceLayoutApplied || strums == null || strums.length < 4)
 			return;
 
 		var screenHeight:Int = FlxG.height;
@@ -125,42 +128,33 @@ class Hitbox extends MobileInputManager
 			};
 			var strum:StrumNote = strums[i];
 			if (hint == null || strum == null || strum.frameWidth <= 0)
-				continue;
+				return;
 
-			// Keep the touch column proportional to the actual displayed arrow size.
-			var zoneWidth:Int = Std.int(Math.max(1, Math.round(strum.frameWidth * strum.scale.x * 2)));
+			// Capture the static receptor's dimensions once; animation frames must
+			// never make the touch column wider or narrower when a note is hit.
+			var receptorWidth:Float = strum.frameWidth * strum.scale.x;
+			var zoneWidth:Int = Std.int(Math.max(1, Math.round(receptorWidth * 2)));
 
 			if (hint.scale.x != 1 || hint.scale.y != 1)
 			{
 				hint.scale.set(1, 1);
 				hint.updateHitbox();
 			}
-			if (hint.frameWidth != zoneWidth || hint.frameHeight != screenHeight)
-			{
-				hint.loadGraphic(createHintGraphic(zoneWidth, screenHeight, hitboxType));
-				hint.updateHitbox();
-			}
+			hint.loadGraphic(createHintGraphic(zoneWidth, screenHeight, hitboxType));
+			hint.updateHitbox();
 
 			if (hint.label != null)
 			{
-				if (hint.label.scale.x != 1 || hint.label.scale.y != 1)
-				{
-					hint.label.scale.set(1, 1);
-					hint.label.updateHitbox();
-				}
-				if (hint.label.frameWidth != zoneWidth || hint.label.frameHeight != laneHeight)
-				{
-					hint.label.loadGraphic(createHintGraphic(zoneWidth, laneHeight, hitboxType, true));
-					hint.label.updateHitbox();
-				}
+				hint.label.scale.set(1, 1);
+				hint.label.loadGraphic(createHintGraphic(zoneWidth, laneHeight, hitboxType, true));
+				hint.label.updateHitbox();
 				hint.label.offset.y = ClientPrefs.data.hitbox2
 					? -(hint.height - hint.label.height) * 0.5
 					: (hint.height - hint.label.height) * 0.5;
 			}
 
-			// Like ARROWS mode, each control spans the playfield vertically.
-			// Only its width is derived from the V-Slice receptor's real dimensions.
-			hint.x = strum.x + (strum.width - hint.width) * 0.5;
+			// Match the center of the static receptor, with a full-height touch column.
+			hint.x = strum.x + (receptorWidth - hint.width) * 0.5;
 			hint.y = 0;
 			if (hint.label != null)
 			{
@@ -168,6 +162,8 @@ class Hitbox extends MobileInputManager
 				hint.label.y = (hint.height - hint.label.height) * 0.5;
 			}
 		}
+
+		vSliceLayoutApplied = true;
 	}
 
 	/**
