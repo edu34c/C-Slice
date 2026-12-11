@@ -58,10 +58,6 @@ import states.InitState;
 	public var hideHud:Bool = false;
 	public var iconBopStyle:String = 'Psych';
 	public var hudStyle:String = 'Psych';
-	public var vSlicePlayerX:Float = 0;
-	public var vSlicePlayerY:Float = -23;
-	public var vSliceOpponentX:Float = -260;
-	public var vSliceOpponentY:Float = 20;
 
 	public var vsliceMobileControls:Bool = false;
 	public var vsliceFreeplayColors:Bool = true;
@@ -243,7 +239,6 @@ class ClientPrefs {
 	public static function saveSettings() {
 		sanitizeCameraMovementPrefs();
 		sanitizeWideScreenArrowOffset();
-		sanitizeVSliceHUDPrefs();
 		for (key in Reflect.fields(data))
 			Reflect.setField(FlxG.save.data, key, Reflect.field(data, key));
 
@@ -277,21 +272,6 @@ class ClientPrefs {
 		data.cameraMovementReturnDelay = FlxMath.bound(data.cameraMovementReturnDelay, 0, 5);
 	}
 
-	private static function sanitizeVSliceHUDPrefs():Void
-	{
-		if (data.hudStyle != "Psych" && data.hudStyle != "V-Slice M")
-			data.hudStyle = "Psych";
-
-		if (Math.isNaN(data.vSlicePlayerX)) data.vSlicePlayerX = 0;
-		if (Math.isNaN(data.vSlicePlayerY)) data.vSlicePlayerY = -23;
-		if (Math.isNaN(data.vSliceOpponentX)) data.vSliceOpponentX = -260;
-		if (Math.isNaN(data.vSliceOpponentY)) data.vSliceOpponentY = 20;
-
-		data.vSlicePlayerX = FlxMath.bound(data.vSlicePlayerX, -1000, 1000);
-		data.vSlicePlayerY = FlxMath.bound(data.vSlicePlayerY, -1000, 1000);
-		data.vSliceOpponentX = FlxMath.bound(data.vSliceOpponentX, -1000, 1000);
-		data.vSliceOpponentY = FlxMath.bound(data.vSliceOpponentY, -1000, 1000);
-	}
 
 	private static function sanitizeWideScreenArrowOffset():Void
 	{
@@ -311,7 +291,6 @@ class ClientPrefs {
 
 		sanitizeCameraMovementPrefs();
 		sanitizeWideScreenArrowOffset();
-		sanitizeVSliceHUDPrefs();
 		
 		if(Main.debugDisplay != null){
 			Main.debugDisplay.isAdvanced = data.fpsRework;
