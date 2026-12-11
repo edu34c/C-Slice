@@ -16,8 +16,10 @@ class VSliceHUD
 	private static var opponentTargetY:Array<Float> = [0, 0, 0, 0];
 	public static inline var STYLE_PSYCH:String = "Psych";
 	public static inline var STYLE_VSLICE:String = "V-Slice M";
-	// Match the native Pixel note-style scale; daPixelZoom is applied separately.
-	public static inline var PIXEL_SCALE:Float = 1.0;
+	// Independent Pixel sizing for the player, opponent, and sustain pieces.
+	public static inline var PIXEL_PLAYER_SCALE:Float = 1.1;
+	public static inline var PIXEL_OPPONENT_SCALE:Float = 0.5;
+	public static inline var PIXEL_SUSTAIN_SCALE:Float = 1.0;
 
 	public static function isEnabled():Bool
 	{
@@ -42,7 +44,7 @@ class VSliceHUD
 		var halfDistance:Float = 270 * 0.5;
 		// Pixel receptors already include daPixelZoom in StrumNote.reloadNote().
 		// Do not shrink them again with the compact non-pixel HUD scales.
-		var playerStrumScale:Float = PlayState.isPixelStage ? PlayState.daPixelZoom * PIXEL_SCALE : 0.75;
+		var playerStrumScale:Float = PlayState.isPixelStage ? PlayState.daPixelZoom * PIXEL_PLAYER_SCALE : 0.75;
 
 		for (i in 0...4)
 		{
@@ -91,7 +93,7 @@ class VSliceHUD
 				}
 
 				// Apply the opponent layout exactly once; no per-frame positional correction.
-				var opponentStrumScale:Float = PlayState.isPixelStage ? PlayState.daPixelZoom * PIXEL_SCALE : 0.32;
+				var opponentStrumScale:Float = PlayState.isPixelStage ? PlayState.daPixelZoom * PIXEL_OPPONENT_SCALE : 0.32;
 				var strumHeight:Float = strum.frameHeight * opponentStrumScale;
 				var centerY:Float = state.healthBar.y + (state.healthBar.bg.height - strumHeight) * 0.5;
 				var x:Float = centerX + ((i - 1.5) * 51) + 2;
