@@ -18,11 +18,7 @@ class StrumNote extends FlxSprite
 	public var downScroll:Bool = false;
 	public var sustainReduce:Bool = true;
 	private var player:Int;
-	private var vSliceStaticOffsetX:Float = 0;
-	private var vSliceStaticOffsetY:Float = 0;
-	private var vSliceStaticOriginX:Float = 0;
-	private var vSliceStaticOriginY:Float = 0;
-	private var vSliceStaticOffsetCaptured:Bool = false;
+	public var vSliceOpponentLayoutApplied:Bool = false;
 	
 	public var texture(default, set):String = null;
 	private function set_texture(value:String):String {
@@ -192,29 +188,16 @@ class StrumNote extends FlxSprite
 	}
 
 	public function playAnim(anim:String, ?force:Bool = false) {
+		// V-Slice M opponent receptors stay on their original static frame.
+		// Skipping confirm/pressed animations avoids frame-bound shifts entirely.
+		if (backend.VSliceHUD.isEnabled() && player == 0 && anim != 'static')
+			return;
+
 		animation.play(anim, force);
 		if(animation.curAnim != null)
 		{
 			centerOffsets();
 			centerOrigin();
-			if (backend.VSliceHUD.isEnabled() && player == 0)
-			{
-				// Preserve both offset and pivot from the static frame so confirm
-				// frames with different bounds cannot shift the opponent receptor.
-				if (anim == 'static' || !vSliceStaticOffsetCaptured)
-				{
-					vSliceStaticOffsetX = offset.x;
-					vSliceStaticOffsetY = offset.y;
-					vSliceStaticOriginX = origin.x;
-					vSliceStaticOriginY = origin.y;
-					vSliceStaticOffsetCaptured = true;
-				}
-				else
-				{
-					offset.set(vSliceStaticOffsetX, vSliceStaticOffsetY);
-					origin.set(vSliceStaticOriginX, vSliceStaticOriginY);
-				}
-			}
 		}
 		if(useRGBShader) rgbShader.enabled = (animation.curAnim != null && animation.curAnim.name != 'static');
 	}

@@ -71,28 +71,31 @@ class VSliceHUD
 			for (i in 0...4)
 			{
 				var strum:StrumNote = state.opponentStrums.members[i];
-				if (strum == null)
+				if (strum == null || strum.vSliceOpponentLayoutApplied)
 					continue;
 
-				// Vertically center each receptor against the actual health-bar graphic.
+				// Return to the static frame once, before calculating its final position.
+				if (strum.animation.curAnim == null || strum.animation.curAnim.name != 'static')
+				{
+					strum.resetAnim = 0;
+					strum.playAnim('static', true);
+				}
+
+				// Apply the opponent layout exactly once; no per-frame positional correction.
 				var strumHeight:Float = strum.frameHeight * 0.32;
 				var centerY:Float = state.healthBar.y + (state.healthBar.bg.height - strumHeight) * 0.5;
-
 				var x:Float = centerX + ((i - 1.5) * 51);
-				if (strum.x != x) strum.x = x;
-				if (strum.y != centerY) strum.y = centerY;
-				if (strum.scale.x != 0.32 || strum.scale.y != 0.32)
-				{
-					strum.scale.set(0.32, 0.32);
-					strum.updateHitbox();
-				}
-				if (strum.alpha != 1) strum.alpha = 1;
-				if (!strum.visible) strum.visible = true;
-				if (strum.cameras == null || strum.cameras.length != 1 || strum.cameras[0] != state.camHUD)
-					strum.cameras = [state.camHUD];
-				if (strum.scrollFactor.x != 1 || strum.scrollFactor.y != 1)
-					strum.scrollFactor.set(1, 1);
-				if (!strum.downScroll) strum.downScroll = true;
+
+				strum.scale.set(0.32, 0.32);
+				strum.updateHitbox();
+				strum.x = x;
+				strum.y = centerY;
+				strum.alpha = 1;
+				strum.visible = true;
+				strum.cameras = [state.camHUD];
+				strum.scrollFactor.set(1, 1);
+				strum.downScroll = true;
+				strum.vSliceOpponentLayoutApplied = true;
 			}
 		}
 
