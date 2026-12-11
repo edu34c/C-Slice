@@ -287,6 +287,7 @@ class Note extends FlxSprite
 			// V-Slice M always places receptors in downscroll; sustain caps must match that orientation.
 			if (ClientPrefs.data.downScroll || backend.VSliceHUD.isEnabled()) flipY = true;
 
+			var originalOffsetX:Float = offsetX;
 			offsetX += width / 2;
 			copyAngle = false;
 
@@ -294,7 +295,12 @@ class Note extends FlxSprite
 
 			updateHitbox();
 
-			offsetX -= width / 2;
+			// V-Slice M centers holdend from its own hitbox in followStrumNote().
+			// Preserve any pre-existing offset without carrying over the legacy width compensation.
+			if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
+				offsetX = originalOffsetX;
+			else
+				offsetX -= width / 2;
 
 			if (PlayState.isPixelStage)
 				offsetX += 30;
