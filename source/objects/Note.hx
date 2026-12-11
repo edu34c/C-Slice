@@ -492,7 +492,7 @@ class Note extends FlxSprite
 			else
 			{
 				copyScale = false;
-				var targetScale:Float = 0.91 * 0.75;
+				var targetScale:Float = 0.92 * 0.75;
 				if (isSustainNote)
 				{
 					if (scale.x != targetScale)
