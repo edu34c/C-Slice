@@ -486,7 +486,7 @@ class Note extends FlxSprite
 	{
 		super.update(elapsed);
 
-		if (ClientPrefs.data.hudStyle == backend.VSliceHUD.STYLE_VSLICE && !PlayState.isPixelStage)
+		if (ClientPrefs.data.hudStyle == backend.VSliceHUD.STYLE_VSLICE)
 		{
 			if (!mustPress)
 			{
@@ -496,19 +496,22 @@ class Note extends FlxSprite
 			else
 			{
 				copyScale = false;
-				var targetScale:Float = 0.91 * 0.75;
-				if (isSustainNote)
+				if (!PlayState.isPixelStage)
 				{
-					if (scale.x != targetScale)
+					var targetScale:Float = 0.91 * 0.75;
+					if (isSustainNote)
 					{
-						scale.x = targetScale;
+						if (scale.x != targetScale)
+						{
+							scale.x = targetScale;
+							updateHitbox();
+						}
+					}
+					else if (scale.x != targetScale || scale.y != targetScale)
+					{
+						scale.set(targetScale, targetScale);
 						updateHitbox();
 					}
-				}
-				else if (scale.x != targetScale || scale.y != targetScale)
-				{
-					scale.set(targetScale, targetScale);
-					updateHitbox();
 				}
 			}
 		}
