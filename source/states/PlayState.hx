@@ -4849,15 +4849,8 @@ function strumPlayAnim(isDad:Bool, id:Int, time:Float)
 
 	if (spr != null)
 	{
-		if (isDad && backend.VSliceHUD.isEnabled())
-		{
-			// The compact V-Slice M opponent receptors must remain perfectly still.
-			spr.resetAnim = 0;
-			if (spr.animation.curAnim == null || spr.animation.curAnim.name != 'static')
-				spr.playAnim('static', true);
-			return;
-		}
-
+		// V-Slice M keeps the opponent receptor's layout anchor inside StrumNote,
+		// so its normal confirm animation can play without moving its position.
 		spr.playAnim('confirm', true);
 		spr.resetAnim = time;
 	}
