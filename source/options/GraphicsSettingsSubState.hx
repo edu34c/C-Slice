@@ -62,7 +62,7 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		wideScreenOffsetOption.maxValue = 180;
 		wideScreenOffsetOption.scrollSpeed = 30;
 		wideScreenOffsetOption.displayFormat = '%v px';
-		wideScreenOffsetOption.enabled = ClientPrefs.data.wideScreen;
+		wideScreenOffsetOption.enabled = ClientPrefs.data.wideScreen && !backend.VSliceHUD.isEnabled();
 		addOption(wideScreenOffsetOption);
 
 		#if !html5 //Apparently other framerates isn't correctly supported on Browser? Probably it has some V-Sync shit enabled by default, idk
@@ -90,7 +90,7 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		if (wideScreenOffsetOption == null)
 			return;
 
-		wideScreenOffsetOption.enabled = ClientPrefs.data.wideScreen;
+		wideScreenOffsetOption.enabled = ClientPrefs.data.wideScreen && !backend.VSliceHUD.isEnabled();
 		refreshOptionStates();
 	}
 
