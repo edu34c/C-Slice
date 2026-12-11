@@ -4,6 +4,7 @@ import openfl.display.BitmapData;
 import openfl.display.Shape;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import flixel.graphics.FlxGraphic;
+import objects.StrumNote;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import openfl.geom.Matrix;
 
@@ -99,6 +100,74 @@ class Hitbox extends MobileInputManager
 		updateTrackedButtons();
 
 		instance = this;
+	}
+
+	/**
+	 * Align V-Slice M touch columns with the player receptors without relying on
+	 * the ARROWS, Middlescroll, or Downscroll preferences.
+	 */
+	public function applyVSliceStrumLayout(strums:Array<StrumNote>):Void
+	{
+		if (strums == null || strums.length < 4)
+			return;
+
+		var screenHeight:Int = FlxG.height;
+		var laneHeight:Int = Std.int(Math.max(1, Math.floor(screenHeight * 0.035)));
+
+		for (i in 0...4)
+		{
+			var hint:TouchButton = switch (i)
+			{
+				case 0: buttonLeft;
+				case 1: buttonDown;
+				case 2: buttonUp;
+				default: buttonRight;
+			};
+			var strum:StrumNote = strums[i];
+			if (hint == null || strum == null || strum.frameWidth <= 0)
+				continue;
+
+			// Keep the touch column proportional to the actual displayed arrow size.
+			var zoneWidth:Int = Std.int(Math.max(1, Math.round(strum.frameWidth * strum.scale.x * 2)));
+
+			if (hint.scale.x != 1 || hint.scale.y != 1)
+			{
+				hint.scale.set(1, 1);
+				hint.updateHitbox();
+			}
+			if (hint.frameWidth != zoneWidth || hint.frameHeight != screenHeight)
+			{
+				hint.loadGraphic(createHintGraphic(zoneWidth, screenHeight, hitboxType));
+				hint.updateHitbox();
+			}
+
+			if (hint.label != null)
+			{
+				if (hint.label.scale.x != 1 || hint.label.scale.y != 1)
+				{
+					hint.label.scale.set(1, 1);
+					hint.label.updateHitbox();
+				}
+				if (hint.label.frameWidth != zoneWidth || hint.label.frameHeight != laneHeight)
+				{
+					hint.label.loadGraphic(createHintGraphic(zoneWidth, laneHeight, hitboxType, true));
+					hint.label.updateHitbox();
+				}
+				hint.label.offset.y = ClientPrefs.data.hitbox2
+					? -(hint.height - hint.label.height) * 0.5
+					: (hint.height - hint.label.height) * 0.5;
+			}
+
+			// Like ARROWS mode, each control spans the playfield vertically.
+			// Only its width is derived from the V-Slice receptor's real dimensions.
+			hint.x = strum.x + (strum.width - hint.width) * 0.5;
+			hint.y = 0;
+			if (hint.label != null)
+			{
+				hint.label.x = hint.x + (hint.width - hint.label.width) * 0.5;
+				hint.label.y = (hint.height - hint.label.height) * 0.5;
+			}
+		}
 	}
 
 	/**

@@ -97,46 +97,8 @@ class VSliceHUD
 		}
 
 		#if TOUCH_CONTROLS_ALLOWED
-		if (state.hitbox != null && state.hitbox.members != null && state.hitbox.length >= 4)
-		{
-			for (i in 0...4)
-			{
-				var hint = state.hitbox.members[i];
-				var strum = state.playerStrums.members[i];
-				if (hint == null || strum == null)
-					continue;
-
-				var targetWidth:Float = strum.frameWidth * strum.scale.x * 2;
-				var targetHeight:Float = strum.frameHeight * strum.scale.y * 2;
-
-				// Resize the actual touch-zone graphic as well as its hit area.
-				// Keep the existing 2x receptor touch size; only correct its geometry.
-				var targetScaleX:Float = targetWidth / hint.frameWidth;
-				var targetScaleY:Float = targetHeight / hint.frameHeight;
-				if (Math.abs(hint.scale.x - targetScaleX) > 0.001 || Math.abs(hint.scale.y - targetScaleY) > 0.001)
-				{
-					hint.scale.set(targetScaleX, targetScaleY);
-					hint.updateHitbox();
-				}
-
-				// Preserve the lane marker's current thickness while matching its width.
-				if (hint.label != null && hint.label.frameWidth > 0)
-				{
-					var labelScaleX:Float = targetWidth / hint.label.frameWidth;
-					if (Math.abs(hint.label.scale.x - labelScaleX) > 0.001)
-					{
-						hint.label.scale.x = labelScaleX;
-						hint.label.updateHitbox();
-					}
-					hint.label.offset.y = ClientPrefs.data.hitbox2
-						? -(hint.height - hint.label.height) * 0.5
-						: (hint.height - hint.label.height) * 0.5;
-				}
-
-				hint.x = strum.x + (strum.width - targetWidth) * 0.5;
-				hint.y = strum.y + (strum.height - targetHeight) * 0.5;
-			}
-		}
+		if (state.hitbox != null)
+			state.hitbox.applyVSliceStrumLayout(state.playerStrums.members);
 		#end
 	}
 }
