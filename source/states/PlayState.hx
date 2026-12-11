@@ -2321,13 +2321,22 @@ override public function update(elapsed:Float)
 
 	if (startedCountdown && !paused)
 	{
-		Conductor.songPosition += elapsed * 1000 * playbackRate;
+		var frameAdvance:Float = elapsed * 1000 * playbackRate;
+		Conductor.songPosition += frameAdvance;
 		if (Conductor.songPosition >= Conductor.offset)
 		{
-			Conductor.songPosition = FlxMath.lerp(FlxG.sound.music.time + Conductor.offset, Conductor.songPosition, Math.exp(-elapsed * 5));
-			var timeDiff:Float = Math.abs((FlxG.sound.music.time + Conductor.offset) - Conductor.songPosition);
-			if (timeDiff > 1000 * playbackRate)
-				Conductor.songPosition = Conductor.songPosition + 1000 * FlxMath.signOf(timeDiff);
+			var audioPosition:Float = FlxG.sound.music.time + Conductor.offset;
+			var correctionFactor:Float = 1 - Math.exp(-elapsed * 5);
+			var syncCorrection:Float = (audioPosition - Conductor.songPosition) * correctionFactor;
+
+			// Keep audio synchronization smooth without allowing the gameplay clock to move backward.
+			var maxSyncCorrection:Float = Math.max(0, frameAdvance * 0.5);
+			if (syncCorrection < -maxSyncCorrection)
+				syncCorrection = -maxSyncCorrection;
+			else if (syncCorrection > maxSyncCorrection)
+				syncCorrection = maxSyncCorrection;
+
+			Conductor.songPosition += syncCorrection;
 		}
 	}
 
