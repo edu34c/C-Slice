@@ -321,7 +321,7 @@ class Note extends FlxSprite
 				// The constructor's horizontal adjustment belongs to the holdend cap.
 				// Once this segment becomes the sustain body, let followStrumNote()
 				// center it using the body's own updated width.
-				if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
+				if (backend.VSliceHUD.isEnabled())
 					prevNote.offsetX = 0;
 
 				// prevNote.setGraphicSize();
@@ -582,7 +582,7 @@ class Note extends FlxSprite
 		{
 			// V-Slice M aligns note heads and sustain pieces independently by their
 			// effective width, using the receptor's visual center as the shared anchor.
-			if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
+			if (backend.VSliceHUD.isEnabled())
 				x = strumX + (myStrum.width - width) * 0.5 + offsetX + myStrum.directionCos * distance;
 			else
 				x = strumX + offsetX + myStrum.directionCos * distance;
@@ -594,11 +594,17 @@ class Note extends FlxSprite
 			y = strumY + offsetY + correctionOffset + myStrum.directionSin * distance;
 			if(myStrum.downScroll && isSustainNote)
 			{
-				if(PlayState.isPixelStage)
+				if (backend.VSliceHUD.isEnabled() && PlayState.isPixelStage)
 				{
-					y -= PlayState.daPixelZoom * 9.5;
+					// Anchor the Pixel sustain body to the actual receptor center in V-Slice M.
+					y -= height - (myStrum.height * 0.5);
 				}
-				y -= (frameHeight * scale.y) - (Note.swagWidth / 2);
+				else
+				{
+					if(PlayState.isPixelStage)
+						y -= PlayState.daPixelZoom * 9.5;
+					y -= (frameHeight * scale.y) - (Note.swagWidth / 2);
+				}
 			}
 		}
 		if (copyScale)
