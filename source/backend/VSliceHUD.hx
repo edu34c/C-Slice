@@ -34,7 +34,7 @@ class VSliceHUD
 		// Recreate the source script's downscroll + middlescroll baseline explicitly.
 		// This keeps the layout independent from the user's Psych scroll settings.
 		var playerBaseX:Float = PlayState.STRUM_X_MIDDLESCROLL + 50 + (FlxG.width / 2);
-		var playerBaseY:Float = FlxG.height - 150 - 23;
+		var playerBaseY:Float = FlxG.height - 150 - 24;
 		var spacing:Float = Note.swagWidth;
 		var halfSpacing:Float = 85 * 0.5;
 		var halfDistance:Float = 270 * 0.5;
@@ -88,7 +88,7 @@ class VSliceHUD
 				// Apply the opponent layout exactly once; no per-frame positional correction.
 				var strumHeight:Float = strum.frameHeight * 0.32;
 				var centerY:Float = state.healthBar.y + (state.healthBar.bg.height - strumHeight) * 0.5;
-				var x:Float = centerX + ((i - 1.5) * 51);
+				var x:Float = centerX + ((i - 1.5) * 51) + 2;
 				opponentTargetX[i] = x;
 				opponentTargetY[i] = centerY;
 
