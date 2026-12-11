@@ -642,7 +642,7 @@ class PlayState extends MusicBeatState
 		botplayTxt.borderSize = 1.25;
 		botplayTxt.visible = false;
 		uiGroup.add(botplayTxt);
-		if (ClientPrefs.data.downScroll)
+		if (ClientPrefs.data.downScroll || backend.VSliceHUD.isEnabled())
 			botplayTxt.y = healthBar.y + 70;
 
 		updateScoreHudColor(1);
@@ -1230,7 +1230,7 @@ class PlayState extends MusicBeatState
 						{
 							note.copyAlpha = false;
 							note.alpha = note.multAlpha;
-							if (ClientPrefs.data.middleScroll && !note.mustPress)
+							if (ClientPrefs.data.middleScroll && !backend.VSliceHUD.isEnabled() && !note.mustPress)
 								note.alpha *= 0.35;
 						}
 					});
@@ -1915,7 +1915,7 @@ class PlayState extends MusicBeatState
 
 						if (sustainNote.mustPress)
 							sustainNote.x += FlxG.width / 2; // general offset
-						else if (ClientPrefs.data.middleScroll)
+						else if (ClientPrefs.data.middleScroll && !backend.VSliceHUD.isEnabled())
 						{
 							sustainNote.x += 310;
 							if (noteColumn > 1) // Up and Right
@@ -1929,7 +1929,7 @@ class PlayState extends MusicBeatState
 				{
 					swagNote.x += FlxG.width / 2; // general offset
 				}
-				else if (ClientPrefs.data.middleScroll)
+				else if (ClientPrefs.data.middleScroll && !backend.VSliceHUD.isEnabled())
 				{
 					swagNote.x += 310;
 					if (noteColumn > 1) // Up and Right
@@ -2036,7 +2036,7 @@ class PlayState extends MusicBeatState
 
 	private static inline function getWideScreenArrowOffset(isPlayer:Bool):Float
 	{
-		if (!ClientPrefs.data.wideScreen || ClientPrefs.data.middleScroll)
+		if (!ClientPrefs.data.wideScreen || (ClientPrefs.data.middleScroll && !backend.VSliceHUD.isEnabled()))
 			return 0;
 
 		var offset:Float = Std.parseFloat(Std.string(ClientPrefs.data.wideScreenArrowOffset));
@@ -2049,13 +2049,15 @@ class PlayState extends MusicBeatState
 
 	private function generateStaticArrows(player:Int):Void
 	{
-		var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
-		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
+		var useMiddleScroll:Bool = ClientPrefs.data.middleScroll && !backend.VSliceHUD.isEnabled();
+		var useDownScroll:Bool = ClientPrefs.data.downScroll || backend.VSliceHUD.isEnabled();
+		var strumLineX:Float = useMiddleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
+		var strumLineY:Float = useDownScroll ? (FlxG.height - 150) : 50;
 		var playerStrumLineY = strumLineY;
 
 		#if TOUCH_CONTROLS_ALLOWED
-		final isHitboxArrowMode = ClientPrefs.data.extraHints == "ARROWS" && ClientPrefs.data.middleScroll;
-		if(isHitboxArrowMode && ClientPrefs.data.downScroll) playerStrumLineY -= 50;
+		final isHitboxArrowMode = ClientPrefs.data.extraHints == "ARROWS" && useMiddleScroll;
+		if(isHitboxArrowMode && useDownScroll) playerStrumLineY -= 50;
 		Note.swagWidth = 160 * (isHitboxArrowMode ? 0.8 : 0.7);
 		#else
 		final isHitboxArrowMode = false;
@@ -2069,12 +2071,12 @@ class PlayState extends MusicBeatState
 		{
 			if (!ClientPrefs.data.opponentStrums)
 				targetAlpha = 0;
-			else if (ClientPrefs.data.middleScroll)
+			else if (useMiddleScroll)
 				targetAlpha = 0.35;
 		}
 
 		var babyArrow:StrumNote = new StrumNote(strumLineX, player==1 ? playerStrumLineY : strumLineY, i, player);
-		babyArrow.downScroll = ClientPrefs.data.downScroll;
+		babyArrow.downScroll = useDownScroll;
 		if (!isStoryMode && !skipArrowStartTween)
 		{
 			// babyArrow.y -= 10;
@@ -2098,14 +2100,14 @@ class PlayState extends MusicBeatState
 				else 
 					babyArrow.x -= ARROW_SPREAD;
 			}
-			else if(!ClientPrefs.data.middleScroll){
+			else if(!useMiddleScroll){
 				babyArrow.x += (FlxG.width-FlxG.initialWidth)/2;
 			}
 			playerStrums.add(babyArrow);
 		}
 		else
 		{
-			if (ClientPrefs.data.middleScroll)
+			if (useMiddleScroll)
 			{
 				babyArrow.x += 310;
 				if (i > 1)
