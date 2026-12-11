@@ -3847,6 +3847,16 @@ private function onKeyPress(event:KeyboardEvent):Void
 	}
 }
 
+private inline function isVSliceNoteHittable(note:Note, songPosition:Float):Bool
+{
+	if (note == null || note.tooLate || note.wasGoodHit || note.blockHit || !note.mustPress)
+		return false;
+
+	return note.strumTime > songPosition - (Conductor.safeZoneOffset * note.lateHitMult)
+		&& note.strumTime < songPosition + (Conductor.safeZoneOffset * note.earlyHitMult)
+		&& !(note.strumTime < songPosition - Conductor.safeZoneOffset && !note.wasGoodHit);
+}
+
 private function keyPressed(key:Int)
 {
 	if (cpuControlled || paused || inCutscene || key < 0 || key >= playerStrums.length || !generatedMusic || endingSong || boyfriend.stunned)
@@ -3868,7 +3878,12 @@ private function keyPressed(key:Int)
 	// obtain notes that the player can hit
 	var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note):Bool
 	{
-		var canHit:Bool = n != null && !strumsBlocked[n.noteData] && n.canBeHit && n.mustPress && !n.tooLate && !n.wasGoodHit && !n.blockHit;
+		if (n == null)
+			return false;
+
+		var canHit:Bool = !strumsBlocked[n.noteData]
+			&& (backend.VSliceHUD.isEnabled() ? isVSliceNoteHittable(n, Conductor.songPosition) : n.canBeHit && !n.tooLate)
+			&& n.mustPress && !n.wasGoodHit && !n.blockHit;
 		return canHit && !n.isSustainNote && n.noteData == key;
 	});
 	plrInputNotes.sort(sortHitNotes);
@@ -4017,7 +4032,9 @@ private function keysCheck():Void
 		{
 			for (n in notes)
 			{ // I can't do a filter here, that's kinda awesome
-				var canHit:Bool = (n != null && !strumsBlocked[n.noteData] && n.canBeHit && n.mustPress && !n.tooLate && !n.wasGoodHit && !n.blockHit);
+				var canHit:Bool = n != null && !strumsBlocked[n.noteData]
+					&& (backend.VSliceHUD.isEnabled() ? isVSliceNoteHittable(n, Conductor.songPosition) : n.canBeHit && !n.tooLate)
+					&& n.mustPress && !n.wasGoodHit && !n.blockHit;
 
 				if (guitarHeroSustains)
 					canHit = canHit && n.parent != null && n.parent.wasGoodHit;
