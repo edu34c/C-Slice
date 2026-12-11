@@ -10,6 +10,10 @@ import objects.StrumNote;
  */
 class VSliceHUD
 {
+	// Stable coordinates captured from the original V-Slice M opponent layout.
+	// They are reapplied after sprite updates so confirm frames cannot displace receptors.
+	private static var opponentTargetX:Array<Float> = [0, 0, 0, 0];
+	private static var opponentTargetY:Array<Float> = [0, 0, 0, 0];
 	public static inline var STYLE_PSYCH:String = "Psych";
 	public static inline var STYLE_VSLICE:String = "V-Slice M";
 
@@ -85,6 +89,8 @@ class VSliceHUD
 				var strumHeight:Float = strum.frameHeight * 0.32;
 				var centerY:Float = state.healthBar.y + (state.healthBar.bg.height - strumHeight) * 0.5;
 				var x:Float = centerX + ((i - 1.5) * 51);
+				opponentTargetX[i] = x;
+				opponentTargetY[i] = centerY;
 
 				strum.scale.set(0.32, 0.32);
 				strum.updateHitbox();
@@ -103,5 +109,31 @@ class VSliceHUD
 		if (state.hitbox != null)
 			state.hitbox.applyVSliceStrumLayout(state.playerStrums.members);
 		#end
+	}
+
+	/**
+	 * Reapply only the already-calculated opponent receptor coordinates.
+	 * This mirrors the source HUD's onUpdatePost positioning without changing
+	 * scale, spacing, alpha, animation, or the original layout calculation.
+	 */
+	public static function reapplyOpponentPositions(state:PlayState):Void
+	{
+		if (!isEnabled() || state == null || !ClientPrefs.data.opponentStrums
+			|| state.opponentStrums == null || state.opponentStrums.members == null
+			|| state.opponentStrums.length < 4)
+			return;
+
+		for (i in 0...4)
+		{
+			var strum:StrumNote = state.opponentStrums.members[i];
+			if (strum == null || !strum.vSliceOpponentLayoutApplied)
+				continue;
+
+			var targetX:Float = opponentTargetX[i];
+			var targetY:Float = opponentTargetY[i];
+
+			if (strum.x != targetX) strum.x = targetX;
+			if (strum.y != targetY) strum.y = targetY;
+		}
 	}
 }
