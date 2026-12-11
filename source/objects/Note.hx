@@ -296,10 +296,6 @@ class Note extends FlxSprite
 
 			offsetX -= width / 2;
 
-			// Keep the sustain's base centering consistent with V-Slice M's note scale.
-			if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
-				offsetX *= (0.91 * 0.75) / 0.7;
-
 			if (PlayState.isPixelStage)
 				offsetX += 30;
 
@@ -571,8 +567,12 @@ class Note extends FlxSprite
 
 		if(copyX)
 		{
-			x = strumX + offsetX + myStrum.directionCos * distance;
-
+			// V-Slice M aligns note heads and sustain pieces independently by their
+			// effective width, using the receptor's visual center as the shared anchor.
+			if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
+				x = strumX + (myStrum.width - width) * 0.5 + offsetX + myStrum.directionCos * distance;
+			else
+				x = strumX + offsetX + myStrum.directionCos * distance;
 		}
 
 
