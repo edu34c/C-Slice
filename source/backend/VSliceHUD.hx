@@ -29,9 +29,8 @@ class VSliceHUD
 
 		// Recreate the source script's downscroll + middlescroll baseline explicitly.
 		// This keeps the layout independent from the user's Psych scroll settings.
-		// Player and opponent offsets are read from saved ClientPrefs on every frame.
 		var playerBaseX:Float = PlayState.STRUM_X_MIDDLESCROLL + 50 + (FlxG.width / 2);
-		var playerBaseY:Float = FlxG.height - 150 + ClientPrefs.data.vSlicePlayerY;
+		var playerBaseY:Float = FlxG.height - 150 - 23;
 		var spacing:Float = Note.swagWidth;
 		var halfSpacing:Float = 85 * 0.5;
 		var halfDistance:Float = 270 * 0.5;
@@ -42,7 +41,7 @@ class VSliceHUD
 			if (strum == null)
 				continue;
 
-			var x:Float = playerBaseX + (spacing * i) + ClientPrefs.data.vSlicePlayerX;
+			var x:Float = playerBaseX + (spacing * i);
 			if (i < 2)
 				x += (i == 0 ? -halfSpacing : halfSpacing) - halfDistance;
 			else
@@ -64,10 +63,10 @@ class VSliceHUD
 			&& state.opponentStrums.length >= 4
 			&& state.healthBar != null)
 		{
-			var centerX:Float = state.healthBar.x + ClientPrefs.data.vSliceOpponentX;
+			var centerX:Float = state.healthBar.x - 260;
 			if (ClientPrefs.data.wideScreen)
 				centerX -= 10;
-			var centerY:Float = state.healthBar.y - 65 + ClientPrefs.data.vSliceOpponentY;
+			var centerY:Float = state.healthBar.y - 65 + 20;
 
 			for (i in 0...4)
 			{
