@@ -38,6 +38,9 @@ class VSliceHUD
 		var spacing:Float = Note.swagWidth;
 		var halfSpacing:Float = 85 * 0.5;
 		var halfDistance:Float = 270 * 0.5;
+		// Pixel receptors already include daPixelZoom in StrumNote.reloadNote().
+		// Do not shrink them again with the compact non-pixel HUD scales.
+		var playerStrumScale:Float = PlayState.isPixelStage ? 1 : 0.75;
 
 		for (i in 0...4)
 		{
@@ -53,9 +56,9 @@ class VSliceHUD
 
 			if (strum.x != x) strum.x = x;
 			if (strum.y != playerBaseY) strum.y = playerBaseY;
-			if (strum.scale.x != 0.75 || strum.scale.y != 0.75)
+			if (strum.scale.x != playerStrumScale || strum.scale.y != playerStrumScale)
 			{
-				strum.scale.set(0.75, 0.75);
+				strum.scale.set(playerStrumScale, playerStrumScale);
 				strum.updateHitbox();
 			}
 			if (!strum.downScroll) strum.downScroll = true;
@@ -86,13 +89,14 @@ class VSliceHUD
 				}
 
 				// Apply the opponent layout exactly once; no per-frame positional correction.
-				var strumHeight:Float = strum.frameHeight * 0.32;
+				var opponentStrumScale:Float = PlayState.isPixelStage ? 1 : 0.32;
+				var strumHeight:Float = strum.frameHeight * opponentStrumScale;
 				var centerY:Float = state.healthBar.y + (state.healthBar.bg.height - strumHeight) * 0.5;
 				var x:Float = centerX + ((i - 1.5) * 51) + 2;
 				opponentTargetX[i] = x;
 				opponentTargetY[i] = centerY;
 
-				strum.scale.set(0.32, 0.32);
+				strum.scale.set(opponentStrumScale, opponentStrumScale);
 				strum.updateHitbox();
 				strum.x = x;
 				strum.y = centerY;
