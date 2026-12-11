@@ -1899,7 +1899,7 @@ class PlayState extends MusicBeatState
 								oldNote.resizeByRatio(curStepCrochet / Conductor.stepCrochet);
 							}
 
-							// V-Slice M forces the receptor flow to downscroll independently of Psych prefs.
+							// Keep the sustain head aligned with the downscroll receptor layout used by V-Slice M.
 							if (ClientPrefs.data.downScroll || backend.VSliceHUD.isEnabled())
 								sustainNote.correctionOffset = 0;
 						}
