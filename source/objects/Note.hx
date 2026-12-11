@@ -239,6 +239,11 @@ class Note extends FlxSprite
 	{
 		super();
 
+		// V-Slice notes use their own scale, so never inherit receptor scale —
+		// including during the first frame before Note.update() runs.
+		if (backend.VSliceHUD.isEnabled())
+			copyScale = false;
+
 		animation = new PsychAnimationController(this);
 
 		antialiasing = ClientPrefs.data.antialiasing;
