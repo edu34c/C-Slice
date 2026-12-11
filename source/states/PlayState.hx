@@ -542,8 +542,12 @@ class PlayState extends MusicBeatState
 		timeTxt.alpha = 0;
 		timeTxt.borderSize = 2;
 		timeTxt.visible = updateTime = showTime;
-		if (ClientPrefs.data.downScroll)
+		// V-Slice M keeps the time display at the bottom independently
+		// of the user's Psych scroll direction.
+		if (ClientPrefs.data.downScroll || backend.VSliceHUD.isEnabled())
 			timeTxt.y = FlxG.height - 44;
+		if (backend.VSliceHUD.isEnabled())
+			timeTxt.screenCenter(X);
 		if (ClientPrefs.data.timeBarType == 'Song Name')
 			timeTxt.text = SONG.song;
 
