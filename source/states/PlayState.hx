@@ -3854,7 +3854,7 @@ private function onKeyPress(event:KeyboardEvent):Void
 		#end
 
 		if (FlxG.keys.checkStatus(eventKey, JUST_PRESSED))
-			keyPressed(key);
+			keyPressed(key, backend.VSliceHUD.isEnabled() ? haxe.Timer.stamp() * 1000 : null);
 	}
 }
 
@@ -3868,10 +3868,17 @@ private inline function isVSliceNoteHittable(note:Note, songPosition:Float):Bool
 		&& !(note.strumTime < songPosition - Conductor.safeZoneOffset && !note.wasGoodHit);
 }
 
-private function keyPressed(key:Int)
+private function keyPressed(key:Int, ?inputTimestamp:Float)
 {
 	if (cpuControlled || paused || inCutscene || key < 0 || key >= playerStrums.length || !generatedMusic || endingSong || boyfriend.stunned)
 		return;
+
+	// V-Slice M records the input time before script callbacks, then compensates
+	// for the processing delay. Psych keeps its original input path unchanged.
+	var usePreciseInput:Bool = backend.VSliceHUD.isEnabled();
+	var preciseInputTimestamp:Float = usePreciseInput
+		? (inputTimestamp != null ? inputTimestamp : haxe.Timer.stamp() * 1000)
+		: 0;
 
 	#if MOBILE_CONTROLS_ALLOWED
 	if (touchPad?.buttonP.justPressed)
@@ -3884,7 +3891,15 @@ private function keyPressed(key:Int)
 	// more accurate hit time for the ratings?
 	var lastTime:Float = Conductor.songPosition;
 	if (Conductor.songPosition >= 0)
+	{
 		Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
+		if (usePreciseInput)
+		{
+			var inputLatency:Float = (haxe.Timer.stamp() * 1000 - preciseInputTimestamp) * playbackRate;
+			if (inputLatency > 0)
+				Conductor.songPosition -= inputLatency;
+		}
+	}
 
 	// obtain notes that the player can hit
 	var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note):Bool
@@ -4001,9 +4016,11 @@ public static function getKeyFromEvent(arr:Array<String>, key:FlxKey):Int
 private function onHintPress(button:TouchButton):Void
 {
 	var buttonCode:Int = (button.IDs[0].toString().startsWith('HITBOX')) ? button.IDs[1] : button.IDs[0];
+	// Capture V-Slice M touch timing before script hooks can add processing delay.
+	var inputTimestamp:Null<Float> = backend.VSliceHUD.isEnabled() ? haxe.Timer.stamp() * 1000 : null;
 	callOnScripts('onHintPressPre', [buttonCode]);
 	if (button.justPressed)
-		keyPressed(buttonCode);
+		keyPressed(buttonCode, inputTimestamp);
 	callOnScripts('onHintPress', [buttonCode]);
 }
 
