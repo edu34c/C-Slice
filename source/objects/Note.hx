@@ -573,9 +573,6 @@ class Note extends FlxSprite
 		{
 			x = strumX + offsetX + myStrum.directionCos * distance;
 
-			// Match the sustain center to the wider V-Slice M receptor while preserving mod offsets.
-			if (backend.VSliceHUD.isEnabled() && mustPress && isSustainNote && !PlayState.isPixelStage)
-				x += (myStrum.width - (myStrum.frameWidth * scale.x)) * 0.5;
 		}
 
 
