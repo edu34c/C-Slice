@@ -75,7 +75,8 @@ class VSliceHUD
 					continue;
 
 				// Vertically center each receptor against the actual health-bar graphic.
-				var strumHeight:Float = strum.frameHeight * 0.32;
+				var baseFrameHeight:Float = strum.vSliceStaticFrameHeight > 0 ? strum.vSliceStaticFrameHeight : strum.frameHeight;
+				var strumHeight:Float = baseFrameHeight * 0.32;
 				var centerY:Float = state.healthBar.y + (state.healthBar.bg.height - strumHeight) * 0.5;
 
 				var x:Float = centerX + ((i - 1.5) * 51);

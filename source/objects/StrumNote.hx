@@ -18,10 +18,8 @@ class StrumNote extends FlxSprite
 	public var downScroll:Bool = false;
 	public var sustainReduce:Bool = true;
 	private var player:Int;
-	private var vSliceStaticOffsetX:Float = 0;
 	private var vSliceStaticOffsetY:Float = 0;
-	private var vSliceStaticOriginX:Float = 0;
-	private var vSliceStaticOriginY:Float = 0;
+	public var vSliceStaticFrameHeight:Float = 0;
 	private var vSliceStaticOffsetCaptured:Bool = false;
 	
 	public var texture(default, set):String = null;
@@ -199,21 +197,16 @@ class StrumNote extends FlxSprite
 			centerOrigin();
 			if (backend.VSliceHUD.isEnabled() && player == 0)
 			{
-				// Preserve both offset and pivot from the static frame so confirm
-				// frames with different bounds cannot shift the opponent receptor.
+				// Lock only the vertical trim offset. Keep frame-specific horizontal
+				// centering and pivot so confirm frames do not drift to the side.
 				if (anim == 'static' || !vSliceStaticOffsetCaptured)
 				{
-					vSliceStaticOffsetX = offset.x;
 					vSliceStaticOffsetY = offset.y;
-					vSliceStaticOriginX = origin.x;
-					vSliceStaticOriginY = origin.y;
+					vSliceStaticFrameHeight = frameHeight;
 					vSliceStaticOffsetCaptured = true;
 				}
 				else
-				{
-					offset.set(vSliceStaticOffsetX, vSliceStaticOffsetY);
-					origin.set(vSliceStaticOriginX, vSliceStaticOriginY);
-				}
+					offset.y = vSliceStaticOffsetY;
 			}
 		}
 		if(useRGBShader) rgbShader.enabled = (animation.curAnim != null && animation.curAnim.name != 'static');

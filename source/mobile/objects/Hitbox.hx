@@ -159,7 +159,6 @@ class Hitbox extends MobileInputManager
 			if (hint.label != null)
 			{
 				hint.label.x = hint.x + (hint.width - hint.label.width) * 0.5;
-				hint.label.y = (hint.height - hint.label.height) * 0.5;
 			}
 		}
 
