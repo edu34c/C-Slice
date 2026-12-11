@@ -569,8 +569,6 @@ class Note extends FlxSprite
 		{
 			if (!isSustainNote)
 				x += (myStrum.width - width) * 0.5;
-			else if (animation.curAnim != null && animation.curAnim.name.endsWith('holdend'))
-				x += (myStrum.width - width) * 0.25;
 		}
 
 		if(copyY)
