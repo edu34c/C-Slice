@@ -77,6 +77,7 @@ class VSliceHUD
 		{
 			// Keep the opponent receptors slightly closer to the health icons.
 			var centerX:Float = state.healthBar.x - 245;
+			centerX += 3; // Small rightward adjustment for the opponent strum block.
 			if (ClientPrefs.data.wideScreen)
 				centerX -= 10;
 
