@@ -2499,6 +2499,10 @@ override public function update(elapsed:Float)
 		callOnScripts('onUpdatePost', [elapsed]);
 	}
 
+	// Keep V-Slice M opponent receptors at their original layout coordinates
+	// after note/receptor updates and mod onUpdatePost callbacks have completed.
+	backend.VSliceHUD.reapplyOpponentPositions(this);
+
 	updateScoreHud(elapsed);
 
 	#if debug
