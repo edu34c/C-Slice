@@ -311,6 +311,13 @@ class Note extends FlxSprite
 					prevNote.scale.y *= (6 / height); //Auto adjust note size
 				}
 				prevNote.updateHitbox();
+
+				// The constructor's horizontal adjustment belongs to the holdend cap.
+				// Once this segment becomes the sustain body, let followStrumNote()
+				// center it using the body's own updated width.
+				if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
+					prevNote.offsetX = 0;
+
 				// prevNote.setGraphicSize();
 			}
 
