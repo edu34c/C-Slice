@@ -52,11 +52,12 @@ class MusicBeatState extends FlxState
 		}
 	}
 
-	public function addHitbox(defaultDrawTarget:Bool = false):Void
+	public function addHitbox(defaultDrawTarget:Bool = false, forceHidden:Bool = false):Void
 	{
 		var extraMode = MobileData.extraActions.get(ClientPrefs.data.extraHints);
 
-		hitbox = new Hitbox(extraMode,MobileData.getButtonsColors());
+		// V-Slice M hides only the visuals; the user's saved hitbox design stays untouched.
+		hitbox = new Hitbox(extraMode, MobileData.getButtonsColors(), forceHidden);
 
 		camControls = new FlxCamera();
 		camControls.bgColor.alpha = 0;

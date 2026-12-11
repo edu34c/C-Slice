@@ -33,22 +33,29 @@ class Hitbox extends MobileInputManager
 	var storedButtonsIDs:Map<String, Array<MobileInputID>> = new Map<String, Array<MobileInputID>>();
 	var hitboxType:HitboxType;
 	private var vSliceLayoutApplied:Bool = false;
+	private var hideHitboxVisuals:Bool = false;
 
 	/**
 	 * Create the zone.
 	 */
-	public function new(?extraMode:ExtraActions = NONE, colorMap:Array<FlxColor>)
+	public function new(?extraMode:ExtraActions = NONE, colorMap:Array<FlxColor>, forceHidden:Bool = false)
 	{
 		super();
-		hitboxType = switch (ClientPrefs.data.hitboxType)
+		// Do not overwrite ClientPrefs.data.hitboxType: it remains the user's last selected design.
+		hideHitboxVisuals = forceHidden || ClientPrefs.data.hitboxType == "Hidden";
+		if (hideHitboxVisuals)
+			hitboxType = NONE;
+		else
 		{
-			case "Gradient": GRADIENT;
-			case "No Gradient": NO_GRADIENT;
-			case "No Gradient (Old)": NO_GRADIENT_OLD;
-			case "Bars only": BARS_ONLY;
-			case "Hidden": NONE;
-			default: BARS_ONLY;
-		};
+			hitboxType = switch (ClientPrefs.data.hitboxType)
+			{
+				case "Gradient": GRADIENT;
+				case "No Gradient": NO_GRADIENT;
+				case "No Gradient (Old)": NO_GRADIENT_OLD;
+				case "Bars only": BARS_ONLY;
+				default: BARS_ONLY;
+			};
+		}
 
 		for (button in Reflect.fields(this))
 		{
@@ -191,14 +198,14 @@ class Hitbox extends MobileInputManager
 		hint.loadGraphic(createHintGraphic(Width, Height,hitboxType));
 
 		hint.label = new FlxSprite();
-		hint.labelStatusDiff = (ClientPrefs.data.hitboxType != "Hidden") ? ClientPrefs.data.controlsAlpha : 0.00001;
+		hint.labelStatusDiff = !hideHitboxVisuals ? ClientPrefs.data.controlsAlpha : 0.00001;
 		hint.label.loadGraphic(createHintGraphic(Width, Math.floor(Height * 0.035),hitboxType, true));
 		if (ClientPrefs.data.hitbox2)
 			hint.label.offset.y -= (hint.height - hint.label.height) / 2;
 		else
 			hint.label.offset.y += (hint.height - hint.label.height) / 2;
 
-		if (ClientPrefs.data.hitboxType != "Hidden")
+		if (!hideHitboxVisuals)
 		{
 			var hintTween:FlxTween = null;
 			var hintLaneTween:FlxTween = null;
@@ -254,7 +261,7 @@ class Hitbox extends MobileInputManager
 		hint.immovable = hint.multiTouch = true;
 		hint.solid = hint.moves = false;
 		hint.alpha = 0.00001;
-		hint.label.alpha = (hitboxType != NONE) ? ClientPrefs.data.controlsAlpha : 0.00001;
+		hint.label.alpha = (!hideHitboxVisuals && hitboxType != NONE) ? ClientPrefs.data.controlsAlpha : 0.00001;
 		hint.canChangeLabelAlpha = false;
 		hint.label.antialiasing = hint.antialiasing = ClientPrefs.data.antialiasing;
 		hint.color = Color;
