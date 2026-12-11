@@ -297,12 +297,12 @@ class Note extends FlxSprite
 
 			// V-Slice M centers holdend from its own hitbox in followStrumNote().
 			// Preserve any pre-existing offset without carrying over the legacy width compensation.
-			if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
+			if (backend.VSliceHUD.isEnabled())
 				offsetX = originalOffsetX;
 			else
 				offsetX -= width / 2;
 
-			if (PlayState.isPixelStage)
+			if (PlayState.isPixelStage && !backend.VSliceHUD.isEnabled())
 				offsetX += 30;
 
 			if (prevNote.isSustainNote)
@@ -505,7 +505,29 @@ class Note extends FlxSprite
 			else
 			{
 				copyScale = false;
-				if (!PlayState.isPixelStage)
+				if (PlayState.isPixelStage)
+				{
+					// Pixel V-Slice M uses a modest 10% size increase to match its lane spacing.
+					var pixelScale:Float = backend.VSliceHUD.PIXEL_SCALE;
+					var scaleChanged:Bool = scale.x != pixelScale;
+					if (!isSustainNote && scale.y != pixelScale)
+						scaleChanged = true;
+					else if (isSustainNote && animation.curAnim != null
+						&& animation.curAnim.name.endsWith('holdend')
+						&& scale.y != PlayState.daPixelZoom * pixelScale)
+						scaleChanged = true;
+
+					if (scaleChanged)
+					{
+						scale.x = pixelScale;
+						if (!isSustainNote)
+							scale.y = pixelScale;
+						else if (animation.curAnim != null && animation.curAnim.name.endsWith('holdend'))
+							scale.y = PlayState.daPixelZoom * pixelScale;
+						updateHitbox();
+					}
+				}
+				else
 				{
 					var targetScale:Float = 0.91 * 0.75;
 					if (isSustainNote)
@@ -596,8 +618,12 @@ class Note extends FlxSprite
 			{
 				if (backend.VSliceHUD.isEnabled() && PlayState.isPixelStage)
 				{
-					// Anchor the Pixel sustain body to the actual receptor center in V-Slice M.
-					y -= height - (myStrum.height * 0.5);
+					// Keep the long Pixel sustain body ending at the receptor's top edge.
+					// The hold-end cap continues to overlap the receptor so both pieces connect.
+					var sustainEndOffset:Float = 0;
+					if (animation.curAnim == null || !animation.curAnim.name.endsWith('hold'))
+						sustainEndOffset = myStrum.height * 0.5;
+					y -= height - sustainEndOffset;
 				}
 				else
 				{
