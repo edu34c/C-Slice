@@ -188,13 +188,13 @@ class StrumNote extends FlxSprite
 	}
 
 	public function playAnim(anim:String, ?force:Bool = false) {
-		// V-Slice M opponent receptors stay on their original static frame.
-		// Skipping confirm/pressed animations avoids frame-bound shifts entirely.
-		if (backend.VSliceHUD.isEnabled() && player == 0 && anim != 'static')
-			return;
+		// Once V-Slice M applies the opponent layout, keep the static frame's
+		// offset/origin anchor for every animation so confirm cannot shift the receptor.
+		var preserveVSliceOpponentAnchor:Bool = backend.VSliceHUD.isEnabled()
+			&& player == 0 && vSliceOpponentLayoutApplied;
 
 		animation.play(anim, force);
-		if(animation.curAnim != null)
+		if(animation.curAnim != null && !preserveVSliceOpponentAnchor)
 		{
 			centerOffsets();
 			centerOrigin();
