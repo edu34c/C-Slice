@@ -17,7 +17,7 @@ class VSliceHUD
 	public static inline var STYLE_PSYCH:String = "Psych";
 	public static inline var STYLE_VSLICE:String = "V-Slice M";
 	// Independent Pixel sizing for the player, opponent, and sustain pieces.
-	public static inline var PIXEL_PLAYER_SCALE:Float = 1.15;
+	public static inline var PIXEL_PLAYER_SCALE:Float = 1.10;
 	public static inline var PIXEL_PLAYER_RECEPTOR_SCALE:Float = 1.15;
 	public static inline var PIXEL_OPPONENT_SCALE:Float = 0.5;
 	public static inline var PIXEL_SUSTAIN_SCALE:Float = 1.0;
