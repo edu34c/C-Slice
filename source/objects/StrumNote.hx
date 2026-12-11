@@ -188,13 +188,10 @@ class StrumNote extends FlxSprite
 	}
 
 	public function playAnim(anim:String, ?force:Bool = false) {
-		// Once V-Slice M applies the opponent layout, keep the static frame's
-		// offset/origin anchor for every animation so confirm cannot shift the receptor.
-		var preserveVSliceOpponentAnchor:Bool = backend.VSliceHUD.isEnabled()
-			&& player == 0 && vSliceOpponentLayoutApplied;
-
+		// Keep the receptor visually centered for every animation, matching
+		// Psych's behavior. V-Slice M's layout coordinates remain independent.
 		animation.play(anim, force);
-		if(animation.curAnim != null && !preserveVSliceOpponentAnchor)
+		if(animation.curAnim != null)
 		{
 			centerOffsets();
 			centerOrigin();
