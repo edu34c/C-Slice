@@ -296,15 +296,9 @@ class Note extends FlxSprite
 
 			offsetX -= width / 2;
 
-			// Match the sustain's horizontal centering to the actual V-Slice M lane width.
+			// Keep the sustain's base centering consistent with V-Slice M's note scale.
 			if (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)
-			{
-				var noteHeadFrame = frames != null ? frames.getByName(colArray[noteData % colArray.length] + '0000') : null;
-				if (noteHeadFrame != null)
-					offsetX = (noteHeadFrame.frame.width - frameWidth) * (0.91 * 0.75) * 0.5;
-				else
-					offsetX *= (0.91 * 0.75) / 0.7;
-			}
+				offsetX *= (0.91 * 0.75) / 0.7;
 
 			if (PlayState.isPixelStage)
 				offsetX += 30;
@@ -492,7 +486,7 @@ class Note extends FlxSprite
 	{
 		super.update(elapsed);
 
-		if (ClientPrefs.data.hudStyle == backend.VSliceHUD.STYLE_VSLICE)
+		if (ClientPrefs.data.hudStyle == backend.VSliceHUD.STYLE_VSLICE && !PlayState.isPixelStage)
 		{
 			if (!mustPress)
 			{
@@ -573,7 +567,13 @@ class Note extends FlxSprite
 			alpha = strumAlpha * multAlpha;
 
 		if(copyX)
+		{
 			x = strumX + offsetX + myStrum.directionCos * distance;
+
+			// Match the sustain center to the wider V-Slice M receptor while preserving mod offsets.
+			if (backend.VSliceHUD.isEnabled() && mustPress && isSustainNote && !PlayState.isPixelStage)
+				x += (myStrum.width - (myStrum.frameWidth * scale.x)) * 0.5;
+		}
 
 
 		if(copyY)
