@@ -694,7 +694,7 @@ class PlayState extends MusicBeatState
 		#end
 
 		#if TOUCH_CONTROLS_ALLOWED
-		addHitbox();
+		addHitbox(false, backend.VSliceHUD.isEnabled());
 		hitbox.visible = true;
 		hitbox.onButtonDown.add(onHintPress);
 		hitbox.onButtonUp.add(onHintRelease);
