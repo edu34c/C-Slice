@@ -586,7 +586,7 @@ class PlayState extends MusicBeatState
 		FlxG.worldBounds.set(0, 0, FlxG.width, FlxG.height);
 		moveCameraSection();
 
-		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11), 'healthBar', function()
+		healthBar = new Bar(0, FlxG.height * (backend.VSliceHUD.isEnabled() ? 0.11 : (!ClientPrefs.data.downScroll ? 0.89 : 0.11)), 'healthBar', function()
 		{
 			if (ClientPrefs.data.vsliceSmoothBar)
 			{
