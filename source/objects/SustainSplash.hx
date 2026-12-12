@@ -8,6 +8,7 @@ class SustainSplash extends FlxSprite
 	public var strumNote:StrumNote;
 
 	var timer:FlxTimer;
+	var holdShader:objects.NoteSplash.PixelSplashShaderRef;
 
 	public function new():Void
 	{
@@ -46,8 +47,6 @@ class SustainSplash extends FlxSprite
 		final timeToGet:Float = !daNote.isSustainNote ? daNote.strumTime : daNote.parent.strumTime;
 		final timeThingy:Float = (startCrochet * lengthToGet + (timeToGet - Conductor.songPosition + ClientPrefs.data.ratingOffset)) / playbackRate * .001;
 
-		var tailEnd:Note = !daNote.isSustainNote ? daNote.tail[daNote.tail.length - 1] : daNote.parent.tail[daNote.parent.tail.length - 1];
-
 		animation.play('hold', true, false, 0);
 		if (animation.curAnim != null)
 		{
@@ -58,7 +57,9 @@ class SustainSplash extends FlxSprite
 
 		if (daNote.shader != null)
 		{
-			shader = new objects.NoteSplash.PixelSplashShaderRef().shader;
+			// Each SustainSplash owns its shader; reuse it across recycled splash activations.
+			if (holdShader == null) holdShader = new objects.NoteSplash.PixelSplashShaderRef();
+			shader = holdShader.shader;
 			shader.data.r.value = daNote.shader.data.r.value;
 			shader.data.g.value = daNote.shader.data.g.value;
 			shader.data.b.value = daNote.shader.data.b.value;
