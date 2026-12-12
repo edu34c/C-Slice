@@ -144,6 +144,8 @@ class PlayState extends MusicBeatState
 	public var boyfriend:Character = null;
 
 	public var notes:FlxTypedGroup<Note>;
+	// Reused scratch storage for keyPressed note candidates.
+	private var inputNoteCandidates:Array<Note> = [];
 	public var unspawnNotes:Array<Note> = [];
 	public var eventNotes:Array<EventNote> = [];
 
@@ -3856,21 +3858,27 @@ private function keyPressed(key:Int)
 		Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
 
 	// obtain notes that the player can hit
-	var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note):Bool
+	inputNoteCandidates.resize(0);
+	for (n in notes.members)
 	{
 		var canHit:Bool = n != null && !strumsBlocked[n.noteData] && n.canBeHit && n.mustPress && !n.tooLate && !n.wasGoodHit && !n.blockHit;
-		return canHit && !n.isSustainNote && n.noteData == key;
-	});
-	plrInputNotes.sort(sortHitNotes);
+		if (canHit && !n.isSustainNote && n.noteData == key)
+			inputNoteCandidates.push(n);
+	}
+	inputNoteCandidates.sort(sortHitNotes);
 
-	if (plrInputNotes.length != 0)
+	// Keep local references before clearing the reusable buffer. Note-hit callbacks
+	// can re-enter input handling, so the shared buffer must be empty before them.
+	var inputNoteCount:Int = inputNoteCandidates.length;
+	var funnyNote:Note = inputNoteCount > 0 ? inputNoteCandidates[0] : null;
+	var doubleNote:Note = inputNoteCount > 1 ? inputNoteCandidates[1] : null;
+	inputNoteCandidates.resize(0);
+
+	if (inputNoteCount != 0)
 	{ // slightly faster than doing `> 0` lol
-		var funnyNote:Note = plrInputNotes[0]; // front note
-
-		if (plrInputNotes.length > 1)
+		// funnyNote is the front note.
+		if (doubleNote != null)
 		{
-			var doubleNote:Note = plrInputNotes[1];
-
 			if (doubleNote.noteData == funnyNote.noteData)
 			{
 				// if the note has a 0ms distance (is on top of the current note), kill it
