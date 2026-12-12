@@ -290,9 +290,8 @@ class Note extends FlxSprite
 			multAlpha = 0.6;
 			hitsoundDisabled = true;
 			// V-Slice M always places receptors in downscroll; sustain caps must match that orientation.
-			// Pixel V-Slice hold-end art already has the required orientation; only flip
-			// for the regular downscroll layout or non-pixel V-Slice receptors.
-			if (ClientPrefs.data.downScroll || (backend.VSliceHUD.isEnabled() && !PlayState.isPixelStage)) flipY = true;
+			// Apply the vertical flip to both Pixel and non-Pixel V-Slice sustain caps.
+			if (ClientPrefs.data.downScroll || backend.VSliceHUD.isEnabled()) flipY = true;
 
 			var originalOffsetX:Float = offsetX;
 			offsetX += width / 2;
