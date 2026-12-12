@@ -4135,10 +4135,10 @@ private function keysCheck():Void
 
 		processVSliceInputQueue();
 
-		// TouchButton inputs are not represented by Controls.pressed(). Track
-		// their held state here so V-Slice M sustain notes work on touch screens.
+		// Use the same timestamped state for keyboard, controller, and touch
+		// sustains; polling Controls.pressed() can lag behind a release callback.
 		for (i in 0...holdArray.length)
-			holdArray[i] = controls.pressed(keysArray[i]) || vSliceInputManager.isHeld(i);
+			holdArray[i] = vSliceInputManager.isHeld(i);
 	}
 
 	if (startedCountdown && !inCutscene && !boyfriend.stunned && generatedMusic)
