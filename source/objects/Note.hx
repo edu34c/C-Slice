@@ -606,6 +606,11 @@ class Note extends FlxSprite
 		if (copyAngle)
 			angle = strumDirection - 90 + strumAngle + offsetAngle;
 
+		// Pixel V-Slice M uses downscroll even when the legacy preference is off.
+		// Apply the downscroll orientation to the hold-end cap only, not the sustain body.
+		if (backend.VSliceHUD.isEnabled() && PlayState.isPixelStage && isSustainNote)
+			flipY = myStrum.downScroll && animation.curAnim != null && animation.curAnim.name.endsWith('holdend');
+
 		if(copyAlpha)
 			alpha = strumAlpha * multAlpha;
 
