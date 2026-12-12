@@ -3,6 +3,7 @@ package states;
 import openfl.Assets;
 import mikolka.vslice.components.crash.UserErrorSubstate;
 import backend.PsychCamera;
+import backend.VSliceInputManager;
 import mikolka.compatibility.VsliceOptions;
 import mikolka.stages.EventLoader;
 import mikolka.vslice.StickerSubState;
@@ -180,6 +181,9 @@ class PlayState extends MusicBeatState
 	public var ratingsData:Array<Rating> = Rating.loadDefault();
 
 	private var generatedMusic:Bool = false;
+
+	// Dedicated timestamp queue; only used while the V-Slice M HUD is selected.
+	private var vSliceInputManager:VSliceInputManager = new VSliceInputManager();
 
 	private var cachedFakeCrochetBpm:Float = Math.NaN;
 	private var cachedFakeCrochet:Float = 0;
@@ -2615,6 +2619,8 @@ function openPauseMenu()
 	persistentUpdate = false;
 	persistentDraw = true;
 	paused = true;
+	if (backend.VSliceHUD.isEnabled())
+		vSliceInputManager.clear();
 
 	if (FlxG.sound.music != null)
 	{
@@ -3870,6 +3876,21 @@ private inline function isVSliceNoteHittable(note:Note, songPosition:Float):Bool
 
 private function keyPressed(key:Int, ?inputTimestamp:Float)
 {
+	if (backend.VSliceHUD.isEnabled())
+	{
+		if (cpuControlled || paused || inCutscene || key < 0 || key >= playerStrums.length || !generatedMusic || endingSong || boyfriend.stunned)
+			return;
+
+		var timestamp:Float = inputTimestamp != null ? inputTimestamp : haxe.Timer.stamp() * 1000;
+		vSliceInputManager.enqueue(key, timestamp, true);
+		return;
+	}
+
+	processKeyPress(key);
+}
+
+private function processKeyPress(key:Int, ?inputTimestamp:Float)
+{
 	if (cpuControlled || paused || inCutscene || key < 0 || key >= playerStrums.length || !generatedMusic || endingSong || boyfriend.stunned)
 		return;
 
@@ -3976,10 +3997,25 @@ private function onKeyRelease(event:KeyboardEvent):Void
 	var eventKey:FlxKey = event.keyCode;
 	var key:Int = getKeyFromEvent(keysArray, eventKey);
 	if (!controls.controllerMode && key > -1)
-		keyReleased(key);
+		keyReleased(key, backend.VSliceHUD.isEnabled() ? haxe.Timer.stamp() * 1000 : null);
 }
 
-private function keyReleased(key:Int)
+private function keyReleased(key:Int, ?inputTimestamp:Float)
+{
+	if (backend.VSliceHUD.isEnabled())
+	{
+		if (cpuControlled || !startedCountdown || paused || key < 0 || key >= playerStrums.length)
+			return;
+
+		var timestamp:Float = inputTimestamp != null ? inputTimestamp : haxe.Timer.stamp() * 1000;
+		vSliceInputManager.enqueue(key, timestamp, false);
+		return;
+	}
+
+	processKeyRelease(key);
+}
+
+private function processKeyRelease(key:Int)
 {
 	if (cpuControlled || !startedCountdown || paused || key < 0 || key >= playerStrums.length)
 		return;
@@ -3995,6 +4031,32 @@ private function keyReleased(key:Int)
 		spr.resetAnim = 0;
 	}
 	callOnScripts('onKeyRelease', [key]);
+}
+
+/**
+ * Drain timestamped V-Slice M events in their original order. Psych continues
+ * to call its original immediate input handlers and never enters this queue.
+ */
+private function processVSliceInputQueue():Void
+{
+	if (!backend.VSliceHUD.isEnabled())
+		return;
+
+	if (paused || inCutscene || !generatedMusic || endingSong)
+	{
+		vSliceInputManager.clear();
+		return;
+	}
+
+	var pending:Array<backend.VSliceInputEvent> = vSliceInputManager.drain();
+	for (event in pending)
+	{
+		vSliceInputManager.setHeld(event.key, event.pressed);
+		if (event.pressed)
+			processKeyPress(event.key, event.timestamp);
+		else
+			processKeyRelease(event.key);
+	}
 }
 
 public static function getKeyFromEvent(arr:Array<String>, key:FlxKey):Int
@@ -4027,9 +4089,10 @@ private function onHintPress(button:TouchButton):Void
 private function onHintRelease(button:TouchButton):Void
 {
 	var buttonCode:Int = (button.IDs[0].toString().startsWith('HITBOX')) ? button.IDs[1] : button.IDs[0];
+	var inputTimestamp:Null<Float> = backend.VSliceHUD.isEnabled() ? haxe.Timer.stamp() * 1000 : null;
 	callOnScripts('onHintReleasePre', [buttonCode]);
 	if (buttonCode > -1)
-		keyReleased(buttonCode);
+		keyReleased(buttonCode, inputTimestamp);
 	callOnScripts('onHintRelease', [buttonCode]);
 }
 #end
@@ -4053,6 +4116,22 @@ private function keysCheck():Void
 		for (i in 0...pressArray.length)
 			if (pressArray[i] && strumsBlocked[i] != true)
 				keyPressed(i);
+
+	if (backend.VSliceHUD.isEnabled())
+	{
+		// Queue controller releases before draining so press/release ordering is preserved.
+		if ((controls.controllerMode || strumsBlocked.contains(true)) && releaseArray.contains(true))
+			for (i in 0...releaseArray.length)
+				if (releaseArray[i] || strumsBlocked[i] == true)
+					keyReleased(i);
+
+		processVSliceInputQueue();
+
+		// TouchButton inputs are not represented by Controls.pressed(). Track
+		// their held state here so V-Slice M sustain notes work on touch screens.
+		for (i in 0...holdArray.length)
+			holdArray[i] = controls.pressed(keysArray[i]) || vSliceInputManager.isHeld(i);
+	}
 
 	if (startedCountdown && !inCutscene && !boyfriend.stunned && generatedMusic)
 	{
@@ -4087,7 +4166,7 @@ private function keysCheck():Void
 	}
 
 	// TO DO: Find a better way to handle controller inputs, this should work for now
-	if ((controls.controllerMode || strumsBlocked.contains(true)) && releaseArray.contains(true))
+	if (!backend.VSliceHUD.isEnabled() && (controls.controllerMode || strumsBlocked.contains(true)) && releaseArray.contains(true))
 		for (i in 0...releaseArray.length)
 			if (releaseArray[i] || strumsBlocked[i] == true)
 				keyReleased(i);
