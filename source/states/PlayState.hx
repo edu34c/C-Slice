@@ -4048,7 +4048,7 @@ private function processVSliceInputQueue():Void
 		return;
 	}
 
-	var pending:Array<backend.VSliceInputEvent> = vSliceInputManager.drain();
+	var pending = vSliceInputManager.drain();
 	for (event in pending)
 	{
 		vSliceInputManager.setHeld(event.key, event.pressed);
