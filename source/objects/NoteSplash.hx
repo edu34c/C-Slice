@@ -40,6 +40,7 @@ class NoteSplash extends FlxSprite
 	public var inEditor:Bool = false;
 
 	var spawned:Bool = false;
+	var tempRGBShader:RGBPalette;
 	var noteDataMap:Map<Int, String> = new Map();
 
 	public static var defaultNoteSplash(default, never):String = "noteSplashes/noteSplashes";
@@ -53,6 +54,12 @@ class NoteSplash extends FlxSprite
 
 		rgbShader = new PixelSplashShaderRef();
 		shader = rgbShader.shader;
+
+		// The animation callback is constant; keep it instead of allocating one per splash.
+		animation.finishCallback = function(name:String) {
+			kill();
+			spawned = false;
+		}
 
 		loadSplash(splash);
 	}
@@ -221,6 +228,15 @@ class NoteSplash extends FlxSprite
 		var tempShader:RGBPalette = null;
 		if (config.allowRGB)
 		{
+			// Reuse this splash's temporary palette. RGBPalette starts with these defaults
+			// on every new instance, so restore them before applying this note's colors.
+			if (tempRGBShader == null) tempRGBShader = new RGBPalette();
+			tempRGBShader.r = 0xFFFF0000;
+			tempRGBShader.g = 0xFF00FF00;
+			tempRGBShader.b = 0xFF0000FF;
+			tempRGBShader.mult = 1.0;
+			tempShader = tempRGBShader;
+
 			Note.initializeGlobalRGBShader(noteData % Note.colArray.length);
 			if (inEditor || (note == null || note.noteSplashData.useRGBShader) && (PlayState.SONG == null || !PlayState.SONG.disableNoteRGB))
 			{
@@ -279,17 +295,10 @@ class NoteSplash extends FlxSprite
 
 		offset.set(10, 10);
 		var conf:NoteSplashAnim = config.animations.get(anim);
-		var offsets:Array<Float> = [0, 0];
-		if (conf != null) offsets = conf.offsets;
-		if (offsets != null)
+		if (conf != null && conf.offsets != null)
 		{
-			offset.x += offsets[0];
-			offset.y += offsets[1];
-		}
-
-		animation.finishCallback = function(name:String) {
-			kill();
-			spawned = false;
+			offset.x += conf.offsets[0];
+			offset.y += conf.offsets[1];
 		}
 
 		alpha = ClientPrefs.data.splashAlpha;
