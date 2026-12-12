@@ -25,7 +25,7 @@ class VSliceInputManager
 
 	public function enqueue(key:Int, timestamp:Float, pressed:Bool):Void
 	{
-		if (key < 0 || key >= heldKeys.length)
+		if (key < 0 || key >= heldCounts.length)
 			return;
 
 		queue.push({
