@@ -13,7 +13,7 @@ jobs:
     uses: ./.github/workflows/dependencies.yml
     with:
       os: ubuntu-24.04
-      CACHE_NAME: P-Slice.1.0.mobile-cache
+      CACHE_NAME: C-Slice.1.0.mobile-cache
       setupScript: sh ./setup/mobile.sh
 
   BuildMobile:
@@ -27,9 +27,9 @@ jobs:
             os: ubuntu-24.04
             exportPath: android
             buildArgs: "android -release"
-            cacheLibrariesPath: P-Slice.1.0.mobile-cache
+            cacheLibrariesPath: C-Slice.1.0.mobile-cache
             artifactName: C-Slice-Engine-Android
-            cachePath: P-Slice.1.0.build-android
+            cachePath: C-Slice.1.0.build-android
             artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
     uses: ./.github/workflows/build.yml
     secrets: inherit
