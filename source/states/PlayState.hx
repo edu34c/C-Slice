@@ -2287,6 +2287,8 @@ override public function update(elapsed:Float)
 
 	updateNoteCameraMovement(elapsed);
 	backend.VSliceHUD.apply(this);
+	if (backend.VSliceHUD.isEnabled() && (inCutscene || endingSong))
+		vSliceInputManager.clear();
 	super.update(elapsed);
 
 	if (hasScripts())
