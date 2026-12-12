@@ -4004,8 +4004,16 @@ private function keyReleased(key:Int, ?inputTimestamp:Float)
 {
 	if (backend.VSliceHUD.isEnabled())
 	{
-		if (cpuControlled || !startedCountdown || paused || key < 0 || key >= playerStrums.length)
+		if (cpuControlled || paused || key < 0 || key >= playerStrums.length)
 			return;
+
+		// A release during the countdown must still clear the touch-held state,
+		// even though the legacy release animation hook is disabled before start.
+		if (!startedCountdown)
+		{
+			vSliceInputManager.setHeld(key, false);
+			return;
+		}
 
 		var timestamp:Float = inputTimestamp != null ? inputTimestamp : haxe.Timer.stamp() * 1000;
 		vSliceInputManager.enqueue(key, timestamp, false);
