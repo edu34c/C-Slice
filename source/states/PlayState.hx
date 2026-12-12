@@ -3984,22 +3984,21 @@ private function onHintRelease(button:TouchButton):Void
 // Hold notes
 private function keysCheck():Void
 {
-	// HOLDING
-	var holdArray:Array<Bool> = [];
-	var pressArray:Array<Bool> = [];
-	var releaseArray:Array<Bool> = [];
-	for (key in keysArray)
-	{
-		holdArray.push(controls.pressed(key));
-		pressArray.push(controls.justPressed(key));
-		releaseArray.push(controls.justReleased(key));
-	}
+	// Cache the four lane states without allocating temporary arrays every update.
+	// keysArray is initialized with the four standard directions in create().
+	var holdLeft:Bool = controls.pressed(keysArray[0]);
+	var holdDown:Bool = controls.pressed(keysArray[1]);
+	var holdUp:Bool = controls.pressed(keysArray[2]);
+	var holdRight:Bool = controls.pressed(keysArray[3]);
+	var anyHeld:Bool = holdLeft || holdDown || holdUp || holdRight;
 
-	// TO DO: Find a better way to handle controller inputs, this should work for now
-	if (controls.controllerMode && pressArray.contains(true))
-		for (i in 0...pressArray.length)
-			if (pressArray[i] && strumsBlocked[i] != true)
+	// Controller presses are checked only when controller input is active.
+	if (controls.controllerMode)
+	{
+		for (i in 0...keysArray.length)
+			if (controls.justPressed(keysArray[i]) && strumsBlocked[i] != true)
 				keyPressed(i);
+	}
 
 	if (startedCountdown && !inCutscene && !boyfriend.stunned && generatedMusic)
 	{
@@ -4014,15 +4013,22 @@ private function keysCheck():Void
 
 				if (canHit && n.isSustainNote)
 				{
-					var released:Bool = !holdArray[n.noteData];
+					var held:Bool = switch (n.noteData)
+					{
+						case 0: holdLeft;
+						case 1: holdDown;
+						case 2: holdUp;
+						case 3: holdRight;
+						default: false;
+					};
 
-					if (!released)
+					if (held)
 						goodNoteHit(n);
 				}
 			}
 		}
 
-		if (!holdArray.contains(true) || endingSong)
+		if (!anyHeld || endingSong)
 			playerDance();
 
 		#if ACHIEVEMENTS_ALLOWED
@@ -4031,11 +4037,13 @@ private function keysCheck():Void
 		#end
 	}
 
-	// TO DO: Find a better way to handle controller inputs, this should work for now
-	if ((controls.controllerMode || strumsBlocked.contains(true)) && releaseArray.contains(true))
-		for (i in 0...releaseArray.length)
-			if (releaseArray[i] || strumsBlocked[i] == true)
+	// Keep the existing blocked-strum release behavior, including any blocked lane.
+	if (controls.controllerMode || strumsBlocked.contains(true))
+	{
+		for (i in 0...keysArray.length)
+			if (controls.justReleased(keysArray[i]) || strumsBlocked[i] == true)
 				keyReleased(i);
+	}
 }
 
 function noteMiss(daNote:Note):Void
