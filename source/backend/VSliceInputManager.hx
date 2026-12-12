@@ -16,7 +16,7 @@ typedef VSliceInputEvent =
 class VSliceInputManager
 {
 	private var queue:Array<VSliceInputEvent> = [];
-	private var heldKeys:Array<Bool> = [false, false, false, false];
+	private var heldCounts:Array<Int> = [0, 0, 0, 0];
 	private var nextSequence:Int = 0;
 
 	public function new()
@@ -57,21 +57,27 @@ class VSliceInputManager
 		return events;
 	}
 
-	public function setHeld(key:Int, held:Bool):Void
+	public function registerPress(key:Int):Void
 	{
-		if (key >= 0 && key < heldKeys.length)
-			heldKeys[key] = held;
+		if (key >= 0 && key < heldCounts.length)
+			heldCounts[key]++;
+	}
+
+	public function registerRelease(key:Int):Void
+	{
+		if (key >= 0 && key < heldCounts.length && heldCounts[key] > 0)
+			heldCounts[key]--;
 	}
 
 	public function isHeld(key:Int):Bool
 	{
-		return key >= 0 && key < heldKeys.length && heldKeys[key];
+		return key >= 0 && key < heldCounts.length && heldCounts[key] > 0;
 	}
 
 	public function clear():Void
 	{
 		queue = [];
-		for (i in 0...heldKeys.length)
-			heldKeys[i] = false;
+		for (i in 0...heldCounts.length)
+			heldCounts[i] = 0;
 	}
 }
