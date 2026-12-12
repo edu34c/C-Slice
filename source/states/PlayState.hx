@@ -3992,12 +3992,34 @@ private function keysCheck():Void
 	var holdRight:Bool = controls.pressed(keysArray[3]);
 	var anyHeld:Bool = holdLeft || holdDown || holdUp || holdRight;
 
-	// Controller presses are checked only when controller input is active.
-	if (controls.controllerMode)
+	var pressLeft:Bool = controls.justPressed(keysArray[0]);
+	var pressDown:Bool = controls.justPressed(keysArray[1]);
+	var pressUp:Bool = controls.justPressed(keysArray[2]);
+	var pressRight:Bool = controls.justPressed(keysArray[3]);
+	var anyPressed:Bool = pressLeft || pressDown || pressUp || pressRight;
+
+	var releaseLeft:Bool = controls.justReleased(keysArray[0]);
+	var releaseDown:Bool = controls.justReleased(keysArray[1]);
+	var releaseUp:Bool = controls.justReleased(keysArray[2]);
+	var releaseRight:Bool = controls.justReleased(keysArray[3]);
+	var anyReleased:Bool = releaseLeft || releaseDown || releaseUp || releaseRight;
+
+	// Preserve the original controller-only press handling.
+	if (controls.controllerMode && anyPressed)
 	{
 		for (i in 0...keysArray.length)
-			if (controls.justPressed(keysArray[i]) && strumsBlocked[i] != true)
+		{
+			var pressed:Bool = switch (i)
+			{
+				case 0: pressLeft;
+				case 1: pressDown;
+				case 2: pressUp;
+				case 3: pressRight;
+				default: false;
+			};
+			if (pressed && strumsBlocked[i] != true)
 				keyPressed(i);
+		}
 	}
 
 	if (startedCountdown && !inCutscene && !boyfriend.stunned && generatedMusic)
@@ -4037,12 +4059,23 @@ private function keysCheck():Void
 		#end
 	}
 
-	// Keep the existing blocked-strum release behavior, including any blocked lane.
-	if (controls.controllerMode || strumsBlocked.contains(true))
+	// Preserve the original release gate: blocked lanes are released only when
+	// at least one lane reported a release during this update.
+	if ((controls.controllerMode || strumsBlocked.contains(true)) && anyReleased)
 	{
 		for (i in 0...keysArray.length)
-			if (controls.justReleased(keysArray[i]) || strumsBlocked[i] == true)
+		{
+			var released:Bool = switch (i)
+			{
+				case 0: releaseLeft;
+				case 1: releaseDown;
+				case 2: releaseUp;
+				case 3: releaseRight;
+				default: false;
+			};
+			if (released || strumsBlocked[i] == true)
 				keyReleased(i);
+		}
 	}
 }
 
