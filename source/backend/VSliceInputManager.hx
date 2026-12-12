@@ -3,7 +3,7 @@ package backend;
 /**
  * Timestamped input queue used exclusively by the native V-Slice M gameplay path.
  * Timestamps use haxe.Timer.stamp() milliseconds and are compared only within
- * this process, so they do not need to share an epoch with the audio clock.
+ * this process. Held counts allow multiple physical inputs on one lane.
  */
 typedef VSliceInputEvent =
 {
@@ -54,6 +54,7 @@ class VSliceInputManager
 
 		var events:Array<VSliceInputEvent> = queue;
 		queue = [];
+		nextSequence = 0;
 		return events;
 	}
 
