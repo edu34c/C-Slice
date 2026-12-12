@@ -4013,7 +4013,7 @@ private function keyReleased(key:Int, ?inputTimestamp:Float)
 		// even though the legacy release animation hook is disabled before start.
 		if (!startedCountdown)
 		{
-			vSliceInputManager.setHeld(key, false);
+			vSliceInputManager.registerRelease(key);
 			return;
 		}
 
@@ -4061,7 +4061,10 @@ private function processVSliceInputQueue():Void
 	var pending = vSliceInputManager.drain();
 	for (event in pending)
 	{
-		vSliceInputManager.setHeld(event.key, event.pressed);
+		if (event.pressed)
+			vSliceInputManager.registerPress(event.key);
+		else
+			vSliceInputManager.registerRelease(event.key);
 		if (event.pressed)
 			processKeyPress(event.key, event.timestamp);
 		else
