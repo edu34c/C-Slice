@@ -98,7 +98,7 @@ class VSliceHUD
 				var opponentStrumScale:Float = PlayState.isPixelStage ? PlayState.daPixelZoom * PIXEL_OPPONENT_SCALE : 0.32;
 				var strumHeight:Float = strum.frameHeight * opponentStrumScale;
 				var centerY:Float = state.healthBar.y + (state.healthBar.bg.height - strumHeight) * 0.5;
-				var opponentSpacing:Float = PlayState.isPixelStage ? 53 : 54;
+				var opponentSpacing:Float = PlayState.isPixelStage ? 53 : 55;
 				var x:Float = centerX + ((i - 1.5) * opponentSpacing) + 2;
 				opponentTargetX[i] = x;
 				opponentTargetY[i] = centerY;
