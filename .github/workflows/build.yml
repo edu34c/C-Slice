@@ -65,7 +65,7 @@ jobs:
             export/release/${{ inputs.exportPath }}/haxe/
             export/release/${{ inputs.exportPath }}/obj/
           restore-keys: |
-            cache-build-${{ inputs.exportPath }}
+            C-Slice.1.0.build-
 
       - name: Configure Android
         if: inputs.exportPath == 'android'
