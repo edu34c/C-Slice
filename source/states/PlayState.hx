@@ -4124,11 +4124,20 @@ private function keysCheck():Void
 
 	if (backend.VSliceHUD.isEnabled())
 	{
-		// Queue controller releases before draining so press/release ordering is preserved.
-		if ((controls.controllerMode || strumsBlocked.contains(true)) && releaseArray.contains(true))
+		// Controller releases have no stage callback in this legacy engine, so
+		// route those through the same queue. Keyboard and touch releases already
+		// arrive through their timestamped callbacks.
+		if (controls.controllerMode && releaseArray.contains(true))
 			for (i in 0...releaseArray.length)
-				if (releaseArray[i] || strumsBlocked[i] == true)
+				if (releaseArray[i])
 					keyReleased(i);
+
+		// Preserve the old blocked-lane visual reset without fabricating another
+		// held-state release (which could cancel a second key bound to that lane).
+		if (strumsBlocked.contains(true) && releaseArray.contains(true))
+			for (i in 0...releaseArray.length)
+				if (strumsBlocked[i] == true && !releaseArray[i])
+					processKeyRelease(i);
 
 		processVSliceInputQueue();
 
