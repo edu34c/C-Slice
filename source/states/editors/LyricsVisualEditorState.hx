@@ -432,7 +432,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		if (previewDisplay != null)
 			previewDisplay.setStyle(style);
 		refreshControls();
-		setStatus("This mod's visual profile was reset to its default.");
+		setStatus("Global style reset in the editor. Press SAVE CHANGES to save the default.");
 	}
 
 	function cycleTextColor():Void
