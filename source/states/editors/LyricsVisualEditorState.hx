@@ -200,7 +200,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		var y4 = y3 + rowGap;
 		addButton(margin + 10, y4, "RESET", resetStyle, 78, 29);
 		fontButton = addButton(margin + 96, y4, "FONT: VCR", cycleFont, Std.int(Math.min(150, fullW * 0.28)), 29);
-		addButton(screenW - margin - 132, y4, "SAVE CHANGES", function() saveChanges(), 122, 29);
+		addButton(screenW - margin - 132, y4, "SAVE CHANGES", function() { saveChanges(); }, 122, 29);
 		addLabel(margin + 260, y4 + 7, Math.max(50, fullW - 410), "ONE GLOBAL STYLE FOR ALL MODS", 11, 0xFF98A7B7, LEFT);
 
 		var y5 = y4 + rowGap;
