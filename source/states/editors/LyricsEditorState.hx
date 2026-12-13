@@ -219,7 +219,7 @@ class LyricsEditorState extends MusicBeatState
 		x += 72;
 		addButton(x, actionY, "DELETE", deleteSelectedLine, 76, 29);
 		x += 82;
-		addButton(x, actionY, "EXPORT JSON", function() exportLyrics(), 116, 29);
+		addButton(x, actionY, "EXPORT JSON", function() { exportLyrics(); }, 116, 29);
 
 		refreshLineList();
 	}
