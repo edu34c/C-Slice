@@ -182,7 +182,6 @@ class LyricsEditorState extends MusicBeatState
 		addLabel(margin + 8, editorTop + 5, fullW - 16, "LYRIC TEXT  (ENTER = SYNC CURRENT LINE)", 13, 0xFFB9C7D5, LEFT);
 		lyricInput = makeInput(margin + 8, editorTop + 27, fullW - 16, "", 18);
 		lyricInput.maxLength = 500;
-		lyricInput.enableUnicodeTextInput();
 		lyricInput.onPressEnter = function(_)
 		{
 			releaseInputFocus();
