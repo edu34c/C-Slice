@@ -1,9 +1,11 @@
 package objects;
 
 import backend.Conductor;
+import flixel.FlxG;
 import backend.Paths;
 import flixel.FlxCamera;
 import flixel.text.FlxText;
+import flixel.text.FlxTextBorderStyle;
 import flixel.util.FlxColor;
 import haxe.Json;
 import mikolka.funkin.custom.NativeFileSystem;
