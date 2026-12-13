@@ -1,13 +1,20 @@
 package states.editors;
 
 import backend.Mods;
+import flixel.FlxG;
+import flixel.FlxSprite;
+import flixel.math.FlxMath;
+import flixel.sound.FlxSound;
+import flixel.text.FlxText;
+import flixel.text.FlxTextAlign;
+import flixel.util.FlxColor;
 import backend.Paths;
 import backend.ui.PsychUIButton;
 import backend.ui.PsychUIInputText;
 import haxe.Json;
 import mobile.backend.StorageUtil;
 import mikolka.funkin.custom.NativeFileSystem;
-import openfl.media.Sound;
+import flash.media.Sound;
 import StringTools;
 
 typedef LyricsEditorEntry = {
@@ -653,15 +660,15 @@ class LyricsEditorState extends MusicBeatState
 	{
 		if (value == null) return null;
 		var trimmed = StringTools.trim(value);
-		var match = ~/^(\d{1,6}):(\d{1,2})(?:\.(\d{1,3}))?$/.match(trimmed);
-		if (!match) return null;
+		var pattern = ~/^(\d{1,6}):(\d{1,2})(?:\.(\d{1,3}))?$/;
+		if (!pattern.match(trimmed)) return null;
 
-		var minutes = Std.parseInt(~/^(\d+)/.matched(0));
-		// EReg matched groups are retrieved through matched(index).
-		var seconds = Std.parseInt(~/^\d+:(\d+)/.replace(trimmed, "$1"));
-		var millisText = trimmed.indexOf(".") >= 0 ? trimmed.substr(trimmed.indexOf(".") + 1) : "0";
+		var minutes = Std.parseInt(pattern.matched(1));
+		var seconds = Std.parseInt(pattern.matched(2));
+		var millisText = pattern.matched(3);
+		if (millisText == null || millisText.length == 0) millisText = "0";
 		while (millisText.length < 3) millisText += "0";
-		var millis = Std.parseInt(millisText.substr(0, 3));
+		var millis = Std.parseInt(millisText);
 		if (minutes == null || seconds == null || millis == null || seconds > 59 || millis > 999) return null;
 		return (minutes * 60 + seconds) * 1000 + millis;
 	}
