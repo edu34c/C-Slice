@@ -155,6 +155,14 @@ class LyricsAudioPreview
 		isPlaying = true;
 	}
 
+	public function restart():Void
+	{
+		if (instrumental == null) return;
+		pause();
+		seek(0);
+		play();
+	}
+
 	public function pause():Void
 	{
 		isPlaying = false;
