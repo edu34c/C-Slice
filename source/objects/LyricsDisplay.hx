@@ -1,8 +1,9 @@
 package objects;
 
 import backend.Conductor;
-import flixel.FlxG;
+import backend.Mods;
 import backend.Paths;
+import flixel.FlxG;
 import flixel.FlxCamera;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
@@ -16,15 +17,26 @@ typedef RuntimeLyricsEntry = {
 }
 
 /**
- * Lightweight gameplay reader for a song's data/<song>/lyrics.json.
- * The time field is an integer millisecond offset from the instrumental's start.
- * It loads once and advances through sorted timestamps without rescanning the array.
+ * Native lyrics renderer shared by gameplay and the visual editor preview.
+ * Gameplay uses Conductor time; the editor can feed the same renderer an audio preview clock.
  */
 class LyricsDisplay extends FlxText
 {
 	var entries:Array<RuntimeLyricsEntry>;
 	var currentIndex:Int = -1;
 	var lastPosition:Float = -1;
+	var activeText:String = "";
+	var previewClock:Bool = false;
+	var previewTime:Float = 0;
+
+	var style:LyricsVisualStyle;
+	var baseX:Float = 0;
+	var baseY:Float = 0;
+	var previewBoundsSet:Bool = false;
+	var previewX:Float = 0;
+	var previewY:Float = 0;
+	var previewWidth:Float = 0;
+	var previewHeight:Float = 0;
 
 	public static function create(songName:String, hudCamera:FlxCamera):LyricsDisplay
 	{
@@ -34,12 +46,33 @@ class LyricsDisplay extends FlxText
 		var lyricsPath = Paths.getPath('data/$formattedSong/lyrics.json');
 		if (lyricsPath == null || !NativeFileSystem.exists(lyricsPath)) return null;
 
+		var loaded = readEntries(NativeFileSystem.getContent(lyricsPath));
+		if (loaded == null || loaded.length == 0) return null;
+
+		return new LyricsDisplay(loaded, hudCamera, LyricsVisualStyle.getForMod(Mods.currentModDirectory), false);
+	}
+
+	/**
+	 * Creates a preview instance from entries already loaded by the Visual Editor.
+	 * The renderer and animation code are identical to the one used in PlayState.
+	 */
+	public static function createPreview(source:Array<RuntimeLyricsEntry>, previewCamera:FlxCamera, visualStyle:LyricsVisualStyle):LyricsDisplay
+	{
+		if (source == null || source.length == 0) return null;
+		var copy:Array<RuntimeLyricsEntry> = [];
+		for (entry in source)
+			if (entry != null)
+				copy.push({time: entry.time, text: entry.text});
+		if (copy.length == 0) return null;
+		return new LyricsDisplay(copy, previewCamera, visualStyle, true);
+	}
+
+	public static function readEntries(raw:String):Array<RuntimeLyricsEntry>
+	{
+		if (raw == null || StringTools.trim(raw).length == 0) return null;
 		var loaded:Array<RuntimeLyricsEntry> = [];
 		try
 		{
-			var raw = NativeFileSystem.getContent(lyricsPath);
-			if (raw == null || StringTools.trim(raw).length == 0) return null;
-
 			var parsed:Dynamic = Json.parse(raw);
 			var rawLines:Dynamic = Reflect.field(parsed, "lyrics");
 			if (!Std.isOfType(rawLines, Array)) return null;
@@ -53,64 +86,190 @@ class LyricsDisplay extends FlxText
 
 				var timeValue = Std.parseFloat(Std.string(rawTime));
 				var lineText = Std.string(rawText);
-				if (Math.isNaN(timeValue) || timeValue < 0 || lineText.length == 0) continue;
+				if (Math.isNaN(timeValue) || timeValue < 0 || StringTools.trim(lineText).length == 0) continue;
 				loaded.push({time: Std.int(timeValue), text: lineText});
 			}
 		}
 		catch (e:Dynamic)
 		{
-			trace('Lyrics file could not be read for "$songName": ' + Std.string(e));
+			trace("Lyrics JSON could not be parsed: " + Std.string(e));
 			return null;
 		}
 
-		if (loaded.length == 0) return null;
 		loaded.sort(function(a:RuntimeLyricsEntry, b:RuntimeLyricsEntry)
 		{
 			if (a.time < b.time) return -1;
 			if (a.time > b.time) return 1;
 			return 0;
 		});
-
-		return new LyricsDisplay(loaded, hudCamera);
+		return loaded;
 	}
 
-	private function new(source:Array<RuntimeLyricsEntry>, hudCamera:FlxCamera)
+	private function new(source:Array<RuntimeLyricsEntry>, hudCamera:FlxCamera, visualStyle:LyricsVisualStyle, usePreviewClock:Bool)
 	{
 		super(FlxG.width * 0.05, FlxG.height * 0.77, FlxG.width * 0.9, "", 28);
 		entries = source;
-		setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, CENTER);
-		// Keep white lyrics readable over bright or animated stage backgrounds.
-		borderColor = FlxColor.BLACK;
-		borderSize = 2;
+		previewClock = usePreviewClock;
+		setStyle(visualStyle);
 		scrollFactor.set();
 		if (hudCamera != null) cameras = [hudCamera];
-		alignment = CENTER;
 		antialiasing = true;
-		alpha = 0.96;
 		visible = false;
+	}
+
+	public function setStyle(visualStyle:LyricsVisualStyle):Void
+	{
+		if (visualStyle == null) return;
+		style = visualStyle.clone();
+
+		var alignment = CENTER;
+		switch (style.horizontalAlign)
+		{
+			case "LEFT": alignment = LEFT;
+			case "RIGHT": alignment = RIGHT;
+			default: alignment = CENTER;
+		}
+
+		setFormat(Paths.font("vcr.ttf"), Std.int(Math.max(12, Math.min(96, style.fontSize))), style.textColor, alignment);
+		borderColor = style.outlineColor;
+		borderSize = Math.max(0, Math.min(8, style.outlineSize));
+		applyLayout();
+	}
+
+	public function setPreviewBounds(x:Float, y:Float, width:Float, height:Float):Void
+	{
+		previewBoundsSet = true;
+		previewX = x;
+		previewY = y;
+		previewWidth = Math.max(1, width);
+		previewHeight = Math.max(1, height);
+		applyLayout();
+	}
+
+	public function setPreviewTime(milliseconds:Float):Void
+	{
+		previewTime = Math.max(0, milliseconds);
+	}
+
+	function applyLayout():Void
+	{
+		var areaX = previewBoundsSet ? previewX : 0;
+		var areaY = previewBoundsSet ? previewY : 0;
+		var areaWidth = previewBoundsSet ? previewWidth : FlxG.width;
+		var areaHeight = previewBoundsSet ? previewHeight : FlxG.height;
+		var textWidth = Math.min(FlxG.width * 0.9, areaWidth * 0.92);
+
+		baseX = areaX + (areaWidth - textWidth) * 0.5 + style.offsetX;
+		switch (style.verticalAlign)
+		{
+			case "TOP": baseY = areaY + areaHeight * 0.18 + style.offsetY;
+			case "CENTER": baseY = areaY + areaHeight * 0.45 + style.offsetY;
+			default: baseY = areaY + areaHeight * 0.73 + style.offsetY;
+		}
+		x = baseX;
+		y = baseY;
+	}
+
+	/**
+	 * Advances to the active lyric and applies independent in/out animations.
+	 * The out animation begins shortly before the next timestamp, so the next line
+	 * can enter on its exact timestamp without delaying the lyric data.
+	 */
+	function renderAt(songTime:Float):Void
+	{
+		if (currentIndex < 0 || currentIndex >= entries.length)
+		{
+			activeText = "";
+			text = "";
+			visible = false;
+			alpha = 0.96;
+			x = baseX;
+			y = baseY;
+			return;
+		}
+
+		var current = entries[currentIndex];
+		if (activeText != current.text)
+			activeText = current.text;
+
+		var shownText = activeText;
+		var shownCount = activeText.length;
+		var currentSeconds = current.time / 1000;
+		var inDuration = Math.max(0.01, style.inDuration);
+		var inProgress = Math.max(0, Math.min(1, (songTime - currentSeconds) / inDuration));
+		var renderAlpha:Float = 0.96;
+		var renderX:Float = baseX;
+		var renderY:Float = baseY;
+
+		switch (style.inAnimation)
+		{
+			case "FADE":
+				renderAlpha *= inProgress;
+			case "SLIDE LEFT":
+				renderX -= 54 * (1 - inProgress);
+			case "SLIDE RIGHT":
+				renderX += 54 * (1 - inProgress);
+			case "SLIDE UP":
+				renderY += 34 * (1 - inProgress);
+			case "REVEAL":
+				shownCount = Std.int(Math.ceil(activeText.length * inProgress));
+			default:
+		}
+
+		if (currentIndex + 1 < entries.length && style.outAnimation != "NONE")
+		{
+			var nextTime = entries[currentIndex + 1].time / 1000;
+			var outDuration = Math.max(0.01, style.outDuration);
+			var outStart = Math.max(currentSeconds, nextTime - outDuration);
+			if (songTime >= outStart)
+			{
+				var outProgress = Math.max(0, Math.min(1, (songTime - outStart) / Math.max(0.01, nextTime - outStart)));
+				switch (style.outAnimation)
+				{
+					case "FADE":
+						renderAlpha *= (1 - outProgress);
+					case "SLIDE LEFT":
+						renderX -= 54 * outProgress;
+					case "SLIDE RIGHT":
+						renderX += 54 * outProgress;
+					case "SLIDE DOWN":
+						renderY += 34 * outProgress;
+					case "REVEAL":
+						shownCount = Std.int(Math.min(shownCount, Math.ceil(activeText.length * (1 - outProgress))));
+					default:
+				}
+			}
+		}
+
+		shownCount = Std.int(Math.max(0, Math.min(activeText.length, shownCount)));
+		if (shownCount < activeText.length)
+			shownText = activeText.substr(0, shownCount);
+
+		if (text != shownText) text = shownText;
+		x = renderX;
+		y = renderY;
+		alpha = renderAlpha;
+		visible = shownText.length > 0 && renderAlpha > 0.01;
 	}
 
 	override public function update(elapsed:Float):Void
 	{
-		var songTime:Float = Conductor.songPosition - Conductor.offset;
+		var songTime:Float = previewClock ? previewTime : Conductor.songPosition - Conductor.offset;
 		if (songTime < lastPosition)
 			currentIndex = -1;
 
 		while (currentIndex + 1 < entries.length && songTime >= entries[currentIndex + 1].time)
 			currentIndex++;
 
-		var nextText = currentIndex >= 0 ? entries[currentIndex].text : "";
-		if (text != nextText)
-			text = nextText;
-		visible = nextText.length > 0;
+		renderAt(songTime);
 		lastPosition = songTime;
-
 		super.update(elapsed);
 	}
 
 	override public function destroy():Void
 	{
 		entries = null;
+		style = null;
 		super.destroy();
 	}
 }
