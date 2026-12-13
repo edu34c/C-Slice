@@ -76,6 +76,8 @@ class LyricsVisualEditorState extends MusicBeatState
 	var outDurationMinusButton:PsychUIButton;
 	var outDurationPlusButton:PsychUIButton;
 	var previewDisplay:LyricsDisplay;
+	var fontButton:PsychUIButton;
+	var availableFonts:Array<String> = [];
 
 	override public function create()
 	{
@@ -160,9 +162,10 @@ class LyricsVisualEditorState extends MusicBeatState
 		outDurationPlusButton = addButton(margin + 512, y3, "+", function() adjustDuration(false, 0.05), 34, 30);
 
 		var y4 = y3 + rowGap;
-		addButton(margin + 10, y4, "RESET STYLE", resetStyle, 112, 29);
-		addLabel(margin + 135, y4 + 7, fullW - 150,
-			"ONE TEMPORARY PROFILE PER MOD  •  PRESET SAVE BUTTON NOT INCLUDED YET", 11, 0xFF98A7B7, LEFT);
+		addButton(margin + 10, y4, "RESET", resetStyle, 78, 29);
+		fontButton = addButton(margin + 96, y4, "FONT: VCR", cycleFont, Std.int(Math.min(150, fullW * 0.28)), 29);
+		addButton(screenW - margin - 132, y4, "SAVE CHANGES", saveChanges, 122, 29);
+		addLabel(margin + 260, y4 + 7, Math.max(50, fullW - 410), "ONE GLOBAL STYLE FOR ALL MODS", 11, 0xFF98A7B7, LEFT);
 
 		var playerH = screenH - playerY;
 		addPanel(margin, playerY, fullW, playerH - 8, 0xCC202A35);
@@ -184,8 +187,9 @@ class LyricsVisualEditorState extends MusicBeatState
 		progressFill.updateHitbox();
 		add(progressFill);
 
-		style = LyricsVisualStyle.getForMod("");
+		style = LyricsVisualStyle.getGlobal();
 		refreshControls();
+		refreshAvailableFonts();
 	}
 
 	function addPanel(x:Float, y:Float, width:Int, height:Int, color:FlxColor):FlxSprite
@@ -292,7 +296,8 @@ class LyricsVisualEditorState extends MusicBeatState
 		songIndex = 0;
 		selectedSong = "";
 		songNameText.text = songs.length > 0 ? songs[0] : "No songs found";
-		style = LyricsVisualStyle.getForMod(selectedMod);
+		style = LyricsVisualStyle.getGlobal();
+		refreshAvailableFonts();
 		stopAudio();
 		clearPreview();
 		setStatus(songs.length > 0 ? "Choose a song and press RELOAD." : "This mod has no instrumental folders.");
@@ -538,6 +543,57 @@ class LyricsVisualEditorState extends MusicBeatState
 		inDurationPlusButton.label = "IN +";
 		outDurationMinusButton.label = "OUT -";
 		outDurationPlusButton.label = "OUT +";
+		if (fontButton != null) fontButton.label = "FONT: " + (style.fontFile == null || style.fontFile.length == 0 ? "VCR" : style.fontFile.substr(style.fontFile.lastIndexOf("/") + 1));
+	}
+
+	function refreshAvailableFonts():Void
+	{
+		availableFonts = [];
+		try
+		{
+			for (folder in Mods.getModDirectories())
+			{
+				var fontDir = "mods/" + folder + "/fonts";
+				if (!NativeFileSystem.isDirectory(fontDir)) continue;
+				for (file in NativeFileSystem.readDirectory(fontDir))
+				{
+					var lower = file.toLowerCase();
+					if (lower.endsWith(".ttf") || lower.endsWith(".otf"))
+					{
+						var fullPath = fontDir + "/" + file;
+						if (NativeFileSystem.exists(fullPath) && !availableFonts.contains(fullPath)) availableFonts.push(fullPath);
+					}
+				}
+			}
+		}
+		catch (e:Dynamic) trace("Could not scan mod fonts: " + Std.string(e));
+		availableFonts.sort(function(a:String, b:String) return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0));
+		if (style != null && style.fontFile != null && style.fontFile.length > 0 && !NativeFileSystem.exists(style.fontFile)) style.fontFile = "";
+		refreshControls();
+	}
+
+	function cycleFont():Void
+	{
+		if (availableFonts.length == 0)
+		{
+			style.fontFile = "";
+			if (previewDisplay != null) previewDisplay.setStyle(style);
+			refreshControls();
+			setStatus("No mod fonts found. The built-in VCR font will be used.");
+			return;
+		}
+		var index = availableFonts.indexOf(style.fontFile);
+		style.fontFile = availableFonts[(index + 1) % availableFonts.length];
+		if (previewDisplay != null) previewDisplay.setStyle(style);
+		refreshControls();
+		setStatus("Font preview updated. Press SAVE CHANGES to keep it globally.");
+	}
+
+	function saveChanges():Void
+	{
+		if (style.fontFile != null && style.fontFile.length > 0 && !NativeFileSystem.exists(style.fontFile)) style.fontFile = "";
+		if (LyricsVisualStyle.saveGlobal(style)) setStatus("Global lyrics style saved. It will be used for every mod and song.");
+		else setStatus("Could not save the global style. Your preview remains available in this editor.");
 	}
 
 	function togglePlayback():Void
