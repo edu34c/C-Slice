@@ -903,8 +903,8 @@ class LyricsVisualEditorState extends MusicBeatState
 		{
 			if (member != null)
 			{
+				exitPromptBlocked.push({target: member, wasActive: member.active});
 				member.active = false;
-				exitPromptBlocked.push(member);
 			}
 		}
 
@@ -964,8 +964,8 @@ class LyricsVisualEditorState extends MusicBeatState
 	function closeExitPrompt():Void
 	{
 		exitPromptOpen = false;
-		for (member in exitPromptBlocked)
-			if (member != null) member.active = true;
+		for (blocked in exitPromptBlocked)
+			if (blocked != null && blocked.target != null) blocked.target.active = blocked.wasActive;
 		exitPromptBlocked = [];
 		if (exitPromptOverlay != null) { remove(exitPromptOverlay, true); exitPromptOverlay.destroy(); }
 		if (exitPromptPanel != null) { remove(exitPromptPanel, true); exitPromptPanel.destroy(); }
