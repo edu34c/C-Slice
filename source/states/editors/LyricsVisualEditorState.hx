@@ -110,8 +110,8 @@ class LyricsVisualEditorState extends MusicBeatState
 		addButton(screenW - 112, 12, "BACK", onBack, 88, 34);
 
 		addButton(margin, 50, "< MOD", function() changeMod(-1), 76, 31);
-		modNameText = addLabel(margin + 84, 55, Std.int(fullW * 0.31), "No mod selected", 16, 0xFFE3EAF2, LEFT);
-		addButton(margin + Std.int(fullW * 0.36), 50, "MOD >", function() changeMod(1), 76, 31);
+		modNameText = addLabel(margin + 84, 55, Std.int(fullW * 0.26), "No mod selected", 16, 0xFFE3EAF2, LEFT);
+		addButton(margin + Std.int(fullW * 0.39), 50, "MOD >", function() changeMod(1), 76, 31);
 
 		var songControlsX = margin + Std.int(fullW * 0.50);
 		addButton(songControlsX, 50, "< SONG", function() changeSong(-1), 82, 31);
@@ -332,7 +332,7 @@ class LyricsVisualEditorState extends MusicBeatState
 			return;
 		}
 
-		var loaded:Array<Dynamic> = null;
+		var loaded:Dynamic = null;
 		try
 		{
 			loaded = LyricsDisplay.readEntries(NativeFileSystem.getContent(lyricsPath));
