@@ -9,6 +9,10 @@ class LyricsVisualStyle
 	public var textColor:Int;
 	public var outlineColor:Int;
 	public var outlineSize:Float;
+	public var textOpacity:Float;
+	public var backgroundEnabled:Bool;
+	public var backgroundColor:Int;
+	public var backgroundOpacity:Float;
 	public var fontSize:Int;
 	public var fontFile:String;
 	public var horizontalAlign:String;
@@ -31,6 +35,10 @@ class LyricsVisualStyle
 		textColor = 0xFFFFFFFF;
 		outlineColor = 0xFF000000;
 		outlineSize = 2;
+		textOpacity = 1;
+		backgroundEnabled = false;
+		backgroundColor = 0xFF000000;
+		backgroundOpacity = 0.55;
 		fontSize = 28;
 		fontFile = "";
 		horizontalAlign = "CENTER";
@@ -49,6 +57,10 @@ class LyricsVisualStyle
 		copy.textColor = textColor;
 		copy.outlineColor = outlineColor;
 		copy.outlineSize = outlineSize;
+		copy.textOpacity = textOpacity;
+		copy.backgroundEnabled = backgroundEnabled;
+		copy.backgroundColor = backgroundColor;
+		copy.backgroundOpacity = backgroundOpacity;
 		copy.fontSize = fontSize;
 		copy.fontFile = fontFile;
 		copy.horizontalAlign = horizontalAlign;
@@ -86,6 +98,8 @@ class LyricsVisualStyle
 		}
 		if (globalStyle.fontFile == null) globalStyle.fontFile = "";
 		globalStyle.outlineSize = Math.max(0, Math.min(8, globalStyle.outlineSize));
+		globalStyle.textOpacity = Math.max(0, Math.min(1, globalStyle.textOpacity));
+		globalStyle.backgroundOpacity = Math.max(0, Math.min(1, globalStyle.backgroundOpacity));
 		globalStyle.fontSize = Std.int(Math.max(12, Math.min(96, globalStyle.fontSize)));
 	}
 
@@ -106,7 +120,9 @@ class LyricsVisualStyle
 			saved.bind("lyrics_visual_style", CoolUtil.getSavePath());
 			saved.data.style = {
 				textColor: globalStyle.textColor, outlineColor: globalStyle.outlineColor,
-				outlineSize: globalStyle.outlineSize, fontSize: globalStyle.fontSize,
+				outlineSize: globalStyle.outlineSize, textOpacity: globalStyle.textOpacity,
+				backgroundEnabled: globalStyle.backgroundEnabled, backgroundColor: globalStyle.backgroundColor,
+				backgroundOpacity: globalStyle.backgroundOpacity, fontSize: globalStyle.fontSize,
 				fontFile: globalStyle.fontFile, horizontalAlign: globalStyle.horizontalAlign,
 				verticalAlign: globalStyle.verticalAlign, offsetX: globalStyle.offsetX,
 				offsetY: globalStyle.offsetY, inAnimation: globalStyle.inAnimation,
