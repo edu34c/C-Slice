@@ -391,7 +391,7 @@ class LyricsVisualEditorState extends MusicBeatState
 			else
 				previewMessage.visible = true;
 
-			setStatus("Preview ready. Play the instrumental and adjust the live style.");
+			setStatus("Preview ready. Audio tracks: " + (audioPreview.voiceLabels.length > 0 ? audioPreview.voiceLabels.join(" / ") : "instrumental only"));
 		}
 		catch (e:Dynamic)
 		{
@@ -547,9 +547,10 @@ class LyricsVisualEditorState extends MusicBeatState
 		availableFonts = [];
 		try
 		{
-			for (folder in Mods.getModDirectories())
+			var fontDirectories:Array<String> = ["mods/fonts"];
+			for (folder in Mods.getModDirectories()) fontDirectories.push("mods/" + folder + "/fonts");
+			for (fontDir in fontDirectories)
 			{
-				var fontDir = "mods/" + folder + "/fonts";
 				if (!NativeFileSystem.isDirectory(fontDir)) continue;
 				for (file in NativeFileSystem.readDirectory(fontDir))
 				{
@@ -560,9 +561,7 @@ class LyricsVisualEditorState extends MusicBeatState
 						if (NativeFileSystem.exists(fullPath) && !availableFonts.contains(fullPath)) availableFonts.push(fullPath);
 					}
 				}
-			}
-		}
-		catch (e:Dynamic) trace("Could not scan mod fonts: " + Std.string(e));
+			}		catch (e:Dynamic) trace("Could not scan mod fonts: " + Std.string(e));
 		availableFonts.sort(function(a:String, b:String) return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0));
 		if (style != null && style.fontFile != null && style.fontFile.length > 0 && !NativeFileSystem.exists(style.fontFile)) style.fontFile = "";
 		refreshControls();
@@ -579,7 +578,7 @@ class LyricsVisualEditorState extends MusicBeatState
 			return;
 		}
 		var index = availableFonts.indexOf(style.fontFile);
-		style.fontFile = availableFonts[(index + 1) % availableFonts.length];
+		style.fontFile = index >= availableFonts.length - 1 ? "" : availableFonts[index + 1];
 		if (previewDisplay != null) previewDisplay.setStyle(style);
 		refreshControls();
 		setStatus("Font preview updated. Press SAVE CHANGES to keep it globally.");
