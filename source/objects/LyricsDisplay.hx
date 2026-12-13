@@ -5,6 +5,7 @@ import backend.Mods;
 import backend.Paths;
 import flixel.FlxG;
 import flixel.FlxCamera;
+import flixel.FlxSprite;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import haxe.Json;
@@ -30,6 +31,7 @@ class LyricsDisplay extends FlxText
 	var previewTime:Float = 0;
 
 	var style:LyricsVisualStyle;
+	var subtitleBackground:FlxSprite;
 	var baseX:Float = 0;
 	var baseY:Float = 0;
 	var previewBoundsSet:Bool = false;
@@ -118,10 +120,15 @@ class LyricsDisplay extends FlxText
 	{
 		super(FlxG.width * 0.05, FlxG.height * 0.77, FlxG.width * 0.9, "", 28);
 		entries = source;
+		subtitleBackground = new FlxSprite();
+		subtitleBackground.makeGraphic(1, 1, 0xFF000000);
+		subtitleBackground.scrollFactor.set();
+		subtitleBackground.visible = false;
 		previewClock = usePreviewClock;
 		setStyle(visualStyle);
 		scrollFactor.set();
 		if (hudCamera != null) cameras = [hudCamera];
+		subtitleBackground.cameras = cameras;
 		antialiasing = true;
 		visible = false;
 	}
@@ -141,11 +148,24 @@ class LyricsDisplay extends FlxText
 
 		var fontPath = style.fontFile != null && style.fontFile.length > 0 ? mikolka.funkin.custom.NativeFileSystem.getPathLike(style.fontFile) : null;
 		if (fontPath == null) fontPath = Paths.font("vcr.ttf");
-		setFormat(fontPath, Std.int(Math.max(12, Math.min(96, style.fontSize))), style.textColor, alignment);
-		borderColor = style.outlineColor;
+		setFormat(fontPath, Std.int(Math.max(12, Math.min(96, style.fontSize))), applyOpacity(style.textColor, style.textOpacity), alignment);
+		borderColor = applyOpacity(style.outlineColor, style.textOpacity);
 		borderSize = Math.max(0, Math.min(8, style.outlineSize));
 		borderStyle = borderSize > 0 ? OUTLINE_FAST : NONE;
+		if (subtitleBackground != null)
+		{
+			subtitleBackground.makeGraphic(1, 1, style.backgroundColor | 0xFF000000);
+			subtitleBackground.visible = false;
+		}
 		applyLayout();
+	}
+
+	static function applyOpacity(color:Int, opacity:Float):Int
+	{
+		var safeOpacity = Math.max(0, Math.min(1, opacity));
+		var originalAlpha = (color >>> 24) & 0xFF;
+		var alpha = Std.int(Math.round(originalAlpha * safeOpacity));
+		return (alpha << 24) | (color & 0x00FFFFFF);
 	}
 
 	public function setPreviewBounds(x:Float, y:Float, width:Float, height:Float):Void
@@ -182,6 +202,38 @@ class LyricsDisplay extends FlxText
 		y = baseY;
 	}
 
+	function updateSubtitleBackground(renderAlpha:Float):Void
+	{
+		if (subtitleBackground == null || style == null || !style.backgroundEnabled || !visible || style.backgroundOpacity <= 0)
+		{
+			if (subtitleBackground != null) subtitleBackground.visible = false;
+			return;
+		}
+
+		var contentWidth = Math.max(1, textField.textWidth);
+		var contentHeight = Math.max(style.fontSize, textField.textHeight);
+		var contentX = x;
+		switch (style.horizontalAlign)
+		{
+			case "LEFT":
+			case "RIGHT": contentX += Math.max(0, width - contentWidth);
+			default: contentX += Math.max(0, (width - contentWidth) * 0.5);
+		}
+		var contentY = y + Math.max(0, (height - contentHeight) * 0.5);
+		var padX = Math.max(8, style.fontSize * 0.32);
+		var padY = Math.max(4, style.fontSize * 0.16);
+		var bgWidth = Std.int(Math.ceil(contentWidth + padX * 2));
+		var bgHeight = Std.int(Math.ceil(contentHeight + padY * 2));
+
+		subtitleBackground.setPosition(contentX - padX, contentY - padY);
+		subtitleBackground.setGraphicSize(bgWidth, bgHeight);
+		subtitleBackground.updateHitbox();
+		subtitleBackground.alpha = Math.max(0, Math.min(1, style.backgroundOpacity)) * renderAlpha;
+		subtitleBackground.cameras = cameras;
+		subtitleBackground.scrollFactor.set(scrollFactor.x, scrollFactor.y);
+		subtitleBackground.visible = bgWidth > 0 && bgHeight > 0 && subtitleBackground.alpha > 0.001;
+	}
+
 	/**
 	 * Advances to the active lyric and applies independent in/out animations.
 	 * The out animation begins shortly before the next timestamp, so the next line
@@ -194,6 +246,7 @@ class LyricsDisplay extends FlxText
 			activeText = "";
 			text = "";
 			visible = false;
+			if (subtitleBackground != null) subtitleBackground.visible = false;
 			alpha = 0.96;
 			x = baseX;
 			y = baseY;
@@ -263,6 +316,13 @@ class LyricsDisplay extends FlxText
 		y = renderY;
 		alpha = renderAlpha;
 		visible = shownText.length > 0 && renderAlpha > 0.01;
+		updateSubtitleBackground(renderAlpha);
+	}
+
+	override public function draw():Void
+	{
+		if (subtitleBackground != null && subtitleBackground.visible) subtitleBackground.draw();
+		super.draw();
 	}
 
 	override public function update(elapsed:Float):Void
@@ -283,6 +343,11 @@ class LyricsDisplay extends FlxText
 	{
 		entries = null;
 		style = null;
+		if (subtitleBackground != null)
+		{
+			subtitleBackground.destroy();
+			subtitleBackground = null;
+		}
 		super.destroy();
 	}
 }
