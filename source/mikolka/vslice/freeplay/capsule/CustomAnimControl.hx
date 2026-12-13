@@ -137,8 +137,17 @@ class CustomAnimControl {
 
 		if (doLerp)
 		{
-			host.x = MathUtil.smoothLerp(host.x, host.targetPos.x, elapsed, 0.3); // ? update lerping for lower FPS
-			host.y = MathUtil.smoothLerp(host.y, host.targetPos.y, elapsed, 0.4); // ? kinda cool tbh
+			// Avoid running the exponential interpolation once a capsule is visually settled.
+			// Keep the target checks active so later selection/transition changes still move it.
+			if (Math.abs(host.x - host.targetPos.x) <= 0.05)
+				host.x = host.targetPos.x;
+			else
+				host.x = MathUtil.smoothLerp(host.x, host.targetPos.x, elapsed, 0.3);
+
+			if (Math.abs(host.y - host.targetPos.y) <= 0.05)
+				host.y = host.targetPos.y;
+			else
+				host.y = MathUtil.smoothLerp(host.y, host.targetPos.y, elapsed, 0.4);
 			// TODO capsule.visible = songData?.isFav;
 		}
 
