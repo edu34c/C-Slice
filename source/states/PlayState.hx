@@ -1712,6 +1712,10 @@ class PlayState extends MusicBeatState
 		setSongTime(Math.max(0, startOnTime - 500) + Conductor.offset);
 		startOnTime = 0;
 
+		// Load optional per-song lyrics once; songs without lyrics add no per-frame object.
+		var lyricsDisplay = objects.LyricsDisplay.create(SONG.song, camHUD);
+		if (lyricsDisplay != null) add(lyricsDisplay);
+
 		if (paused)
 		{
 			// trace('Oopsie doopsie! Paused sound');
