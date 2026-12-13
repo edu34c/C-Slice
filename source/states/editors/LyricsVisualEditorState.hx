@@ -945,18 +945,15 @@ class LyricsVisualEditorState extends MusicBeatState
 		addExitPromptTouchBlocker(panelX + panelW, panelY, Std.int(FlxG.width - panelX - panelW), panelH);
 		addExitPromptTouchBlocker(panelX, panelY, panelW, panelH);
 
-		exitPromptPanel = new FlxSprite(panelX, panelY).makeGraphic(panelW, panelH, FlxColor.TRANSPARENT);
-		FlxSpriteUtil.drawRoundRect(exitPromptPanel, 0, 0, panelW, panelH, 16, 16, FlxColor.WHITE);
-		exitPromptPanel.scrollFactor.set();
-		add(exitPromptPanel);
+		// No panel background: keep the prompt text floating over the dimmed screen.
 
 		exitPromptTitle = new FlxText(panelX + 12, panelY + 16, panelW - 24, "ARE YOU SURE YOU WANT TO EXIT?", 17);
-		exitPromptTitle.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.BLACK, CENTER);
+		exitPromptTitle.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, CENTER);
 		exitPromptTitle.scrollFactor.set();
 		add(exitPromptTitle);
 
 		exitPromptDetail = new FlxText(panelX + 14, panelY + 53, panelW - 28, "You haven't saved your changes yet.", 12);
-		exitPromptDetail.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.BLACK, CENTER);
+		exitPromptDetail.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER);
 		exitPromptDetail.scrollFactor.set();
 		add(exitPromptDetail);
 
