@@ -980,19 +980,19 @@ class LyricsEditorState extends MusicBeatState
 		exitPromptPanel.scrollFactor.set();
 		add(exitPromptPanel);
 
-		exitPromptTitle = new FlxText(panelX + 12, panelY + 16, panelW - 24, "¿ESTA SEGURO DE SALIR?", 17);
+		exitPromptTitle = new FlxText(panelX + 12, panelY + 16, panelW - 24, "ARE YOU SURE YOU WANT TO EXIT?", 17);
 		exitPromptTitle.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.BLACK, CENTER);
 		exitPromptTitle.scrollFactor.set();
 		add(exitPromptTitle);
 
-		exitPromptDetail = new FlxText(panelX + 14, panelY + 53, panelW - 28, "Aún no has exportado tus cambios.", 12);
+		exitPromptDetail = new FlxText(panelX + 14, panelY + 53, panelW - 28, "You haven't exported your changes yet.", 12);
 		exitPromptDetail.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.BLACK, CENTER);
 		exitPromptDetail.scrollFactor.set();
 		add(exitPromptDetail);
 
 		var buttonW:Int = Std.int((panelW - 42) / 2);
 		var buttonY:Float = panelY + 104;
-		exitPromptKeepButton = addButton(panelX + 14, buttonY, "EXPORTAR Y SALIR", function()
+		exitPromptKeepButton = addButton(panelX + 14, buttonY, "EXPORT & EXIT", function()
 		{
 			if (exportLyrics()) finishExit();
 		}, buttonW, 42);
@@ -1004,7 +1004,7 @@ class LyricsEditorState extends MusicBeatState
 		exitPromptKeepButton.clickStyle.bgColor = 0xFFCDD4DB;
 		exitPromptKeepButton.clickStyle.textColor = FlxColor.BLACK;
 
-		exitPromptExitButton = addButton(panelX + panelW - buttonW - 14, buttonY, "SALIR", function()
+		exitPromptExitButton = addButton(panelX + panelW - buttonW - 14, buttonY, "EXIT", function()
 		{
 			finishExit();
 		}, buttonW, 42);
