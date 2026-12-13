@@ -7,6 +7,7 @@ import flixel.math.FlxMath;
 import flixel.sound.FlxSound;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
+import flixel.util.FlxSpriteUtil;
 import backend.Paths;
 import backend.ui.PsychUIButton;
 import backend.ui.PsychUIInputText;
@@ -67,6 +68,12 @@ class LyricsEditorState extends MusicBeatState
 	var lyricInput:PsychUIInputText;
 	var timeInput:PsychUIInputText;
 	var lineButtons:Array<PsychUIButton> = [];
+
+	var toastPanel:FlxSprite;
+	var toastTitle:FlxText;
+	var toastDetail:FlxText;
+	var toastAge:Float = 0;
+	var toastTargetY:Float = 0;
 
 	var listPreviousButton:PsychUIButton;
 	var listNextButton:PsychUIButton;
@@ -209,8 +216,8 @@ class LyricsEditorState extends MusicBeatState
 
 	function addPanel(x:Float, y:Float, width:Int, height:Int, color:FlxColor):FlxSprite
 	{
-		var panel = new FlxSprite(x, y).makeGraphic(1, 1, color);
-		panel.setGraphicSize(width, height);
+		var panel = new FlxSprite(x, y).makeGraphic(width, height, FlxColor.TRANSPARENT);
+		FlxSpriteUtil.drawRoundRect(panel, 0, 0, width, height, 12, 12, color);
 		panel.updateHitbox();
 		panel.scrollFactor.set();
 		add(panel);
@@ -229,6 +236,9 @@ class LyricsEditorState extends MusicBeatState
 	function addButton(x:Float, y:Float, label:String, callback:Void->Void, width:Int, height:Int):PsychUIButton
 	{
 		var button = new PsychUIButton(x, y, label, callback, width, height);
+		button.bg.makeGraphic(width, height, FlxColor.TRANSPARENT);
+		FlxSpriteUtil.drawRoundRect(button.bg, 0, 0, width, height, 7, 7, FlxColor.WHITE);
+		button.bg.updateHitbox();
 		button.normalStyle.bgColor = 0xFF344252;
 		button.normalStyle.textColor = FlxColor.WHITE;
 		button.normalStyle.bgAlpha = 0.96;
@@ -637,6 +647,70 @@ class LyricsEditorState extends MusicBeatState
 		setStatus("Selected lyric line deleted.");
 	}
 
+	function showSaveToast(title:String, detail:String = ""):Void
+	{
+		if (toastPanel == null)
+		{
+			var toastWidth:Int = 370;
+			var toastHeight:Int = 56;
+			var toastX:Float = (FlxG.width - toastWidth) * 0.5;
+			toastTargetY = FlxG.height - toastHeight - 24;
+			toastPanel = new FlxSprite(toastX, toastTargetY + 12).makeGraphic(toastWidth, toastHeight, FlxColor.TRANSPARENT);
+			FlxSpriteUtil.drawRoundRect(toastPanel, 0, 0, toastWidth, toastHeight, 12, 12, 0xEE202A35);
+			toastPanel.scrollFactor.set();
+			toastPanel.alpha = 0;
+			add(toastPanel);
+
+			toastTitle = new FlxText(toastX + 10, toastTargetY + 6, toastWidth - 20, "", 14);
+			toastTitle.setFormat(Paths.font("vcr.ttf"), 14, FlxColor.WHITE, CENTER);
+			toastTitle.scrollFactor.set();
+			toastTitle.alpha = 0;
+			add(toastTitle);
+
+			toastDetail = new FlxText(toastX + 10, toastTargetY + 31, toastWidth - 20, "", 9);
+			toastDetail.setFormat(Paths.font("vcr.ttf"), 9, 0xFFB9C7D5, CENTER);
+			toastDetail.scrollFactor.set();
+			toastDetail.alpha = 0;
+			add(toastDetail);
+		}
+		toastTitle.text = title;
+		toastDetail.text = detail;
+		toastDetail.visible = detail != null && detail.length > 0;
+		if (toastDetail.visible) toastTitle.y = toastTargetY + 6;
+		else toastTitle.y = toastTargetY + (toastPanel.height - toastTitle.height) * 0.5;
+		toastAge = 0;
+		toastPanel.visible = true;
+		toastTitle.visible = true;
+		toastDetail.visible = detail != null && detail.length > 0;
+		toastPanel.alpha = 1;
+		toastTitle.alpha = 1;
+		toastDetail.alpha = toastDetail.visible ? 1 : 0;
+		toastPanel.y = toastTargetY + 12;
+		toastTitle.y += 12;
+		toastDetail.y = toastTargetY + 31 + 12;
+	}
+
+	function updateSaveToast(elapsed:Float):Void
+	{
+		if (toastPanel == null || !toastPanel.visible) return;
+		toastAge += elapsed;
+		var enter:Float = FlxMath.bound(toastAge / 0.16, 0, 1);
+		var fade:Float = toastAge > 1.65 ? FlxMath.bound((2.0 - toastAge) / 0.35, 0, 1) : 1;
+		var offset:Float = 12 * (1 - enter);
+		toastPanel.y = toastTargetY + offset;
+		toastTitle.y = toastTargetY + (toastDetail.visible ? 6 : (toastPanel.height - toastTitle.height) * 0.5) + offset;
+		toastDetail.y = toastTargetY + 31 + offset;
+		toastPanel.alpha = fade;
+		toastTitle.alpha = fade;
+		toastDetail.alpha = fade;
+		if (toastAge >= 2.0)
+		{
+			toastPanel.visible = false;
+			toastTitle.visible = false;
+			toastDetail.visible = false;
+		}
+	}
+
 	function exportLyrics():Void
 	{
 		if (selectedMod.length == 0 || selectedSong.length == 0)
@@ -664,14 +738,36 @@ class LyricsEditorState extends MusicBeatState
 		var fileName = 'lyrics-${safeFilePart(selectedMod)}-${safeFilePart(selectedSong)}.json';
 
 		#if sys
-		StorageUtil.saveContent(fileName, json, false);
-		if (NativeFileSystem.exists('saves/$fileName'))
+		var exportPath = 'saves/$fileName';
+		try
 		{
-			setStatus('Exported: saves/$fileName  |  Copy to mods/$selectedMod/data/$selectedSong/lyrics.json');
+			StorageUtil.saveContent(fileName, json, false);
+			if (!NativeFileSystem.exists(exportPath))
+				throw "The exported file was not found after writing.";
+
+			var savedContent = NativeFileSystem.getContent(exportPath);
+			if (savedContent == null || StringTools.trim(savedContent).length == 0)
+				throw "The exported file is empty.";
+
+			var savedJson:Dynamic = Json.parse(savedContent);
+			var savedLines:Dynamic = Reflect.field(savedJson, "lyrics");
+			if (!Std.isOfType(savedLines, Array) || (cast savedLines:Array<Dynamic>).length != outputLines.length)
+				throw "The exported JSON did not pass its content check.";
+
+			for (i in 0...outputLines.length)
+			{
+				var checkLine:Dynamic = (cast savedLines:Array<Dynamic>)[i];
+				if (checkLine == null || Std.parseFloat(Std.string(Reflect.field(checkLine, "time"))) != outputLines[i].time
+					|| Std.string(Reflect.field(checkLine, "text")) != outputLines[i].text)
+					throw "The exported JSON content does not match the lyrics.";
+			}
+			showSaveToast("SUCCESSFUL EXPORT!", exportPath);
+			setStatus("Export verified. Copy the JSON to the selected mod's data/song folder.");
 		}
-		else
+		catch (e:Dynamic)
 		{
-			setStatus('Export failed. Check the game storage permissions and log.');
+			showSaveToast("EXPORT FAILED");
+			setStatus('Export failed: ${Std.string(e)}');
 		}
 		#else
 		setStatus("Export is unavailable on this target because file-system access is disabled.");
@@ -823,6 +919,7 @@ class LyricsEditorState extends MusicBeatState
 	override public function update(elapsed:Float)
 	{
 		super.update(elapsed);
+		updateSaveToast(elapsed);
 		if (audioPreview != null) audioPreview.updateSync();
 		if (audio != null)
 		{
