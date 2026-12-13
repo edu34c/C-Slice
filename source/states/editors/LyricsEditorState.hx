@@ -1,0 +1,774 @@
+package states.editors;
+
+import backend.Mods;
+import backend.Paths;
+import backend.ui.PsychUIButton;
+import backend.ui.PsychUIInputText;
+import haxe.Json;
+import mobile.backend.StorageUtil;
+import mikolka.funkin.custom.NativeFileSystem;
+import openfl.media.Sound;
+import StringTools;
+
+typedef LyricsEditorEntry = {
+	var time:Int;
+	var text:String;
+	var order:Int;
+}
+
+/**
+ * Standalone tool for authoring per-song lyrics.json files.
+ * It deliberately owns its audio player and does not modify ChartingState.
+ */
+class LyricsEditorState extends MusicBeatState
+{
+	static inline var VISIBLE_ROWS_MAX:Int = 8;
+	static inline var LIST_Y:Float = 258;
+	static inline var BOTTOM_PANEL_HEIGHT:Float = 132;
+
+	var previousModDirectory:String = "";
+	var selectedMod:String = "";
+	var selectedSong:String = "";
+	var mods:Array<String> = [];
+	var songs:Array<String> = [];
+	var modIndex:Int = 0;
+	var songIndex:Int = 0;
+
+	var entries:Array<LyricsEditorEntry> = [];
+	var nextOrder:Int = 0;
+	var editingIndex:Int = -1;
+	var lineOffset:Int = 0;
+	var visibleRowCount:Int = 6;
+
+	var audio:FlxSound;
+	var audioPlaying:Bool = false;
+	var audioLength:Float = 0;
+
+	var modNameText:FlxText;
+	var statusText:FlxText;
+	var currentTimeText:FlxText;
+	var durationText:FlxText;
+	var progressFill:FlxSprite;
+	var progressWidth:Int = 1;
+	var playButton:PsychUIButton;
+
+	var songInput:PsychUIInputText;
+	var lyricInput:PsychUIInputText;
+	var timeInput:PsychUIInputText;
+	var lineButtons:Array<PsychUIButton> = [];
+
+	var listPreviousButton:PsychUIButton;
+	var listNextButton:PsychUIButton;
+
+	override public function create()
+	{
+		super.create();
+
+		FlxG.mouse.visible = true;
+		previousModDirectory = Mods.currentModDirectory;
+		createInterface();
+		loadAvailableMods();
+	}
+
+	function createInterface():Void
+	{
+		var screenW:Int = FlxG.width;
+		var screenH:Int = FlxG.height;
+		var margin:Int = 24;
+		var fullW:Int = screenW - margin * 2;
+
+		var bg = new FlxSprite().makeGraphic(1, 1, 0xFF111820);
+		bg.setGraphicSize(screenW, screenH);
+		bg.updateHitbox();
+		bg.scrollFactor.set();
+		add(bg);
+
+		addPanel(margin, 150, fullW, 96, 0xCC202A35);
+		addPanel(margin, Std.int(LIST_Y), fullW, Std.int(screenH - LIST_Y - BOTTOM_PANEL_HEIGHT - 8), 0xCC202A35);
+		addPanel(margin, screenH - Std.int(BOTTOM_PANEL_HEIGHT), fullW, Std.int(BOTTOM_PANEL_HEIGHT - 12), 0xCC202A35);
+
+		var title = addLabel(margin, 12, fullW - 130, "C-SLICE  /  LYRICS EDITOR", 25, FlxColor.WHITE, LEFT);
+		title.borderSize = 1;
+
+		addButton(screenW - 112, 12, "BACK", onBack, 88, 34);
+
+		addLabel(margin, 52, 115, "MOD DIRECTORY", 14, 0xFFB9C7D5, LEFT);
+		addButton(margin, 73, "< MOD", function() changeMod(-1), 76, 36);
+		modNameText = addLabel(margin + 86, 78, 300, "No mod selected", 18, FlxColor.WHITE, LEFT);
+		addButton(margin + 394, 73, "MOD >", function() changeMod(1), 76, 36);
+
+		addLabel(margin, 112, 52, "SONG", 14, 0xFFB9C7D5, LEFT);
+		addButton(margin + 58, 109, "<", function() changeSong(-1), 42, 36);
+		songInput = makeInput(margin + 108, 113, Std.int(Math.max(120, fullW - 330)), "", 17);
+		songInput.maxLength = 100;
+		songInput.onPressEnter = function(_)
+		{
+			releaseInputFocus();
+			reloadSong();
+		};
+		add(songInput);
+		addButton(screenW - 218, 109, ">", function() changeSong(1), 42, 36);
+		addButton(screenW - 166, 109, "RELOAD SONG", reloadSong, 142, 36);
+
+		currentTimeText = addLabel(margin + 8, 157, fullW - 145, "00:00.000", 24, FlxColor.WHITE, CENTER);
+		durationText = addLabel(screenW - margin - 130, 162, 112, "00:00.000", 15, 0xFFB9C7D5, RIGHT);
+
+		var progressY:Float = 194;
+		var progressBg = new FlxSprite(margin + 10, progressY).makeGraphic(1, 6, 0xFF586574);
+		progressWidth = fullW - 20;
+		progressBg.setGraphicSize(progressWidth, 6);
+		progressBg.updateHitbox();
+		add(progressBg);
+
+		progressFill = new FlxSprite(margin + 10, progressY).makeGraphic(1, 6, 0xFF4CAF50);
+		progressFill.setGraphicSize(1, 6);
+		progressFill.updateHitbox();
+		add(progressFill);
+
+		var controlsY:Int = 209;
+		var centerX:Int = Std.int(screenW / 2);
+		addButton(centerX - 188, controlsY, "RESTART", function() seekAudio(0, false), 78, 30);
+		addButton(centerX - 104, controlsY, "-5 SEC", function() seekAudio(-5000, true), 76, 30);
+		playButton = addButton(centerX - 22, controlsY, "PLAY", togglePlayback, 88, 30);
+		addButton(centerX + 72, controlsY, "+5 SEC", function() seekAudio(5000, true), 76, 30);
+
+		var listTop:Int = Std.int(LIST_Y);
+		var bottomTop:Int = screenH - Std.int(BOTTOM_PANEL_HEIGHT);
+		var rowsSpace:Int = bottomTop - (listTop + 42) - 8;
+		visibleRowCount = Std.int(FlxMath.bound(Math.floor(rowsSpace / 37), 2, VISIBLE_ROWS_MAX));
+
+		addLabel(margin + 10, listTop + 7, 230, "LYRICS MAP", 16, FlxColor.WHITE, LEFT);
+		statusText = addLabel(margin + 245, listTop + 9, Math.max(100, fullW - 490), "Select a mod and song.", 13, 0xFFB9C7D5, LEFT);
+		listPreviousButton = addButton(screenW - margin - 132, listTop + 4, "PREV", function() scrollLines(-visibleRowCount), 56, 26);
+		listNextButton = addButton(screenW - margin - 68, listTop + 4, "NEXT", function() scrollLines(visibleRowCount), 56, 26);
+
+		var rowY:Int = listTop + 38;
+		for (slot in 0...visibleRowCount)
+		{
+			var lineButton = addButton(margin + 10, rowY + slot * 37, "", function() selectVisibleLine(slot), fullW - 20, 33);
+			lineButton.visible = false;
+			lineButtons.push(lineButton);
+		}
+
+		var editorTop:Int = bottomTop;
+		addLabel(margin + 8, editorTop + 5, fullW - 16, "LYRIC TEXT  (ENTER = SYNC CURRENT LINE)", 13, 0xFFB9C7D5, LEFT);
+		lyricInput = makeInput(margin + 8, editorTop + 27, fullW - 16, "", 18);
+		lyricInput.maxLength = 500;
+		lyricInput.onPressEnter = function(_)
+		{
+			releaseInputFocus();
+			syncLine();
+		};
+		add(lyricInput);
+
+		var actionY:Int = editorTop + 63;
+		var x:Int = margin + 8;
+		timeInput = makeInput(x, actionY + 2, 112, "00:00.000", 15);
+		timeInput.maxLength = 16;
+		timeInput.onPressEnter = function(_)
+		{
+			releaseInputFocus();
+			applyManualLine();
+		};
+		add(timeInput);
+		x += 120;
+
+		addButton(x, actionY, "SYNC", syncLine, 92, 29);
+		x += 98;
+		addButton(x, actionY, "APPLY", applyManualLine, 88, 29);
+		x += 94;
+		addButton(x, actionY, "NEW", newLine, 66, 29);
+		x += 72;
+		addButton(x, actionY, "DELETE", deleteSelectedLine, 76, 29);
+		x += 82;
+		addButton(x, actionY, "EXPORT JSON", exportLyrics, 116, 29);
+
+		refreshLineList();
+	}
+
+	function addPanel(x:Float, y:Float, width:Int, height:Int, color:FlxColor):FlxSprite
+	{
+		var panel = new FlxSprite(x, y).makeGraphic(1, 1, color);
+		panel.setGraphicSize(width, height);
+		panel.updateHitbox();
+		panel.scrollFactor.set();
+		add(panel);
+		return panel;
+	}
+
+	function addLabel(x:Float, y:Float, width:Float, value:String, size:Int, color:FlxColor, alignment:FlxTextAlign):FlxText
+	{
+		var label = new FlxText(x, y, width, value, size);
+		label.setFormat(Paths.font("vcr.ttf"), size, color, alignment);
+		label.scrollFactor.set();
+		add(label);
+		return label;
+	}
+
+	function addButton(x:Float, y:Float, label:String, callback:Void->Void, width:Int, height:Int):PsychUIButton
+	{
+		var button = new PsychUIButton(x, y, label, callback, width, height);
+		button.normalStyle.bgColor = 0xFF344252;
+		button.normalStyle.textColor = FlxColor.WHITE;
+		button.normalStyle.bgAlpha = 0.96;
+		button.hoverStyle.bgColor = 0xFF5A7187;
+		button.hoverStyle.textColor = FlxColor.WHITE;
+		button.hoverStyle.bgAlpha = 1;
+		button.clickStyle.bgColor = 0xFF4CAF50;
+		button.clickStyle.textColor = FlxColor.WHITE;
+		button.clickStyle.bgAlpha = 1;
+		button.text.setFormat(Paths.font("vcr.ttf"), 14, FlxColor.WHITE, CENTER);
+		button.scrollFactor.set();
+		add(button);
+		return button;
+	}
+
+	function makeInput(x:Float, y:Float, width:Int, value:String, size:Int):PsychUIInputText
+	{
+		var input = new PsychUIInputText(x, y, width, value, size);
+		input.bg.color = 0xFFB7C3CE;
+		input.bg.alpha = 1;
+		input.behindText.color = 0xFFF1F4F6;
+		input.textObj.color = 0xFF101820;
+		input.textObj.setFormat(Paths.font("vcr.ttf"), size, 0xFF101820, LEFT);
+		input.scrollFactor.set();
+		return input;
+	}
+
+	function releaseInputFocus():Void
+	{
+		FlxG.stage.window.textInputEnabled = false;
+		PsychUIInputText.focusOn = null;
+	}
+
+	function loadAvailableMods():Void
+	{
+		mods = [];
+		for (folder in Mods.getModDirectories())
+		{
+			if (NativeFileSystem.isDirectory('mods/$folder/songs'))
+				mods.push(folder);
+		}
+		mods.sort(function(a:String, b:String) return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0));
+
+		if (mods.length == 0)
+		{
+			selectedMod = "";
+			modNameText.text = "No mod with a songs folder found";
+			songs = [];
+			songInput.text = "";
+			setStatus("Install/select a mod containing mods/<mod>/songs.");
+			refreshLineList();
+			return;
+		}
+
+		modIndex = mods.indexOf(previousModDirectory);
+		if (modIndex < 0) modIndex = 0;
+		updateSelectedMod();
+	}
+
+	function changeMod(change:Int):Void
+	{
+		if (mods.length == 0) return;
+		modIndex = (modIndex + change) % mods.length;
+		if (modIndex < 0) modIndex += mods.length;
+		updateSelectedMod();
+	}
+
+	function updateSelectedMod():Void
+	{
+		selectedMod = mods[modIndex];
+		Mods.currentModDirectory = selectedMod;
+		modNameText.text = selectedMod;
+		songs = [];
+		var songRoot = 'mods/$selectedMod/songs';
+		for (folder in NativeFileSystem.readDirectory(songRoot))
+		{
+			var normalized = Paths.formatToSongPath(folder);
+			var folderPath = '$songRoot/$normalized';
+			var instPath = '$folderPath/Inst.${Paths.SOUND_EXT}';
+			if (NativeFileSystem.isDirectory(folderPath) && NativeFileSystem.exists(instPath) && !songs.contains(normalized))
+				songs.push(normalized);
+		}
+		songs.sort(function(a:String, b:String) return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0));
+		songIndex = 0;
+		songInput.text = songs.length > 0 ? songs[0] : "";
+		selectedSong = "";
+		stopAudio();
+		entries = [];
+		editingIndex = -1;
+		lineOffset = 0;
+		timeInput.text = "00:00.000";
+		setStatus(songs.length > 0 ? 'Found ${songs.length} song(s). Press RELOAD SONG.' : 'This mod has no song folders with an instrumental.');
+		refreshLineList();
+	}
+
+	function changeSong(change:Int):Void
+	{
+		if (songs.length == 0) return;
+		songIndex = (songIndex + change) % songs.length;
+		if (songIndex < 0) songIndex += songs.length;
+		songInput.text = songs[songIndex];
+	}
+
+	function reloadSong():Void
+	{
+		if (selectedMod.length == 0)
+		{
+			setStatus("Select a mod first.");
+			return;
+		}
+		var requested = StringTools.trim(songInput.text == null ? "" : songInput.text);
+		if (requested.length == 0)
+		{
+			setStatus("Enter or select a song folder name.");
+			return;
+		}
+
+		var normalized = Paths.formatToSongPath(requested);
+		var match:String = null;
+		for (song in songs)
+		{
+			if (Paths.formatToSongPath(song) == normalized)
+			{
+				match = song;
+				break;
+			}
+		}
+		if (match == null)
+		{
+			setStatus('Song "$requested" was not found in this mod or has no Inst.${Paths.SOUND_EXT}.');
+			return;
+		}
+
+		selectedSong = match;
+		songInput.text = selectedSong;
+		songIndex = songs.indexOf(selectedSong);
+		Mods.currentModDirectory = selectedMod;
+
+		stopAudio();
+		try
+		{
+			var instPath = 'mods/$selectedMod/songs/$selectedSong/Inst.${Paths.SOUND_EXT}';
+			if (!NativeFileSystem.exists(instPath))
+			{
+				setStatus('Instrumental not found: $instPath');
+				return;
+			}
+
+			var inst:Sound = Paths.inst(selectedSong);
+			if (inst == null)
+			{
+				setStatus("The engine could not load this instrumental.");
+				return;
+			}
+
+			audio = new FlxSound();
+			audio.autoDestroy = false;
+			audio.looped = false;
+			audio.loadEmbedded(inst);
+			audio.volume = 1;
+			FlxG.sound.list.add(audio);
+			audioLength = audio.length;
+			audio.time = 0;
+			audioPlaying = false;
+			audio.onComplete = function()
+			{
+				audioPlaying = false;
+				if (audio != null)
+				{
+					audio.pause();
+					audio.time = audio.length;
+				}
+				refreshPlaybackUi();
+			};
+		}
+		catch (e:Dynamic)
+		{
+			stopAudio();
+			setStatus('Error loading instrumental: ${Std.string(e)}');
+			return;
+		}
+
+		loadExistingLyrics();
+		refreshPlaybackUi();
+		refreshLineList();
+	}
+
+	function loadExistingLyrics():Void
+	{
+		entries = [];
+		nextOrder = 0;
+		editingIndex = -1;
+		lineOffset = 0;
+
+		var path = 'mods/$selectedMod/data/$selectedSong/lyrics.json';
+		if (!NativeFileSystem.exists(path))
+		{
+			timeInput.text = "00:00.000";
+			lyricInput.text = "";
+			setStatus('No lyrics.json found. Create lines and export to saves/.');
+			return;
+		}
+
+		try
+		{
+			var raw = NativeFileSystem.getContent(path);
+			if (raw == null || StringTools.trim(raw).length == 0)
+				throw "The lyrics file is empty.";
+
+			var parsed:Dynamic = Json.parse(raw);
+			var rawLines:Dynamic = Reflect.field(parsed, "lyrics");
+			if (!Std.isOfType(rawLines, Array))
+				throw "Expected a top-level lyrics array.";
+
+			var index:Int = 0;
+			for (item in (cast rawLines:Array<Dynamic>))
+			{
+				if (item == null) continue;
+				var rawTime:Dynamic = Reflect.field(item, "time");
+				var rawText:Dynamic = Reflect.field(item, "text");
+				if (rawTime == null || rawText == null) continue;
+				var lineTime:Int = Std.int(Std.parseFloat(Std.string(rawTime)));
+				var lineText:String = Std.string(rawText);
+				if (lineTime < 0 || lineText.length == 0) continue;
+				entries.push({time: lineTime, text: lineText, order: index});
+				index++;
+			}
+			nextOrder = index;
+			sortEntries();
+			setStatus('Loaded ${entries.length} lyric line(s) from the selected mod.');
+		}
+		catch (e:Dynamic)
+		{
+			entries = [];
+			nextOrder = 0;
+			setStatus('Could not import lyrics.json: ${Std.string(e)}');
+		}
+
+		lyricInput.text = "";
+		timeInput.text = "00:00.000";
+		refreshLineList();
+	}
+
+	function sortEntries():Void
+	{
+		entries.sort(function(a:LyricsEditorEntry, b:LyricsEditorEntry)
+		{
+			if (a.time < b.time) return -1;
+			if (a.time > b.time) return 1;
+			return a.order - b.order;
+		});
+	}
+
+	function selectVisibleLine(slot:Int):Void
+	{
+		var index = lineOffset + slot;
+		if (index < 0 || index >= entries.length) return;
+		editingIndex = index;
+		lyricInput.text = entries[index].text;
+		timeInput.text = formatTime(entries[index].time);
+		refreshLineList();
+		setStatus('Editing line ${index + 1}. Use SYNC to capture the current audio time or APPLY to use the time field.');
+	}
+
+	function scrollLines(change:Int):Void
+	{
+		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
+		lineOffset = Std.int(FlxMath.bound(lineOffset + change, 0, maxOffset));
+		refreshLineList();
+	}
+
+	function refreshLineList():Void
+	{
+		for (slot in 0...lineButtons.length)
+		{
+			var index = lineOffset + slot;
+			var button = lineButtons[slot];
+			if (index < entries.length)
+			{
+				var entry = entries[index];
+				var lineText = entry.text;
+				if (lineText.length > 58) lineText = lineText.substr(0, 55) + "...";
+				var marker = index == editingIndex ? "> " : "  ";
+				button.label = '$marker[${formatTime(entry.time)}]  $lineText';
+				button.visible = true;
+				button.normalStyle.bgColor = index == editingIndex ? 0xFF46634C : 0xFF344252;
+			}
+			else
+			{
+				button.label = "";
+				button.visible = false;
+			}
+		}
+
+		if (listPreviousButton != null) listPreviousButton.visible = lineOffset > 0;
+		if (listNextButton != null) listNextButton.visible = lineOffset + visibleRowCount < entries.length;
+	}
+
+	function syncLine():Void
+	{
+		var lineText = StringTools.trim(lyricInput.text == null ? "" : lyricInput.text);
+		if (lineText.length == 0)
+		{
+			setStatus("Write the lyric line before synchronizing it.");
+			return;
+		}
+		if (audio == null)
+		{
+			setStatus("Load a song before synchronizing lyrics.");
+			return;
+		}
+
+		var stamp = Std.int(Math.max(0, Math.round(audio.time)));
+		var target:LyricsEditorEntry;
+		if (editingIndex >= 0 && editingIndex < entries.length)
+		{
+			target = entries[editingIndex];
+			target.time = stamp;
+			target.text = lineText;
+		}
+		else
+		{
+			target = {time: stamp, text: lineText, order: nextOrder++};
+			entries.push(target);
+		}
+
+		sortEntries();
+		editingIndex = -1;
+		lineOffset = Std.int(Math.max(0, entries.indexOf(target) - visibleRowCount + 1));
+		lyricInput.text = "";
+		timeInput.text = formatTime(stamp);
+		refreshLineList();
+		setStatus('Synchronized at ${formatTime(stamp)}. Type the next line.');
+	}
+
+	function applyManualLine():Void
+	{
+		var lineText = StringTools.trim(lyricInput.text == null ? "" : lyricInput.text);
+		if (lineText.length == 0)
+		{
+			setStatus("Write a lyric line before applying it.");
+			return;
+		}
+		var stamp = parseTime(timeInput.text);
+		if (stamp == null)
+		{
+			setStatus("Invalid time. Use MM:SS.mmm, for example 05:55.200.");
+			return;
+		}
+
+		var target:LyricsEditorEntry;
+		if (editingIndex >= 0 && editingIndex < entries.length)
+		{
+			target = entries[editingIndex];
+			target.time = stamp;
+			target.text = lineText;
+		}
+		else
+		{
+			target = {time: stamp, text: lineText, order: nextOrder++};
+			entries.push(target);
+		}
+
+		sortEntries();
+		editingIndex = -1;
+		lineOffset = Std.int(Math.max(0, entries.indexOf(target) - visibleRowCount + 1));
+		lyricInput.text = "";
+		timeInput.text = formatTime(stamp);
+		refreshLineList();
+		setStatus('Saved line at ${formatTime(stamp)}.');
+	}
+
+	function newLine():Void
+	{
+		editingIndex = -1;
+		lyricInput.text = "";
+		timeInput.text = formatTime(currentAudioTime());
+		lyricInput.resetCaret();
+		refreshLineList();
+		setStatus("New line ready. Write it and press SYNC when it is sung.");
+	}
+
+	function deleteSelectedLine():Void
+	{
+		if (editingIndex < 0 || editingIndex >= entries.length)
+		{
+			setStatus("Select a lyric line first.");
+			return;
+		}
+		entries.splice(editingIndex, 1);
+		editingIndex = -1;
+		lyricInput.text = "";
+		timeInput.text = formatTime(currentAudioTime());
+		lineOffset = Std.int(FlxMath.bound(lineOffset, 0, Math.max(0, entries.length - visibleRowCount)));
+		refreshLineList();
+		setStatus("Selected lyric line deleted.");
+	}
+
+	function exportLyrics():Void
+	{
+		if (selectedMod.length == 0 || selectedSong.length == 0)
+		{
+			setStatus("Select and reload a song before exporting.");
+			return;
+		}
+		if (entries.length == 0)
+		{
+			setStatus("There are no lyric lines to export.");
+			return;
+		}
+
+		sortEntries();
+		var outputLines:Array<Dynamic> = [];
+		for (entry in entries)
+			outputLines.push({time: entry.time, text: entry.text});
+
+		var json = Json.stringify({lyrics: outputLines}, null, "  ");
+		var fileName = 'lyrics-${safeFilePart(selectedMod)}-${safeFilePart(selectedSong)}.json';
+
+		#if sys
+		StorageUtil.saveContent(fileName, json, false);
+		if (NativeFileSystem.exists('saves/$fileName'))
+		{
+			setStatus('Exported: saves/$fileName  |  Copy to mods/$selectedMod/data/$selectedSong/lyrics.json');
+		}
+		else
+		{
+			setStatus('Export failed. Check the game storage permissions and log.');
+		}
+		#else
+		setStatus("Export is unavailable on this target because file-system access is disabled.");
+		#end
+	}
+
+	function safeFilePart(value:String):String
+	{
+		var safe = ~/[^a-zA-Z0-9_-]/g.replace(value, "-");
+		while (safe.indexOf("--") >= 0) safe = StringTools.replace(safe, "--", "-");
+		return safe.length == 0 ? "song" : safe;
+	}
+
+	function parseTime(value:String):Null<Int>
+	{
+		if (value == null) return null;
+		var trimmed = StringTools.trim(value);
+		var match = ~/^(\d{1,6}):(\d{1,2})(?:\.(\d{1,3}))?$/.match(trimmed);
+		if (!match) return null;
+
+		var minutes = Std.parseInt(~/^(\d+)/.matched(0));
+		// EReg matched groups are retrieved through matched(index).
+		var seconds = Std.parseInt(~/^\d+:(\d+)/.replace(trimmed, "$1"));
+		var millisText = trimmed.indexOf(".") >= 0 ? trimmed.substr(trimmed.indexOf(".") + 1) : "0";
+		while (millisText.length < 3) millisText += "0";
+		var millis = Std.parseInt(millisText.substr(0, 3));
+		if (minutes == null || seconds == null || millis == null || seconds > 59 || millis > 999) return null;
+		return (minutes * 60 + seconds) * 1000 + millis;
+	}
+
+	function formatTime(milliseconds:Float):String
+	{
+		var total = Std.int(Math.max(0, Math.round(milliseconds)));
+		var minutes = Std.int(total / 60000);
+		var seconds = Std.int((total % 60000) / 1000);
+		var millis = total % 1000;
+		return pad2(minutes) + ":" + pad2(seconds) + "." + StringTools.lpad(Std.string(millis), "0", 3);
+	}
+
+	function pad2(value:Int):String
+		return StringTools.lpad(Std.string(value), "0", 2);
+
+	function currentAudioTime():Int
+		return audio != null ? Std.int(Math.max(0, Math.round(audio.time))) : 0;
+
+	function togglePlayback():Void
+	{
+		if (audio == null)
+		{
+			setStatus("Load a song first.");
+			return;
+		}
+		if (audioPlaying)
+		{
+			audio.pause();
+			audioPlaying = false;
+		}
+		else
+		{
+			if (audio.time >= audio.length) audio.time = 0;
+			audio.play();
+			audioPlaying = true;
+		}
+		refreshPlaybackUi();
+	}
+
+	function seekAudio(delta:Float, resume:Bool):Void
+	{
+		if (audio == null) return;
+		var shouldResume = resume && audioPlaying;
+		audio.pause();
+		audio.time = FlxMath.bound(audio.time + delta, 0, audio.length);
+		if (shouldResume)
+			audio.play();
+		else
+			audioPlaying = false;
+		refreshPlaybackUi();
+	}
+
+	function stopAudio():Void
+	{
+		audioPlaying = false;
+		if (audio != null)
+		{
+			audio.stop();
+			FlxG.sound.list.remove(audio);
+			audio.destroy();
+			audio = null;
+		}
+		audioLength = 0;
+		refreshPlaybackUi();
+	}
+
+	function refreshPlaybackUi():Void
+	{
+		if (currentTimeText == null) return;
+		var time = currentAudioTime();
+		currentTimeText.text = formatTime(time);
+		durationText.text = formatTime(audioLength);
+		if (playButton != null) playButton.label = audioPlaying ? "PAUSE" : "PLAY";
+
+		var percent:Float = audio != null && audioLength > 0 ? FlxMath.bound(audio.time / audioLength, 0, 1) : 0;
+		progressFill.setGraphicSize(Std.int(Math.max(1, progressWidth * percent)), 6);
+		progressFill.updateHitbox();
+	}
+
+	function setStatus(value:String):Void
+	{
+		if (statusText != null) statusText.text = value;
+	}
+
+	override public function update(elapsed:Float)
+	{
+		super.update(elapsed);
+		if (audio != null)
+			refreshPlaybackUi();
+
+		if (PsychUIInputText.focusOn == null && controls.BACK)
+			onBack();
+	}
+
+	function onBack():Void
+	{
+		stopAudio();
+		MusicBeatState.switchState(new MasterEditorMenu());
+	}
+
+	override public function destroy()
+	{
+		stopAudio();
+		if (PsychUIInputText.focusOn != null)
+			releaseInputFocus();
+		Mods.currentModDirectory = previousModDirectory;
+		super.destroy();
+	}
+}
