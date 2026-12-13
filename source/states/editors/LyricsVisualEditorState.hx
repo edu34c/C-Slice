@@ -200,7 +200,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		var y4 = y3 + rowGap;
 		addButton(margin + 10, y4, "RESET", resetStyle, 78, 29);
 		fontButton = addButton(margin + 96, y4, "FONT: VCR", cycleFont, Std.int(Math.min(150, fullW * 0.28)), 29);
-		addButton(screenW - margin - 132, y4, "SAVE CHANGES", saveChanges, 122, 29);
+		addButton(screenW - margin - 132, y4, "SAVE CHANGES", function() saveChanges(), 122, 29);
 		addLabel(margin + 260, y4 + 7, Math.max(50, fullW - 410), "ONE GLOBAL STYLE FOR ALL MODS", 11, 0xFF98A7B7, LEFT);
 
 		var y5 = y4 + rowGap;
@@ -465,7 +465,7 @@ class LyricsVisualEditorState extends MusicBeatState
 	{
 		if (style == null) return "";
 		var fields = Reflect.fields(style);
-		fields.sort(Reflect.compare);
+		fields.sort(function(a:String, b:String) return a < b ? -1 : (a > b ? 1 : 0));
 		var values:Array<String> = [];
 		for (field in fields) values.push(field + "=" + Std.string(Reflect.field(style, field)));
 		return values.join("|");
@@ -967,12 +967,12 @@ class LyricsVisualEditorState extends MusicBeatState
 		for (member in exitPromptBlocked)
 			if (member != null) member.active = true;
 		exitPromptBlocked = [];
-		if (exitPromptOverlay != null) remove(exitPromptOverlay, true);
-		if (exitPromptPanel != null) remove(exitPromptPanel, true);
-		if (exitPromptTitle != null) remove(exitPromptTitle, true);
-		if (exitPromptDetail != null) remove(exitPromptDetail, true);
-		if (exitPromptKeepButton != null) remove(exitPromptKeepButton, true);
-		if (exitPromptExitButton != null) remove(exitPromptExitButton, true);
+		if (exitPromptOverlay != null) { remove(exitPromptOverlay, true); exitPromptOverlay.destroy(); }
+		if (exitPromptPanel != null) { remove(exitPromptPanel, true); exitPromptPanel.destroy(); }
+		if (exitPromptTitle != null) { remove(exitPromptTitle, true); exitPromptTitle.destroy(); }
+		if (exitPromptDetail != null) { remove(exitPromptDetail, true); exitPromptDetail.destroy(); }
+		if (exitPromptKeepButton != null) { remove(exitPromptKeepButton, true); exitPromptKeepButton.destroy(); }
+		if (exitPromptExitButton != null) { remove(exitPromptExitButton, true); exitPromptExitButton.destroy(); }
 		exitPromptOverlay = null;
 		exitPromptPanel = null;
 		exitPromptTitle = null;
