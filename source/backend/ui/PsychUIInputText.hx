@@ -261,7 +261,9 @@ class PsychUIInputText extends FlxSpriteGroup
 		// Android IMEs send printable text through Window.onTextInput.
 		// Do not also insert the character from KEY_DOWN, or Gboard can duplicate it.
 		#if android
-		if (charCode > 0) return;
+		// Ignore only printable characters; keep Backspace, Delete, Enter
+		// and other control keys handled by the existing keyboard logic.
+		if (charCode >= 32 && charCode != 127) return;
 		#end
 
 		var lastAccent = _nextAccent;
