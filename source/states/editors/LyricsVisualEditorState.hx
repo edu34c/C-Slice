@@ -200,7 +200,7 @@ class LyricsVisualEditorState extends MusicBeatState
 
 		var playerH = screenH - playerY;
 		addPanel(margin, playerY, fullW, playerH - 8, 0xCC202A35);
-		addButton(margin + 10, playerY + 9, "RESTART", function() seekAudio(0, false), 78, 30);
+		addButton(margin + 10, playerY + 9, "RESTART", restartAudio, 78, 30);
 		addButton(margin + 94, playerY + 9, "-5 SEC", function() seekAudio(-5000, true), 70, 30);
 		playButton = addButton(margin + 170, playerY + 9, "PLAY", togglePlayback, 82, 30);
 		addButton(margin + 258, playerY + 9, "+5 SEC", function() seekAudio(5000, true), 70, 30);
@@ -649,6 +649,15 @@ class LyricsVisualEditorState extends MusicBeatState
 		if (style.fontFile != null && style.fontFile.length > 0 && !NativeFileSystem.exists(style.fontFile)) style.fontFile = "";
 		if (LyricsVisualStyle.saveGlobal(style)) setStatus("Global lyrics style saved. It will be used for every mod and song.");
 		else setStatus("Could not save the global style. Your preview remains available in this editor.");
+	}
+
+	function restartAudio():Void
+	{
+		if (audioPreview == null || audio == null) return;
+		audioPreview.restart();
+		audioPlaying = audioPreview.isPlaying;
+		if (previewDisplay != null) previewDisplay.setPreviewTime(0);
+		refreshPlaybackUi();
 	}
 
 	function togglePlayback():Void
