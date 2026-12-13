@@ -4,7 +4,7 @@ import backend.Mods;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.math.FlxMath;
-import flixel.sound.FlxSound;
+import flixel.system.FlxSound;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import backend.Paths;
@@ -107,6 +107,11 @@ class LyricsEditorState extends MusicBeatState
 		addButton(margin + 58, 109, "<", function() changeSong(-1), 42, 36);
 		songInput = makeInput(margin + 108, 113, Std.int(Math.max(120, fullW - 330)), "", 17);
 		songInput.maxLength = 100;
+		songInput.onChange = function(oldText:String, newText:String)
+		{
+			if (selectedSong.length > 0 && Paths.formatToSongPath(newText) != Paths.formatToSongPath(selectedSong))
+				clearLoadedSong();
+		};
 		songInput.onPressEnter = function(_)
 		{
 			releaseInputFocus();
@@ -316,6 +321,21 @@ class LyricsEditorState extends MusicBeatState
 		songIndex = (songIndex + change) % songs.length;
 		if (songIndex < 0) songIndex += songs.length;
 		songInput.text = songs[songIndex];
+		clearLoadedSong();
+	}
+
+	function clearLoadedSong():Void
+	{
+		selectedSong = "";
+		stopAudio();
+		entries = [];
+		nextOrder = 0;
+		editingIndex = -1;
+		lineOffset = 0;
+		lyricInput.text = "";
+		timeInput.text = "00:00.000";
+		refreshLineList();
+		setStatus("Song selection changed. Press RELOAD SONG to load it.");
 	}
 
 	function reloadSong():Void
@@ -630,6 +650,11 @@ class LyricsEditorState extends MusicBeatState
 		if (entries.length == 0)
 		{
 			setStatus("There are no lyric lines to export.");
+			return;
+		}
+		if (StringTools.trim(lyricInput.text == null ? "" : lyricInput.text).length > 0)
+		{
+			setStatus("Finish the current line with SYNC or APPLY before exporting.");
 			return;
 		}
 
