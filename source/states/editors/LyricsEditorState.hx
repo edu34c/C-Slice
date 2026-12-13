@@ -722,7 +722,6 @@ class LyricsEditorState extends MusicBeatState
 		if (audioPreview == null || audio == null) return;
 		audioPreview.restart();
 		audioPlaying = audioPreview.isPlaying;
-		if (previewDisplay != null) previewDisplay.setPreviewTime(0);
 		refreshPlaybackUi();
 	}
 
