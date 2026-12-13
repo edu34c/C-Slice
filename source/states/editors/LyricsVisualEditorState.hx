@@ -253,6 +253,10 @@ class LyricsVisualEditorState extends MusicBeatState
 		var button = new PsychUIButton(x, y, label, callback, width, height);
 		button.bg.makeGraphic(width, height, FlxColor.TRANSPARENT);
 		FlxSpriteUtil.drawRoundRect(button.bg, 0, 0, width, height, 7, 7, FlxColor.WHITE);
+		// PsychUIButton.resize() initially scales its 1x1 background to the
+		// requested dimensions. After replacing that graphic with a full-size
+		// bitmap, reset the scale or both rendering and touch bounds multiply.
+		button.bg.scale.set(1, 1);
 		button.bg.updateHitbox();
 		button.normalStyle.bgColor = 0xFF344252;
 		button.normalStyle.textColor = FlxColor.WHITE;
