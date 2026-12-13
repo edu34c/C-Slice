@@ -87,7 +87,7 @@ class LyricsAudioPreview
 		if (character == null || character.length == 0) return fallback;
 		try
 		{
-			var path = Paths.getPath("characters/" + character + ".json", TEXT);
+			var path = Paths.getPath("characters/" + character + ".json", openfl.utils.AssetType.TEXT);
 			if (path != null && NativeFileSystem.exists(path))
 			{
 				var data:Dynamic = Json.parse(NativeFileSystem.getContent(path));
