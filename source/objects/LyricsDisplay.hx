@@ -139,9 +139,12 @@ class LyricsDisplay extends FlxText
 			default: alignment = CENTER;
 		}
 
-		setFormat(Paths.font("vcr.ttf"), Std.int(Math.max(12, Math.min(96, style.fontSize))), style.textColor, alignment);
+		var fontPath = style.fontFile != null && style.fontFile.length > 0 ? mikolka.funkin.custom.NativeFileSystem.getPathLike(style.fontFile) : null;
+		if (fontPath == null) fontPath = Paths.font("vcr.ttf");
+		setFormat(fontPath, Std.int(Math.max(12, Math.min(96, style.fontSize))), style.textColor, alignment);
 		borderColor = style.outlineColor;
 		borderSize = Math.max(0, Math.min(8, style.outlineSize));
+		borderStyle = borderSize > 0 ? OUTLINE_FAST : NONE;
 		applyLayout();
 	}
 
