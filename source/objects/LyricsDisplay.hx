@@ -9,6 +9,7 @@ import flixel.text.FlxTextBorderStyle;
 import flixel.util.FlxColor;
 import haxe.Json;
 import mikolka.funkin.custom.NativeFileSystem;
+import StringTools;
 
 typedef RuntimeLyricsEntry = {
 	var time:Int;
