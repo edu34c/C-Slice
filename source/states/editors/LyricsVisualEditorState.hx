@@ -30,6 +30,8 @@ class LyricsVisualEditorState extends MusicBeatState
 	static final TEXT_COLOR_NAMES:Array<String> = ["WHITE", "CYAN", "PINK", "GOLD", "MINT", "VIOLET"];
 	static final OUTLINE_COLORS:Array<Int> = [0xFF000000, 0xFF263445, 0xFF4D3157, 0xFFFFFFFF, 0xFF203C61];
 	static final OUTLINE_COLOR_NAMES:Array<String> = ["BLACK", "BLUE GRAY", "PLUM", "WHITE", "NAVY"];
+	static final BACKGROUND_COLORS:Array<Int> = [0xFF000000, 0xFF17212B, 0xFF263445, 0xFF4D3157, 0xFFFFFFFF];
+	static final BACKGROUND_COLOR_NAMES:Array<String> = ["BLACK", "DARK", "BLUE GRAY", "PLUM", "WHITE"];
 	static final IN_ANIMATIONS:Array<String> = ["NONE", "FADE", "SLIDE LEFT", "SLIDE RIGHT", "SLIDE UP", "REVEAL"];
 	static final OUT_ANIMATIONS:Array<String> = ["NONE", "FADE", "SLIDE LEFT", "SLIDE RIGHT", "SLIDE DOWN", "REVEAL"];
 	static final ALIGNMENTS:Array<String> = ["LEFT", "CENTER", "RIGHT"];
@@ -82,6 +84,12 @@ class LyricsVisualEditorState extends MusicBeatState
 	var outDurationPlusButton:PsychUIButton;
 	var previewDisplay:LyricsDisplay;
 	var fontButton:PsychUIButton;
+	var textOpacityMinusButton:PsychUIButton;
+	var textOpacityPlusButton:PsychUIButton;
+	var backgroundToggleButton:PsychUIButton;
+	var backgroundColorButton:PsychUIButton;
+	var backgroundOpacityMinusButton:PsychUIButton;
+	var backgroundOpacityPlusButton:PsychUIButton;
 	var availableFonts:Array<String> = [];
 
 	override public function create()
@@ -104,7 +112,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		var controlsY = previewY + previewH + 10;
 		var playerY = screenH - 76;
 		var controlsH = playerY - controlsY - 10;
-		var rowGap = Std.int(Math.max(34, (controlsH - 24) / 4));
+		var rowGap = Std.int(Math.max(34, (controlsH - 24) / 5));
 
 		var bg = new FlxSprite().makeGraphic(1, 1, 0xFF101720);
 		bg.setGraphicSize(screenW, screenH);
@@ -139,7 +147,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		previewMessage.visible = true;
 
 		addPanel(margin, controlsY, fullW, controlsH, 0xCC202A35);
-		addLabel(margin + 12, controlsY + 4, fullW - 24, "STYLE CONTROLS  /  CHANGES UPDATE THE PREVIEW AND PLAYSTATE PROFILE", 12, 0xFF9FC8FF, LEFT);
+		addLabel(margin + 12, controlsY + 4, fullW - 24, "STYLE CONTROLS  /  PREVIEW CHANGES ARE SAVED GLOBALLY WITH SAVE CHANGES", 12, 0xFF9FC8FF, LEFT);
 
 		var y1 = controlsY + 25;
 		textColorButton = addButton(margin + 10, y1, "TEXT: WHITE", cycleTextColor, 142, 30);
@@ -176,6 +184,17 @@ class LyricsVisualEditorState extends MusicBeatState
 		fontButton = addButton(margin + 96, y4, "FONT: VCR", cycleFont, Std.int(Math.min(150, fullW * 0.28)), 29);
 		addButton(screenW - margin - 132, y4, "SAVE CHANGES", saveChanges, 122, 29);
 		addLabel(margin + 260, y4 + 7, Math.max(50, fullW - 410), "ONE GLOBAL STYLE FOR ALL MODS", 11, 0xFF98A7B7, LEFT);
+
+		var y5 = y4 + rowGap;
+		addLabel(margin + 10, y5 + 7, 104, "TEXT OPACITY", 11, 0xFFB9C7D5, LEFT);
+		textOpacityMinusButton = addButton(margin + 116, y5, "-", function() adjustTextOpacity(-0.1), 36, 29);
+		textOpacityPlusButton = addButton(margin + 156, y5, "+", function() adjustTextOpacity(0.1), 36, 29);
+		backgroundToggleButton = addButton(margin + 210, y5, "BG: OFF", toggleBackground, 82, 29);
+		backgroundColorButton = addButton(margin + 300, y5, "BG: BLACK", cycleBackgroundColor, 112, 29);
+		addLabel(margin + 425, y5 + 7, 94, "BG OPACITY", 11, 0xFFB9C7D5, LEFT);
+		backgroundOpacityMinusButton = addButton(margin + 520, y5, "-", function() adjustBackgroundOpacity(-0.1), 36, 29);
+		backgroundOpacityPlusButton = addButton(margin + 560, y5, "+", function() adjustBackgroundOpacity(0.1), 36, 29);
+
 
 		var playerH = screenH - playerY;
 		addPanel(margin, playerY, fullW, playerH - 8, 0xCC202A35);
@@ -459,6 +478,30 @@ class LyricsVisualEditorState extends MusicBeatState
 	function adjustOutline(change:Float):Void
 		changeStyle(function() style.outlineSize = FlxMath.bound(style.outlineSize + change, 0, 8));
 
+	function adjustTextOpacity(change:Float):Void
+	{
+		changeStyle(function() style.textOpacity = FlxMath.bound(style.textOpacity + change, 0, 1));
+	}
+
+	function toggleBackground():Void
+	{
+		changeStyle(function() style.backgroundEnabled = !style.backgroundEnabled);
+	}
+
+	function cycleBackgroundColor():Void
+	{
+		changeStyle(function()
+		{
+			var index = BACKGROUND_COLORS.indexOf(style.backgroundColor);
+			style.backgroundColor = BACKGROUND_COLORS[(index + 1) % BACKGROUND_COLORS.length];
+		});
+	}
+
+	function adjustBackgroundOpacity(change:Float):Void
+	{
+		changeStyle(function() style.backgroundOpacity = FlxMath.bound(style.backgroundOpacity + change, 0, 1));
+	}
+
 	function cycleAlignment():Void
 	{
 		changeStyle(function()
@@ -540,6 +583,17 @@ class LyricsVisualEditorState extends MusicBeatState
 		outDurationMinusButton.label = "OUT -";
 		outDurationPlusButton.label = "OUT +";
 		if (fontButton != null) fontButton.label = "FONT: " + (style.fontFile == null || style.fontFile.length == 0 ? "VCR" : style.fontFile.substr(style.fontFile.lastIndexOf("/") + 1));
+		if (textOpacityMinusButton != null) textOpacityMinusButton.label = "TEXT " + Std.int(Math.round(style.textOpacity * 100)) + "% -";
+		if (textOpacityPlusButton != null) textOpacityPlusButton.label = "+";
+		if (backgroundToggleButton != null) backgroundToggleButton.label = style.backgroundEnabled ? "BG: ON" : "BG: OFF";
+		if (backgroundColorButton != null)
+		{
+			var bgIndex = BACKGROUND_COLORS.indexOf(style.backgroundColor);
+			if (bgIndex < 0) bgIndex = 0;
+			backgroundColorButton.label = "BG: " + BACKGROUND_COLOR_NAMES[bgIndex];
+		}
+		if (backgroundOpacityMinusButton != null) backgroundOpacityMinusButton.label = "BG " + Std.int(Math.round(style.backgroundOpacity * 100)) + "% -";
+		if (backgroundOpacityPlusButton != null) backgroundOpacityPlusButton.label = "+";
 	}
 
 	function refreshAvailableFonts():Void
