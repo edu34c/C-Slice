@@ -143,7 +143,7 @@ class LyricsEditorState extends MusicBeatState
 
 		var controlsY:Int = 209;
 		var centerX:Int = Std.int(screenW / 2);
-		addButton(centerX - 188, controlsY, "RESTART", function() seekAudio(0, false), 78, 30);
+		addButton(centerX - 188, controlsY, "RESTART", restartAudio, 78, 30);
 		addButton(centerX - 104, controlsY, "-5 SEC", function() seekAudio(-5000, true), 76, 30);
 		playButton = addButton(centerX - 22, controlsY, "PLAY", togglePlayback, 88, 30);
 		addButton(centerX + 72, controlsY, "+5 SEC", function() seekAudio(5000, true), 76, 30);
@@ -716,6 +716,15 @@ class LyricsEditorState extends MusicBeatState
 
 	function currentAudioTime():Int
 		return audio != null ? Std.int(Math.max(0, Math.round(audio.time))) : 0;
+
+	function restartAudio():Void
+	{
+		if (audioPreview == null || audio == null) return;
+		audioPreview.restart();
+		audioPlaying = audioPreview.isPlaying;
+		if (previewDisplay != null) previewDisplay.setPreviewTime(0);
+		refreshPlaybackUi();
+	}
 
 	function togglePlayback():Void
 	{
