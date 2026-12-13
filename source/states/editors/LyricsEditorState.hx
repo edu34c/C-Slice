@@ -15,6 +15,7 @@ import mobile.backend.StorageUtil;
 import mikolka.funkin.custom.NativeFileSystem;
 import flash.media.Sound;
 import StringTools;
+import objects.LyricsAudioPreview;
 
 typedef LyricsEditorEntry = {
 	var time:Int;
@@ -49,6 +50,10 @@ class LyricsEditorState extends MusicBeatState
 	var audio:FlxSound;
 	var audioPlaying:Bool = false;
 	var audioLength:Float = 0;
+	var audioPreview:LyricsAudioPreview;
+	var instToggle:PsychUIButton;
+	var voiceToggle:PsychUIButton;
+	var voice2Toggle:PsychUIButton;
 
 	var modNameText:FlxText;
 	var statusText:FlxText;
@@ -142,6 +147,11 @@ class LyricsEditorState extends MusicBeatState
 		addButton(centerX - 104, controlsY, "-5 SEC", function() seekAudio(-5000, true), 76, 30);
 		playButton = addButton(centerX - 22, controlsY, "PLAY", togglePlayback, 88, 30);
 		addButton(centerX + 72, controlsY, "+5 SEC", function() seekAudio(5000, true), 76, 30);
+		instToggle = addButton(screenW - margin - 174, controlsY, "INST ✓", toggleInstAudio, 52, 30);
+		voiceToggle = addButton(screenW - margin - 118, controlsY, "V1 ✓", function() toggleVoiceAudio(0), 52, 30);
+		voice2Toggle = addButton(screenW - margin - 62, controlsY, "V2 ✓", function() toggleVoiceAudio(1), 52, 30);
+		voiceToggle.visible = false;
+		voice2Toggle.visible = false;
 
 		var listTop:Int = Std.int(LIST_Y);
 		var bottomTop:Int = screenH - Std.int(BOTTOM_PANEL_HEIGHT);
@@ -390,32 +400,17 @@ class LyricsEditorState extends MusicBeatState
 				return;
 			}
 
-			var inst:Sound = Paths.inst(selectedSong);
-			if (inst == null)
+			audioPreview = new LyricsAudioPreview();
+			if (!audioPreview.load(selectedSong, selectedMod))
 			{
 				setStatus("The engine could not load this instrumental.");
 				return;
 			}
-
-			audio = new FlxSound();
-			audio.autoDestroy = false;
-			audio.looped = false;
-			audio.loadEmbedded(inst);
-			audio.volume = 1;
-			FlxG.sound.list.add(audio);
-			audioLength = audio.length;
+			audio = audioPreview.instrumental;
+			audioLength = audioPreview.length;
 			audio.time = 0;
 			audioPlaying = false;
-			audio.onComplete = function()
-			{
-				audioPlaying = false;
-				if (audio != null)
-				{
-					audio.pause();
-					audio.time = audio.length;
-				}
-				refreshPlaybackUi();
-			};
+			refreshAudioButtons();
 		}
 		catch (e:Dynamic)
 		{
@@ -729,13 +724,12 @@ class LyricsEditorState extends MusicBeatState
 		}
 		if (audioPlaying)
 		{
-			audio.pause();
+			audioPreview.pause();
 			audioPlaying = false;
 		}
 		else
 		{
-			if (audio.time >= audio.length) audio.time = 0;
-			audio.play();
+			audioPreview.play();
 			audioPlaying = true;
 		}
 		refreshPlaybackUi();
@@ -745,10 +739,10 @@ class LyricsEditorState extends MusicBeatState
 	{
 		if (audio == null) return;
 		var shouldResume = resume && audioPlaying;
-		audio.pause();
-		audio.time = FlxMath.bound(audio.time + delta, 0, audio.length);
+		if (audioPreview != null) audioPreview.pause();
+		audioPreview.seek(FlxMath.bound(audio.time + delta, 0, audio.length));
 		if (shouldResume)
-			audio.play();
+			audioPreview.play();
 		else
 			audioPlaying = false;
 		refreshPlaybackUi();
@@ -757,15 +751,45 @@ class LyricsEditorState extends MusicBeatState
 	function stopAudio():Void
 	{
 		audioPlaying = false;
-		if (audio != null)
+		if (audioPreview != null)
 		{
-			audio.stop();
-			FlxG.sound.list.remove(audio);
-			audio.destroy();
-			audio = null;
+			audioPreview.stop();
+			audioPreview = null;
 		}
+		audio = null;
 		audioLength = 0;
+		refreshAudioButtons();
 		refreshPlaybackUi();
+	}
+
+	function refreshAudioButtons():Void
+	{
+		var count = audioPreview != null ? audioPreview.voices.length : 0;
+		if (instToggle != null) instToggle.label = audioPreview != null && audioPreview.instEnabled ? "INST ✓" : "INST ○";
+		if (voiceToggle != null)
+		{
+			voiceToggle.visible = count > 0;
+			voiceToggle.label = count > 0 ? (audioPreview.voiceEnabled[0] ? "V1 ✓" : "V1 ○") : "V1";
+		}
+		if (voice2Toggle != null)
+		{
+			voice2Toggle.visible = count > 1;
+			voice2Toggle.label = count > 1 ? (audioPreview.voiceEnabled[1] ? "V2 ✓" : "V2 ○") : "V2";
+		}
+	}
+
+	function toggleInstAudio():Void
+	{
+		if (audioPreview == null) return;
+		audioPreview.setInstEnabled(!audioPreview.instEnabled);
+		refreshAudioButtons();
+	}
+
+	function toggleVoiceAudio(index:Int):Void
+	{
+		if (audioPreview == null || index >= audioPreview.voices.length) return;
+		audioPreview.setVoiceEnabled(index, !audioPreview.voiceEnabled[index]);
+		refreshAudioButtons();
 	}
 
 	function refreshPlaybackUi():Void
@@ -789,8 +813,12 @@ class LyricsEditorState extends MusicBeatState
 	override public function update(elapsed:Float)
 	{
 		super.update(elapsed);
+		if (audioPreview != null) audioPreview.updateSync();
 		if (audio != null)
+		{
+			audioPlaying = audioPreview != null && audioPreview.isPlaying;
 			refreshPlaybackUi();
+		}
 
 		if (PsychUIInputText.focusOn == null && controls.BACK)
 			onBack();
