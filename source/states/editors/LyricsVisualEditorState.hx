@@ -22,7 +22,6 @@ import objects.LyricsAudioPreview;
  * It reuses LyricsDisplay for both preview and gameplay so animation/layout changes
  * are previewed by the same renderer that PlayState uses.
  *
- * Preset persistence is intentionally not included in this first pass.
  */
 class LyricsVisualEditorState extends MusicBeatState
 {
@@ -444,7 +443,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		if (previewDisplay != null)
 			previewDisplay.setStyle(style);
 		refreshControls();
-		setStatus("Live preview updated. The selected mod profile is active for this session.");
+		setStatus("Global style preview updated. Press SAVE CHANGES to keep it.");
 	}
 
 	function resetStyle():Void
