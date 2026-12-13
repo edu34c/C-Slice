@@ -187,7 +187,7 @@ class LyricsAudioPreview
 	{
 		if (!isPlaying || instrumental == null) return;
 		for (voice in voices)
-			if (voice != null && Math.abs(voice.time - instrumental.time) > 90)
+			if (voice != null && Math.abs(voice.time - instrumental.time) > 50)
 				voice.time = Math.min(instrumental.time, voice.length);
 	}
 
