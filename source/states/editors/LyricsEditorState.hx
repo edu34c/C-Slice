@@ -743,35 +743,15 @@ class LyricsEditorState extends MusicBeatState
 
 		#if sys
 		var exportPath = 'saves/$fileName';
-		try
+		if (StorageUtil.saveContentVerified(fileName, json))
 		{
-			StorageUtil.saveContent(fileName, json, false);
-			if (!NativeFileSystem.exists(exportPath))
-				throw "The exported file was not found after writing.";
-
-			var savedContent = NativeFileSystem.getContent(exportPath);
-			if (savedContent == null || StringTools.trim(savedContent).length == 0)
-				throw "The exported file is empty.";
-
-			var savedJson:Dynamic = Json.parse(savedContent);
-			var savedLines:Dynamic = Reflect.field(savedJson, "lyrics");
-			if (!Std.isOfType(savedLines, Array) || (cast savedLines:Array<Dynamic>).length != outputLines.length)
-				throw "The exported JSON did not pass its content check.";
-
-			for (i in 0...outputLines.length)
-			{
-				var checkLine:Dynamic = (cast savedLines:Array<Dynamic>)[i];
-				if (checkLine == null || Std.parseFloat(Std.string(Reflect.field(checkLine, "time"))) != outputLines[i].time
-					|| Std.string(Reflect.field(checkLine, "text")) != outputLines[i].text)
-					throw "The exported JSON content does not match the lyrics.";
-			}
 			showSaveToast("SUCCESSFUL EXPORT!", exportPath);
 			setStatus("Export verified. Copy the JSON to the selected mod's data/song folder.");
 		}
-		catch (e:Dynamic)
+		else
 		{
 			showSaveToast("EXPORT FAILED");
-			setStatus('Export failed: ${Std.string(e)}');
+			setStatus("The JSON could not be written and verified in the save folder.");
 		}
 		#else
 		setStatus("Export is unavailable on this target because file-system access is disabled.");
