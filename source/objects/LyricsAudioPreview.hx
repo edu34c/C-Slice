@@ -64,21 +64,25 @@ class LyricsAudioPreview
 			for (file in files)
 			{
 				if (!file.toLowerCase().endsWith(".json")) continue;
-				var raw = NativeFileSystem.getContent(folder + "/" + file);
-				var data:Dynamic = Json.parse(raw);
-				if (Reflect.hasField(data, "song") && Reflect.field(data, "song") != null)
+				try
 				{
-					var nested = Reflect.field(data, "song");
-					if (Reflect.hasField(nested, "player1")) data = nested;
+					var raw = NativeFileSystem.getContent(folder + "/" + file);
+					var data:Dynamic = Json.parse(raw);
+					if (Reflect.hasField(data, "song") && Reflect.field(data, "song") != null)
+					{
+						var nested = Reflect.field(data, "song");
+						if (Reflect.hasField(nested, "player1")) data = nested;
+					}
+					var p1 = Reflect.field(data, "player1");
+					var p2 = Reflect.field(data, "player2");
+					if (p1 != null || p2 != null)
+					{
+						if (p1 != null) result[0] = Std.string(p1);
+						if (p2 != null) result[1] = Std.string(p2);
+						break;
+					}
 				}
-				var p1 = Reflect.field(data, "player1");
-				var p2 = Reflect.field(data, "player2");
-				if (p1 != null || p2 != null)
-				{
-					if (p1 != null) result[0] = Std.string(p1);
-					if (p2 != null) result[1] = Std.string(p2);
-					break;
-				}
+				catch (fileError:Dynamic) {}
 			}
 		}
 		catch (e:Dynamic) trace("Could not read chart characters for lyric preview: " + Std.string(e));
