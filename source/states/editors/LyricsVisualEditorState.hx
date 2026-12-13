@@ -235,9 +235,9 @@ class LyricsVisualEditorState extends MusicBeatState
 		add(progressFill);
 
 		style = LyricsVisualStyle.getGlobal();
-		lastSavedStyleSnapshot = getStyleSnapshot();
 		refreshControls();
 		refreshAvailableFonts();
+		lastSavedStyleSnapshot = getStyleSnapshot();
 	}
 
 	function addPanel(x:Float, y:Float, width:Int, height:Int, color:FlxColor):FlxSprite
