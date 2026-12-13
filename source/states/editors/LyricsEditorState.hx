@@ -420,6 +420,8 @@ class LyricsEditorState extends MusicBeatState
 		}
 
 		loadExistingLyrics();
+		if (audioPreview != null && audioPreview.voiceLabels.length > 0)
+			setStatus("Detected audio tracks: " + audioPreview.voiceLabels.join(" / "));
 		refreshPlaybackUi();
 		refreshLineList();
 	}
