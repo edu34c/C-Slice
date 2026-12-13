@@ -79,6 +79,7 @@ class LyricsDisplay extends FlxText
 		super(FlxG.width * 0.05, FlxG.height * 0.77, FlxG.width * 0.9, "", 28);
 		entries = source;
 		setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, CENTER);
+		// Keep white lyrics readable over bright or animated stage backgrounds.
 		borderColor = FlxColor.BLACK;
 		borderSize = 2;
 		scrollFactor.set();
