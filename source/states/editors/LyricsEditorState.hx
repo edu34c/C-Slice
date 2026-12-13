@@ -219,7 +219,7 @@ class LyricsEditorState extends MusicBeatState
 		x += 72;
 		addButton(x, actionY, "DELETE", deleteSelectedLine, 76, 29);
 		x += 82;
-		addButton(x, actionY, "EXPORT JSON", exportLyrics, 116, 29);
+		addButton(x, actionY, "EXPORT JSON", function() exportLyrics(), 116, 29);
 
 		refreshLineList();
 	}
@@ -341,6 +341,7 @@ class LyricsEditorState extends MusicBeatState
 		selectedSong = "";
 		stopAudio();
 		entries = [];
+		lastExportedSnapshot = getLyricsSnapshot();
 		editingIndex = -1;
 		lineOffset = 0;
 		timeInput.text = "00:00.000";
@@ -363,6 +364,7 @@ class LyricsEditorState extends MusicBeatState
 		selectedSong = "";
 		stopAudio();
 		entries = [];
+		lastExportedSnapshot = getLyricsSnapshot();
 		nextOrder = 0;
 		editingIndex = -1;
 		lineOffset = 0;
@@ -409,6 +411,7 @@ class LyricsEditorState extends MusicBeatState
 
 		stopAudio();
 		entries = [];
+		lastExportedSnapshot = getLyricsSnapshot();
 		nextOrder = 0;
 		editingIndex = -1;
 		lineOffset = 0;
