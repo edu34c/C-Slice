@@ -126,8 +126,7 @@ class LyricsVisualStyle
 	public static function getForMod(modDirectory:String):LyricsVisualStyle return getGlobal();
 	public static function setForMod(modDirectory:String, style:LyricsVisualStyle):Void
 	{
-		ensureLoaded();
-		if (style != null) globalStyle = style.clone();
+		// Editor drafts stay local until SAVE CHANGES is pressed.
 	}
 	public static function resetForMod(modDirectory:String):LyricsVisualStyle return new LyricsVisualStyle();
 }
