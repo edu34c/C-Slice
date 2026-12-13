@@ -203,9 +203,10 @@ class LyricsDisplay extends FlxText
 
 		var shownText = activeText;
 		var shownCount = activeText.length;
+		var songSeconds = songTime / 1000;
 		var currentSeconds = current.time / 1000;
 		var inDuration = Math.max(0.01, style.inDuration);
-		var inProgress = Math.max(0, Math.min(1, (songTime - currentSeconds) / inDuration));
+		var inProgress = Math.max(0, Math.min(1, (songSeconds - currentSeconds) / inDuration));
 		var renderAlpha:Float = 0.96;
 		var renderX:Float = baseX;
 		var renderY:Float = baseY;
@@ -230,9 +231,9 @@ class LyricsDisplay extends FlxText
 			var nextTime = entries[currentIndex + 1].time / 1000;
 			var outDuration = Math.max(0.01, style.outDuration);
 			var outStart = Math.max(currentSeconds, nextTime - outDuration);
-			if (songTime >= outStart)
+			if (songSeconds >= outStart)
 			{
-				var outProgress = Math.max(0, Math.min(1, (songTime - outStart) / Math.max(0.01, nextTime - outStart)));
+				var outProgress = Math.max(0, Math.min(1, (songSeconds - outStart) / Math.max(0.01, nextTime - outStart)));
 				switch (style.outAnimation)
 				{
 					case "FADE":
