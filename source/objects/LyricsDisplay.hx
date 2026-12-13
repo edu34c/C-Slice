@@ -148,8 +148,8 @@ class LyricsDisplay extends FlxText
 
 		var fontPath = style.fontFile != null && style.fontFile.length > 0 ? mikolka.funkin.custom.NativeFileSystem.getPathLike(style.fontFile) : null;
 		if (fontPath == null) fontPath = Paths.font("vcr.ttf");
-		setFormat(fontPath, Std.int(Math.max(12, Math.min(96, style.fontSize))), applyOpacity(style.textColor, style.textOpacity), alignment);
-		borderColor = applyOpacity(style.outlineColor, style.textOpacity);
+		setFormat(fontPath, Std.int(Math.max(12, Math.min(96, style.fontSize))), style.textColor, alignment);
+		borderColor = style.outlineColor;
 		borderSize = Math.max(0, Math.min(8, style.outlineSize));
 		borderStyle = borderSize > 0 ? OUTLINE_FAST : NONE;
 		if (subtitleBackground != null)
@@ -158,14 +158,6 @@ class LyricsDisplay extends FlxText
 			subtitleBackground.visible = false;
 		}
 		applyLayout();
-	}
-
-	static function applyOpacity(color:Int, opacity:Float):Int
-	{
-		var safeOpacity = Math.max(0, Math.min(1, opacity));
-		var originalAlpha = (color >>> 24) & 0xFF;
-		var alpha = Std.int(Math.round(originalAlpha * safeOpacity));
-		return (alpha << 24) | (color & 0x00FFFFFF);
 	}
 
 	public function setPreviewBounds(x:Float, y:Float, width:Float, height:Float):Void
@@ -314,7 +306,7 @@ class LyricsDisplay extends FlxText
 		if (text != shownText) text = shownText;
 		x = renderX;
 		y = renderY;
-		alpha = renderAlpha;
+		alpha = renderAlpha * Math.max(0, Math.min(1, style.textOpacity));
 		visible = shownText.length > 0 && renderAlpha > 0.01;
 		updateSubtitleBackground(renderAlpha);
 	}
