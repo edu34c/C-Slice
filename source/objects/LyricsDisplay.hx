@@ -5,7 +5,6 @@ import flixel.FlxG;
 import backend.Paths;
 import flixel.FlxCamera;
 import flixel.text.FlxText;
-import flixel.text.FlxTextBorderStyle;
 import flixel.util.FlxColor;
 import haxe.Json;
 import mikolka.funkin.custom.NativeFileSystem;
@@ -79,7 +78,8 @@ class LyricsDisplay extends FlxText
 	{
 		super(FlxG.width * 0.05, FlxG.height * 0.77, FlxG.width * 0.9, "", 28);
 		entries = source;
-		setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, CENTER);
+		borderColor = FlxColor.BLACK;
 		borderSize = 2;
 		scrollFactor.set();
 		if (hudCamera != null) cameras = [hudCamera];
