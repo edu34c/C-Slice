@@ -42,6 +42,28 @@ class StorageUtil
 		return daPath;
 	}
 
+	/**
+	 * Saves content and confirms that the exact data can be read back.
+	 * Unlike saveContent(), this method reports success to the caller.
+	 */
+	public static function saveContentVerified(fileName:String, fileData:String):Bool
+	{
+		try
+		{
+			if (!FileSystem.exists('saves'))
+				FileSystem.createDirectory('saves');
+
+			var path = 'saves/$fileName';
+			File.saveContent(path, fileData);
+			return FileSystem.exists(path) && File.getContent(path) == fileData;
+		}
+		catch (e:Exception)
+		{
+			trace('$fileName verification failed: ${e.message}');
+			return false;
+		}
+	}
+
 	public static function saveContent(fileName:String, fileData:String, ?alert:Bool = true):Void
 	{
 		try
