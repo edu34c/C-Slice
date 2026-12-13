@@ -1,0 +1,643 @@
+package states.editors;
+
+import backend.Mods;
+import backend.Paths;
+import backend.ui.PsychUIButton;
+import flixel.FlxG;
+import flixel.FlxSprite;
+import flixel.math.FlxMath;
+import flixel.sound.FlxSound;
+import flixel.text.FlxText;
+import flixel.util.FlxColor;
+import haxe.Json;
+import mikolka.funkin.custom.NativeFileSystem;
+import objects.LyricsDisplay;
+import objects.LyricsVisualStyle;
+import flash.media.Sound;
+import StringTools;
+
+/**
+ * Visual-only lyrics editor.
+ * It reuses LyricsDisplay for both preview and gameplay so animation/layout changes
+ * are previewed by the same renderer that PlayState uses.
+ *
+ * Preset persistence is intentionally not included in this first pass.
+ */
+class LyricsVisualEditorState extends MusicBeatState
+{
+	static final TEXT_COLORS:Array<Int> = [0xFFFFFFFF, 0xFF8EDBFF, 0xFFFF9BCB, 0xFFFFD978, 0xFF9BF0B1, 0xFFB8A1FF];
+	static final TEXT_COLOR_NAMES:Array<String> = ["WHITE", "CYAN", "PINK", "GOLD", "MINT", "VIOLET"];
+	static final OUTLINE_COLORS:Array<Int> = [0xFF000000, 0xFF263445, 0xFF4D3157, 0xFFFFFFFF, 0xFF203C61];
+	static final OUTLINE_COLOR_NAMES:Array<String> = ["BLACK", "BLUE GRAY", "PLUM", "WHITE", "NAVY"];
+	static final IN_ANIMATIONS:Array<String> = ["NONE", "FADE", "SLIDE LEFT", "SLIDE RIGHT", "SLIDE UP", "REVEAL"];
+	static final OUT_ANIMATIONS:Array<String> = ["NONE", "FADE", "SLIDE LEFT", "SLIDE RIGHT", "SLIDE DOWN", "REVEAL"];
+	static final ALIGNMENTS:Array<String> = ["LEFT", "CENTER", "RIGHT"];
+	static final VERTICAL_POSITIONS:Array<String> = ["TOP", "CENTER", "BOTTOM"];
+
+	var previousModDirectory:String = "";
+	var selectedMod:String = "";
+	var selectedSong:String = "";
+	var mods:Array<String> = [];
+	var songs:Array<String> = [];
+	var modIndex:Int = 0;
+	var songIndex:Int = 0;
+
+	var entries:Array<Dynamic> = [];
+	var style:LyricsVisualStyle;
+	var audio:FlxSound;
+	var audioPlaying:Bool = false;
+	var audioLength:Float = 0;
+
+	var modNameText:FlxText;
+	var songNameText:FlxText;
+	var statusText:FlxText;
+	var previewMessage:FlxText;
+	var currentTimeText:FlxText;
+	var durationText:FlxText;
+	var progressFill:FlxSprite;
+	var progressWidth:Int = 1;
+	var playButton:PsychUIButton;
+	var textColorButton:PsychUIButton;
+	var outlineColorButton:PsychUIButton;
+	var sizeMinusButton:PsychUIButton;
+	var sizePlusButton:PsychUIButton;
+	var outlineMinusButton:PsychUIButton;
+	var outlinePlusButton:PsychUIButton;
+	var alignmentButton:PsychUIButton;
+	var verticalButton:PsychUIButton;
+	var xMinusButton:PsychUIButton;
+	var xPlusButton:PsychUIButton;
+	var yMinusButton:PsychUIButton;
+	var yPlusButton:PsychUIButton;
+	var inAnimationButton:PsychUIButton;
+	var outAnimationButton:PsychUIButton;
+	var inDurationMinusButton:PsychUIButton;
+	var inDurationPlusButton:PsychUIButton;
+	var outDurationMinusButton:PsychUIButton;
+	var outDurationPlusButton:PsychUIButton;
+	var previewDisplay:LyricsDisplay;
+
+	override public function create()
+	{
+		super.create();
+		FlxG.mouse.visible = true;
+		previousModDirectory = Mods.currentModDirectory;
+		createInterface();
+		loadAvailableMods();
+	}
+
+	function createInterface():Void
+	{
+		var screenW = FlxG.width;
+		var screenH = FlxG.height;
+		var margin = 22;
+		var fullW = screenW - margin * 2;
+		var previewY = 124;
+		var previewH = Std.int(screenH * 0.30);
+		var controlsY = previewY + previewH + 10;
+		var playerY = screenH - 76;
+		var controlsH = playerY - controlsY - 10;
+		var rowGap = Std.int(Math.max(34, (controlsH - 24) / 4));
+
+		var bg = new FlxSprite().makeGraphic(1, 1, 0xFF101720);
+		bg.setGraphicSize(screenW, screenH);
+		bg.updateHitbox();
+		bg.scrollFactor.set();
+		add(bg);
+
+		var title = addLabel(margin, 12, fullW - 130, "C-SLICE  /  LYRICS VISUAL EDITOR", 24, FlxColor.WHITE, LEFT);
+		title.borderSize = 1;
+		addButton(screenW - 112, 12, "BACK", onBack, 88, 34);
+
+		addButton(margin, 50, "< MOD", function() changeMod(-1), 76, 31);
+		modNameText = addLabel(margin + 84, 55, Std.int(fullW * 0.31), "No mod selected", 16, 0xFFE3EAF2, LEFT);
+		addButton(margin + Std.int(fullW * 0.36), 50, "MOD >", function() changeMod(1), 76, 31);
+
+		var songControlsX = margin + Std.int(fullW * 0.50);
+		addButton(songControlsX, 50, "< SONG", function() changeSong(-1), 82, 31);
+		songNameText = addLabel(songControlsX + 90, 55, Std.int(fullW * 0.22), "No song loaded", 16, 0xFFE3EAF2, LEFT);
+		addButton(screenW - margin - 172, 50, "SONG >", function() changeSong(1), 76, 31);
+		addButton(screenW - margin - 88, 50, "RELOAD", reloadSong, 88, 31);
+
+		addPanel(margin, previewY, fullW, previewH, 0xCC202A35);
+		addLabel(margin + 12, previewY + 8, 180, "LIVE PREVIEW", 14, 0xFF9FC8FF, LEFT);
+		statusText = addLabel(margin + 190, previewY + 9, fullW - 205, "Load a mod song with lyrics.json to preview.", 12, 0xFFB9C7D5, LEFT);
+		previewMessage = addLabel(margin + 20, previewY + Std.int(previewH * 0.45), fullW - 40,
+			"LOAD A SONG WITH LYRICS TO START PREVIEW", 17, 0xFF8292A4, CENTER);
+		previewMessage.visible = true;
+
+		addPanel(margin, controlsY, fullW, controlsH, 0xCC202A35);
+		addLabel(margin + 12, controlsY + 4, fullW - 24, "STYLE CONTROLS  /  CHANGES UPDATE THE PREVIEW AND PLAYSTATE PROFILE", 12, 0xFF9FC8FF, LEFT);
+
+		var y1 = controlsY + 25;
+		textColorButton = addButton(margin + 10, y1, "TEXT: WHITE", cycleTextColor, 142, 30);
+		outlineColorButton = addButton(margin + 160, y1, "EDGE: BLACK", cycleOutlineColor, 142, 30);
+		addLabel(margin + 312, y1 + 7, 46, "SIZE", 12, 0xFFB9C7D5, CENTER);
+		sizeMinusButton = addButton(margin + 358, y1, "-", function() adjustSize(-2), 34, 30);
+		sizePlusButton = addButton(margin + 396, y1, "+", function() adjustSize(2), 34, 30);
+		addLabel(margin + 438, y1 + 7, 48, "EDGE", 12, 0xFFB9C7D5, CENTER);
+		outlineMinusButton = addButton(margin + 486, y1, "-", function() adjustOutline(-1), 34, 30);
+		outlinePlusButton = addButton(margin + 524, y1, "+", function() adjustOutline(1), 34, 30);
+
+		var y2 = y1 + rowGap;
+		alignmentButton = addButton(margin + 10, y2, "ALIGN: CENTER", cycleAlignment, 132, 30);
+		verticalButton = addButton(margin + 150, y2, "VERT: BOTTOM", cycleVertical, 132, 30);
+		addLabel(margin + 293, y2 + 7, 22, "X", 12, 0xFFB9C7D5, CENTER);
+		xMinusButton = addButton(margin + 316, y2, "-", function() adjustOffset(true, -12), 34, 30);
+		xPlusButton = addButton(margin + 354, y2, "+", function() adjustOffset(true, 12), 34, 30);
+		addLabel(margin + 398, y2 + 7, 22, "Y", 12, 0xFFB9C7D5, CENTER);
+		yMinusButton = addButton(margin + 422, y2, "-", function() adjustOffset(false, -12), 34, 30);
+		yPlusButton = addButton(margin + 460, y2, "+", function() adjustOffset(false, 12), 34, 30);
+
+		var y3 = y2 + rowGap;
+		inAnimationButton = addButton(margin + 10, y3, "IN: NONE", cycleInAnimation, 132, 30);
+		outAnimationButton = addButton(margin + 150, y3, "OUT: NONE", cycleOutAnimation, 132, 30);
+		addLabel(margin + 294, y3 + 7, 46, "IN", 12, 0xFFB9C7D5, CENTER);
+		inDurationMinusButton = addButton(margin + 340, y3, "-", function() adjustDuration(true, -0.05), 34, 30);
+		inDurationPlusButton = addButton(margin + 378, y3, "+", function() adjustDuration(true, 0.05), 34, 30);
+		addLabel(margin + 422, y3 + 7, 54, "OUT", 12, 0xFFB9C7D5, CENTER);
+		outDurationMinusButton = addButton(margin + 474, y3, "-", function() adjustDuration(false, -0.05), 34, 30);
+		outDurationPlusButton = addButton(margin + 512, y3, "+", function() adjustDuration(false, 0.05), 34, 30);
+
+		var y4 = y3 + rowGap;
+		addButton(margin + 10, y4, "RESET STYLE", resetStyle, 112, 29);
+		addLabel(margin + 135, y4 + 7, fullW - 150,
+			"ONE TEMPORARY PROFILE PER MOD  •  PRESET SAVE BUTTON NOT INCLUDED YET", 11, 0xFF98A7B7, LEFT);
+
+		var playerH = screenH - playerY;
+		addPanel(margin, playerY, fullW, playerH - 8, 0xCC202A35);
+		addButton(margin + 10, playerY + 9, "RESTART", function() seekAudio(0, false), 78, 30);
+		addButton(margin + 94, playerY + 9, "-5 SEC", function() seekAudio(-5000, true), 70, 30);
+		playButton = addButton(margin + 170, playerY + 9, "PLAY", togglePlayback, 82, 30);
+		addButton(margin + 258, playerY + 9, "+5 SEC", function() seekAudio(5000, true), 70, 30);
+		currentTimeText = addLabel(margin + 340, playerY + 13, 100, "00:00.000", 13, FlxColor.WHITE, LEFT);
+		durationText = addLabel(screenW - margin - 112, playerY + 13, 100, "00:00.000", 13, 0xFFB9C7D5, RIGHT);
+
+		var progressY = playerY + 49;
+		var progressBg = new FlxSprite(margin + 12, progressY).makeGraphic(1, 5, 0xFF586574);
+		progressWidth = fullW - 24;
+		progressBg.setGraphicSize(progressWidth, 5);
+		progressBg.updateHitbox();
+		add(progressBg);
+		progressFill = new FlxSprite(margin + 12, progressY).makeGraphic(1, 5, 0xFF69A8F5);
+		progressFill.setGraphicSize(1, 5);
+		progressFill.updateHitbox();
+		add(progressFill);
+
+		style = LyricsVisualStyle.getForMod("");
+		refreshControls();
+	}
+
+	function addPanel(x:Float, y:Float, width:Int, height:Int, color:FlxColor):FlxSprite
+	{
+		var panel = new FlxSprite(x, y).makeGraphic(1, 1, color);
+		panel.setGraphicSize(width, height);
+		panel.updateHitbox();
+		panel.scrollFactor.set();
+		add(panel);
+		return panel;
+	}
+
+	function addLabel(x:Float, y:Float, width:Float, value:String, size:Int, color:FlxColor, alignment:Dynamic):FlxText
+	{
+		var label = new FlxText(x, y, width, value, size);
+		label.setFormat(Paths.font("vcr.ttf"), size, color, alignment);
+		label.scrollFactor.set();
+		add(label);
+		return label;
+	}
+
+	function addButton(x:Float, y:Float, label:String, callback:Void->Void, width:Int, height:Int):PsychUIButton
+	{
+		var button = new PsychUIButton(x, y, label, callback, width, height);
+		button.normalStyle.bgColor = 0xFF344252;
+		button.normalStyle.textColor = FlxColor.WHITE;
+		button.normalStyle.bgAlpha = 0.96;
+		button.hoverStyle.bgColor = 0xFF547495;
+		button.hoverStyle.textColor = FlxColor.WHITE;
+		button.hoverStyle.bgAlpha = 1;
+		button.clickStyle.bgColor = 0xFF3C719D;
+		button.clickStyle.textColor = FlxColor.WHITE;
+		button.clickStyle.bgAlpha = 1;
+		button.text.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER);
+		button.scrollFactor.set();
+		add(button);
+		return button;
+	}
+
+	function loadAvailableMods():Void
+	{
+		mods = [];
+		try
+		{
+			for (folder in Mods.getModDirectories())
+			{
+				if (NativeFileSystem.isDirectory("mods/" + folder + "/songs"))
+					mods.push(folder);
+			}
+		}
+		catch (e:Dynamic)
+		{
+			setStatus("Could not list mod folders: " + Std.string(e));
+		}
+
+		mods.sort(function(a:String, b:String) return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0));
+		if (mods.length == 0)
+		{
+			selectedMod = "";
+			modNameText.text = "No mods found";
+			songNameText.text = "No song";
+			setStatus("Install a mod containing songs/.");
+			refreshControls();
+			return;
+		}
+
+		modIndex = mods.indexOf(previousModDirectory);
+		if (modIndex < 0) modIndex = 0;
+		updateSelectedMod();
+	}
+
+	function changeMod(change:Int):Void
+	{
+		if (mods.length == 0) return;
+		modIndex = (modIndex + change) % mods.length;
+		if (modIndex < 0) modIndex += mods.length;
+		updateSelectedMod();
+	}
+
+	function updateSelectedMod():Void
+	{
+		selectedMod = mods[modIndex];
+		Mods.currentModDirectory = selectedMod;
+		modNameText.text = selectedMod;
+		songs = [];
+		var songRoot = "mods/" + selectedMod + "/songs";
+		try
+		{
+			for (folder in NativeFileSystem.readDirectory(songRoot))
+			{
+				var normalized = Paths.formatToSongPath(folder);
+				var folderPath = songRoot + "/" + normalized;
+				var instPath = folderPath + "/Inst." + Paths.SOUND_EXT;
+				if (NativeFileSystem.isDirectory(folderPath) && NativeFileSystem.exists(instPath) && !songs.contains(normalized))
+					songs.push(normalized);
+			}
+		}
+		catch (e:Dynamic)
+		{
+			setStatus("Could not read this mod's song folders: " + Std.string(e));
+		}
+
+		songs.sort(function(a:String, b:String) return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0));
+		songIndex = 0;
+		selectedSong = "";
+		songNameText.text = songs.length > 0 ? songs[0] : "No songs found";
+		style = LyricsVisualStyle.getForMod(selectedMod);
+		stopAudio();
+		clearPreview();
+		setStatus(songs.length > 0 ? "Choose a song and press RELOAD." : "This mod has no instrumental folders.");
+		refreshControls();
+	}
+
+	function changeSong(change:Int):Void
+	{
+		if (songs.length == 0) return;
+		songIndex = (songIndex + change) % songs.length;
+		if (songIndex < 0) songIndex += songs.length;
+		songNameText.text = songs[songIndex];
+		selectedSong = "";
+		stopAudio();
+		clearPreview();
+		setStatus("Song changed. Press RELOAD to load its lyrics and instrumental.");
+	}
+
+	function reloadSong():Void
+	{
+		if (selectedMod.length == 0 || songs.length == 0)
+		{
+			setStatus("Select a mod and a song first.");
+			return;
+		}
+
+		selectedSong = songs[songIndex];
+		songNameText.text = selectedSong;
+		Mods.currentModDirectory = selectedMod;
+		stopAudio();
+		clearPreview();
+
+		var lyricsPath = "mods/" + selectedMod + "/data/" + selectedSong + "/lyrics.json";
+		if (!NativeFileSystem.exists(lyricsPath))
+		{
+			setStatus("No lyrics.json found for this song.");
+			return;
+		}
+
+		var loaded = LyricsDisplay.readEntries(NativeFileSystem.getContent(lyricsPath));
+		if (loaded == null || loaded.length == 0)
+		{
+			setStatus("The lyrics file is empty or invalid.");
+			return;
+		}
+
+		try
+		{
+			var instrumental:Sound = Paths.inst(selectedSong);
+			if (instrumental == null)
+			{
+				setStatus("The engine could not load this instrumental.");
+				return;
+			}
+
+			audio = new FlxSound();
+			audio.autoDestroy = false;
+			audio.looped = false;
+			audio.loadEmbedded(instrumental);
+			audio.volume = 1;
+			FlxG.sound.list.add(audio);
+			audioLength = audio.length;
+			audio.time = 0;
+			audioPlaying = false;
+			audio.onComplete = function()
+			{
+				audioPlaying = false;
+				if (audio != null)
+				{
+					audio.pause();
+					audio.time = audio.length;
+				}
+				refreshPlaybackUi();
+			};
+
+			previewDisplay = LyricsDisplay.createPreview(loaded, FlxG.camera, style);
+			if (previewDisplay != null)
+			{
+				var margin = 22;
+				var previewY = 124;
+				var previewH = Std.int(FlxG.height * 0.30);
+				previewDisplay.setPreviewBounds(margin + 10, previewY + 28, FlxG.width - margin * 2 - 20, previewH - 38);
+				add(previewDisplay);
+				previewMessage.visible = false;
+			}
+			else
+				previewMessage.visible = true;
+
+			setStatus("Preview ready. Play the instrumental and adjust the live style.");
+		}
+		catch (e:Dynamic)
+		{
+			stopAudio();
+			clearPreview();
+			setStatus("Error loading this song: " + Std.string(e));
+			return;
+		}
+
+		refreshPlaybackUi();
+	}
+
+	function clearPreview():Void
+	{
+		if (previewDisplay != null)
+		{
+			remove(previewDisplay, true);
+			previewDisplay.destroy();
+			previewDisplay = null;
+		}
+		if (previewMessage != null) previewMessage.visible = true;
+	}
+
+	function changeStyle(mutator:Void->Void):Void
+	{
+		if (style == null) style = new LyricsVisualStyle();
+		mutator();
+		LyricsVisualStyle.setForMod(selectedMod, style);
+		if (previewDisplay != null)
+			previewDisplay.setStyle(style);
+		refreshControls();
+		setStatus("Live preview updated. The selected mod profile is active for this session.");
+	}
+
+	function resetStyle():Void
+	{
+		style = LyricsVisualStyle.resetForMod(selectedMod);
+		if (previewDisplay != null)
+			previewDisplay.setStyle(style);
+		refreshControls();
+		setStatus("This mod's visual profile was reset to its default.");
+	}
+
+	function cycleTextColor():Void
+	{
+		changeStyle(function()
+		{
+			var index = TEXT_COLORS.indexOf(style.textColor);
+			style.textColor = TEXT_COLORS[(index + 1) % TEXT_COLORS.length];
+		});
+	}
+
+	function cycleOutlineColor():Void
+	{
+		changeStyle(function()
+		{
+			var index = OUTLINE_COLORS.indexOf(style.outlineColor);
+			style.outlineColor = OUTLINE_COLORS[(index + 1) % OUTLINE_COLORS.length];
+		});
+	}
+
+	function adjustSize(change:Int):Void
+		changeStyle(function() style.fontSize = Std.int(FlxMath.bound(style.fontSize + change, 16, 64)));
+
+	function adjustOutline(change:Float):Void
+		changeStyle(function() style.outlineSize = FlxMath.bound(style.outlineSize + change, 0, 8));
+
+	function cycleAlignment():Void
+	{
+		changeStyle(function()
+		{
+			var index = ALIGNMENTS.indexOf(style.horizontalAlign);
+			style.horizontalAlign = ALIGNMENTS[(index + 1) % ALIGNMENTS.length];
+		});
+	}
+
+	function cycleVertical():Void
+	{
+		changeStyle(function()
+		{
+			var index = VERTICAL_POSITIONS.indexOf(style.verticalAlign);
+			style.verticalAlign = VERTICAL_POSITIONS[(index + 1) % VERTICAL_POSITIONS.length];
+		});
+	}
+
+	function adjustOffset(horizontal:Bool, change:Float):Void
+	{
+		changeStyle(function()
+		{
+			if (horizontal)
+				style.offsetX = FlxMath.bound(style.offsetX + change, -FlxG.width * 0.4, FlxG.width * 0.4);
+			else
+				style.offsetY = FlxMath.bound(style.offsetY + change, -FlxG.height * 0.35, FlxG.height * 0.35);
+		});
+	}
+
+	function cycleInAnimation():Void
+	{
+		changeStyle(function()
+		{
+			var index = IN_ANIMATIONS.indexOf(style.inAnimation);
+			style.inAnimation = IN_ANIMATIONS[(index + 1) % IN_ANIMATIONS.length];
+		});
+	}
+
+	function cycleOutAnimation():Void
+	{
+		changeStyle(function()
+		{
+			var index = OUT_ANIMATIONS.indexOf(style.outAnimation);
+			style.outAnimation = OUT_ANIMATIONS[(index + 1) % OUT_ANIMATIONS.length];
+		});
+	}
+
+	function adjustDuration(isIn:Bool, change:Float):Void
+	{
+		changeStyle(function()
+		{
+			if (isIn)
+				style.inDuration = FlxMath.bound(style.inDuration + change, 0.05, 1.50);
+			else
+				style.outDuration = FlxMath.bound(style.outDuration + change, 0.05, 1.50);
+		});
+	}
+
+	function refreshControls():Void
+	{
+		if (style == null || textColorButton == null) return;
+		var textIndex = TEXT_COLORS.indexOf(style.textColor);
+		var edgeIndex = OUTLINE_COLORS.indexOf(style.outlineColor);
+		if (textIndex < 0) textIndex = 0;
+		if (edgeIndex < 0) edgeIndex = 0;
+
+		textColorButton.label = "TEXT: " + TEXT_COLOR_NAMES[textIndex];
+		outlineColorButton.label = "EDGE: " + OUTLINE_COLOR_NAMES[edgeIndex];
+		sizeMinusButton.label = "SIZE -";
+		sizePlusButton.label = "SIZE +";
+		outlineMinusButton.label = "EDGE -";
+		outlinePlusButton.label = "EDGE +";
+		alignmentButton.label = "ALIGN: " + style.horizontalAlign;
+		verticalButton.label = "VERT: " + style.verticalAlign;
+		inAnimationButton.label = "IN: " + style.inAnimation;
+		outAnimationButton.label = "OUT: " + style.outAnimation;
+		inDurationMinusButton.label = "IN -";
+		inDurationPlusButton.label = "IN +";
+		outDurationMinusButton.label = "OUT -";
+		outDurationPlusButton.label = "OUT +";
+	}
+
+	function togglePlayback():Void
+	{
+		if (audio == null)
+		{
+			setStatus("Load a song with lyrics first.");
+			return;
+		}
+		if (audioPlaying)
+		{
+			audio.pause();
+			audioPlaying = false;
+		}
+		else
+		{
+			if (audio.time >= audio.length) audio.time = 0;
+			audio.play();
+			audioPlaying = true;
+		}
+		refreshPlaybackUi();
+	}
+
+	function seekAudio(delta:Float, resume:Bool):Void
+	{
+		if (audio == null) return;
+		var shouldResume = resume && audioPlaying;
+		audio.pause();
+		audio.time = FlxMath.bound(audio.time + delta, 0, audio.length);
+		if (shouldResume)
+			audio.play();
+		else
+			audioPlaying = false;
+		if (previewDisplay != null)
+			previewDisplay.setPreviewTime(audio.time);
+		refreshPlaybackUi();
+	}
+
+	function stopAudio():Void
+	{
+		audioPlaying = false;
+		if (audio != null)
+		{
+			audio.stop();
+			FlxG.sound.list.remove(audio);
+			audio.destroy();
+			audio = null;
+		}
+		audioLength = 0;
+		refreshPlaybackUi();
+	}
+
+	function refreshPlaybackUi():Void
+	{
+		if (currentTimeText == null) return;
+		var time = audio != null ? Std.int(Math.max(0, Math.round(audio.time))) : 0;
+		currentTimeText.text = formatTime(time);
+		durationText.text = formatTime(audioLength);
+		if (playButton != null) playButton.label = audioPlaying ? "PAUSE" : "PLAY";
+
+		var percent:Float = audio != null && audioLength > 0 ? FlxMath.bound(audio.time / audioLength, 0, 1) : 0;
+		progressFill.setGraphicSize(Std.int(Math.max(1, progressWidth * percent)), 5);
+		progressFill.updateHitbox();
+	}
+
+	function formatTime(milliseconds:Float):String
+	{
+		var total = Std.int(Math.max(0, Math.round(milliseconds)));
+		var minutes = Std.int(total / 60000);
+		var seconds = Std.int((total % 60000) / 1000);
+		var millis = total % 1000;
+		return StringTools.lpad(Std.string(minutes), "0", 2) + ":" + StringTools.lpad(Std.string(seconds), "0", 2) + "." +
+			StringTools.lpad(Std.string(millis), "0", 3);
+	}
+
+	function setStatus(value:String):Void
+	{
+		if (statusText != null) statusText.text = value;
+	}
+
+	override public function update(elapsed:Float):Void
+	{
+		if (previewDisplay != null && audio != null)
+			previewDisplay.setPreviewTime(audio.time);
+		super.update(elapsed);
+
+		if (audio != null)
+			refreshPlaybackUi();
+
+		if (controls.BACK)
+			onBack();
+	}
+
+	function onBack():Void
+	{
+		stopAudio();
+		MusicBeatState.switchState(new MasterEditorMenu());
+	}
+
+	override public function destroy():Void
+	{
+		stopAudio();
+		if (previewDisplay != null)
+		{
+			remove(previewDisplay, true);
+			previewDisplay.destroy();
+			previewDisplay = null;
+		}
+		Mods.currentModDirectory = previousModDirectory;
+		super.destroy();
+	}
+}
