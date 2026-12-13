@@ -155,6 +155,7 @@ class LyricsAudioPreview
 		isPlaying = true;
 	}
 
+	/** Restarts the instrumental and every loaded vocal track together, then resumes playback. */
 	public function restart():Void
 	{
 		if (instrumental == null) return;
