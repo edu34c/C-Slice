@@ -4,7 +4,7 @@ import backend.Mods;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.math.FlxMath;
-import flixel.sound.FlxSound;
+import flixel.system.FlxSound;
 import flixel.text.FlxText;
 import flixel.text.FlxTextAlign;
 import flixel.util.FlxColor;
@@ -306,6 +306,7 @@ class LyricsEditorState extends MusicBeatState
 		editingIndex = -1;
 		lineOffset = 0;
 		timeInput.text = "00:00.000";
+		lyricInput.text = "";
 		setStatus(songs.length > 0 ? 'Found ${songs.length} song(s). Press RELOAD SONG.' : 'This mod has no song folders with an instrumental.');
 		refreshLineList();
 	}
@@ -354,6 +355,13 @@ class LyricsEditorState extends MusicBeatState
 		Mods.currentModDirectory = selectedMod;
 
 		stopAudio();
+		entries = [];
+		nextOrder = 0;
+		editingIndex = -1;
+		lineOffset = 0;
+		lyricInput.text = "";
+		timeInput.text = "00:00.000";
+		refreshLineList();
 		try
 		{
 			var instPath = 'mods/$selectedMod/songs/$selectedSong/Inst.${Paths.SOUND_EXT}';
@@ -436,10 +444,10 @@ class LyricsEditorState extends MusicBeatState
 				var rawTime:Dynamic = Reflect.field(item, "time");
 				var rawText:Dynamic = Reflect.field(item, "text");
 				if (rawTime == null || rawText == null) continue;
-				var lineTime:Int = Std.int(Std.parseFloat(Std.string(rawTime)));
+				var parsedTime:Float = Std.parseFloat(Std.string(rawTime));
 				var lineText:String = Std.string(rawText);
-				if (lineTime < 0 || lineText.length == 0) continue;
-				entries.push({time: lineTime, text: lineText, order: index});
+				if (Math.isNaN(parsedTime) || parsedTime < 0 || StringTools.trim(lineText).length == 0) continue;
+				entries.push({time: Std.int(parsedTime), text: lineText, order: index});
 				index++;
 			}
 			nextOrder = index;
