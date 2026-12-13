@@ -18,6 +18,7 @@ typedef RuntimeLyricsEntry = {
 
 /**
  * Lightweight gameplay reader for a song's data/<song>/lyrics.json.
+ * The time field is an integer millisecond offset from the instrumental's start.
  * It loads once and advances through sorted timestamps without rescanning the array.
  */
 class LyricsDisplay extends FlxText
