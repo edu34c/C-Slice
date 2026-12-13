@@ -332,7 +332,16 @@ class LyricsVisualEditorState extends MusicBeatState
 			return;
 		}
 
-		var loaded = LyricsDisplay.readEntries(NativeFileSystem.getContent(lyricsPath));
+		var loaded:Array<Dynamic> = null;
+		try
+		{
+			loaded = LyricsDisplay.readEntries(NativeFileSystem.getContent(lyricsPath));
+		}
+		catch (e:Dynamic)
+		{
+			setStatus("Could not read the lyrics file: " + Std.string(e));
+			return;
+		}
 		if (loaded == null || loaded.length == 0)
 		{
 			setStatus("The lyrics file is empty or invalid.");
