@@ -47,6 +47,7 @@ class LyricsVisualEditorState extends MusicBeatState
 
 	var entries:Array<Dynamic> = [];
 	var style:LyricsVisualStyle;
+	var lastSavedStyleSnapshot:String = "";
 	var audio:FlxSound;
 	var audioPlaying:Bool = false;
 	var audioLength:Float = 0;
@@ -99,6 +100,15 @@ class LyricsVisualEditorState extends MusicBeatState
 	var toastDetail:FlxText;
 	var toastAge:Float = 0;
 	var toastTargetY:Float = 0;
+
+	var exitPromptOpen:Bool = false;
+	var exitPromptOverlay:FlxSprite;
+	var exitPromptPanel:FlxSprite;
+	var exitPromptTitle:FlxText;
+	var exitPromptDetail:FlxText;
+	var exitPromptKeepButton:PsychUIButton;
+	var exitPromptExitButton:PsychUIButton;
+	var exitPromptBlocked:Array<Dynamic> = [];
 
 	override public function create()
 	{
@@ -225,6 +235,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		add(progressFill);
 
 		style = LyricsVisualStyle.getGlobal();
+		lastSavedStyleSnapshot = getStyleSnapshot();
 		refreshControls();
 		refreshAvailableFonts();
 	}
@@ -447,6 +458,22 @@ class LyricsVisualEditorState extends MusicBeatState
 			previewDisplay = null;
 		}
 		if (previewMessage != null) previewMessage.visible = true;
+	}
+
+
+	function getStyleSnapshot():String
+	{
+		if (style == null) return "";
+		var fields = Reflect.fields(style);
+		fields.sort(Reflect.compare);
+		var values:Array<String> = [];
+		for (field in fields) values.push(field + "=" + Std.string(Reflect.field(style, field)));
+		return values.join("|");
+	}
+
+	function hasUnsavedStyleChanges():Bool
+	{
+		return getStyleSnapshot() != lastSavedStyleSnapshot;
 	}
 
 	function showSaveToast(title:String, detail:String = ""):Void
@@ -721,13 +748,17 @@ class LyricsVisualEditorState extends MusicBeatState
 		setStatus("Font preview updated. Press SAVE CHANGES to keep it globally.");
 	}
 
-	function saveChanges():Void
+	function saveChanges():Bool
 	{
 		if (style.fontFile != null && style.fontFile.length > 0 && !NativeFileSystem.exists(style.fontFile)) style.fontFile = "";
 		if (LyricsVisualStyle.saveGlobal(style))
+		{
+			lastSavedStyleSnapshot = getStyleSnapshot();
 			showSaveToast("CHANGES SAVED");
-		else
-			setStatus("Could not save the global style. Your preview remains available in this editor.");
+			return true;
+		}
+		setStatus("Could not save the global style. Your preview remains available in this editor.");
+		return false;
 	}
 
 	function restartAudio():Void
@@ -858,14 +889,114 @@ class LyricsVisualEditorState extends MusicBeatState
 			refreshPlaybackUi();
 		}
 
-		if (controls.BACK)
+		if (!exitPromptOpen && controls.BACK)
 			onBack();
+	}
+
+
+	function openExitPrompt():Void
+	{
+		if (exitPromptOpen) return;
+		exitPromptOpen = true;
+		exitPromptBlocked = [];
+		for (member in members)
+		{
+			if (member != null)
+			{
+				member.active = false;
+				exitPromptBlocked.push(member);
+			}
+		}
+
+		var panelW:Int = Std.int(Math.min(460, FlxG.width - 28));
+		var panelH:Int = 166;
+		var panelX:Float = (FlxG.width - panelW) * 0.5;
+		var panelY:Float = (FlxG.height - panelH) * 0.5;
+
+		exitPromptOverlay = new FlxSprite().makeGraphic(1, 1, 0x99000000);
+		exitPromptOverlay.setGraphicSize(FlxG.width, FlxG.height);
+		exitPromptOverlay.updateHitbox();
+		exitPromptOverlay.scrollFactor.set();
+		add(exitPromptOverlay);
+
+		exitPromptPanel = new FlxSprite(panelX, panelY).makeGraphic(panelW, panelH, FlxColor.TRANSPARENT);
+		FlxSpriteUtil.drawRoundRect(exitPromptPanel, 0, 0, panelW, panelH, 16, 16, FlxColor.WHITE);
+		exitPromptPanel.scrollFactor.set();
+		add(exitPromptPanel);
+
+		exitPromptTitle = new FlxText(panelX + 12, panelY + 16, panelW - 24, "¿ESTA SEGURO DE SALIR?", 17);
+		exitPromptTitle.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.BLACK, CENTER);
+		exitPromptTitle.scrollFactor.set();
+		add(exitPromptTitle);
+
+		exitPromptDetail = new FlxText(panelX + 14, panelY + 53, panelW - 28, "Aún no has guardado los cambios.", 12);
+		exitPromptDetail.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.BLACK, CENTER);
+		exitPromptDetail.scrollFactor.set();
+		add(exitPromptDetail);
+
+		var buttonW:Int = Std.int((panelW - 42) / 2);
+		var buttonY:Float = panelY + 104;
+		exitPromptKeepButton = addButton(panelX + 14, buttonY, "GUARDAR Y SALIR", function()
+		{
+			if (saveChanges()) finishExit();
+		}, buttonW, 42);
+		exitPromptKeepButton.text.setFormat(Paths.font("vcr.ttf"), 10, FlxColor.BLACK, CENTER);
+		exitPromptKeepButton.normalStyle.bgColor = FlxColor.WHITE;
+		exitPromptKeepButton.normalStyle.textColor = FlxColor.BLACK;
+		exitPromptKeepButton.hoverStyle.bgColor = 0xFFE4E8EC;
+		exitPromptKeepButton.hoverStyle.textColor = FlxColor.BLACK;
+		exitPromptKeepButton.clickStyle.bgColor = 0xFFCDD4DB;
+		exitPromptKeepButton.clickStyle.textColor = FlxColor.BLACK;
+
+		exitPromptExitButton = addButton(panelX + panelW - buttonW - 14, buttonY, "SALIR", function()
+		{
+			finishExit();
+		}, buttonW, 42);
+		exitPromptExitButton.text.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER);
+		exitPromptExitButton.normalStyle.bgColor = 0xFFD94343;
+		exitPromptExitButton.normalStyle.textColor = FlxColor.WHITE;
+		exitPromptExitButton.hoverStyle.bgColor = 0xFFB92F2F;
+		exitPromptExitButton.hoverStyle.textColor = FlxColor.WHITE;
+		exitPromptExitButton.clickStyle.bgColor = 0xFF8F2020;
+		exitPromptExitButton.clickStyle.textColor = FlxColor.WHITE;
+	}
+
+	function closeExitPrompt():Void
+	{
+		exitPromptOpen = false;
+		for (member in exitPromptBlocked)
+			if (member != null) member.active = true;
+		exitPromptBlocked = [];
+		if (exitPromptOverlay != null) remove(exitPromptOverlay, true);
+		if (exitPromptPanel != null) remove(exitPromptPanel, true);
+		if (exitPromptTitle != null) remove(exitPromptTitle, true);
+		if (exitPromptDetail != null) remove(exitPromptDetail, true);
+		if (exitPromptKeepButton != null) remove(exitPromptKeepButton, true);
+		if (exitPromptExitButton != null) remove(exitPromptExitButton, true);
+		exitPromptOverlay = null;
+		exitPromptPanel = null;
+		exitPromptTitle = null;
+		exitPromptDetail = null;
+		exitPromptKeepButton = null;
+		exitPromptExitButton = null;
+	}
+
+	function finishExit():Void
+	{
+		closeExitPrompt();
+		stopAudio();
+		MusicBeatState.switchState(new MasterEditorMenu());
 	}
 
 	function onBack():Void
 	{
-		stopAudio();
-		MusicBeatState.switchState(new MasterEditorMenu());
+		if (exitPromptOpen) return;
+		if (hasUnsavedStyleChanges())
+		{
+			openExitPrompt();
+			return;
+		}
+		finishExit();
 	}
 
 	override public function destroy():Void
