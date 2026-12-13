@@ -46,7 +46,16 @@ class LyricsDisplay extends FlxText
 		var lyricsPath = Paths.getPath('data/$formattedSong/lyrics.json');
 		if (lyricsPath == null || !NativeFileSystem.exists(lyricsPath)) return null;
 
-		var loaded = readEntries(NativeFileSystem.getContent(lyricsPath));
+		var loaded:Array<RuntimeLyricsEntry> = null;
+		try
+		{
+			loaded = readEntries(NativeFileSystem.getContent(lyricsPath));
+		}
+		catch (e:Dynamic)
+		{
+			trace('Lyrics file could not be read for "' + songName + '": ' + Std.string(e));
+			return null;
+		}
 		if (loaded == null || loaded.length == 0) return null;
 
 		return new LyricsDisplay(loaded, hudCamera, LyricsVisualStyle.getForMod(Mods.currentModDirectory), false);
@@ -164,7 +173,7 @@ class LyricsDisplay extends FlxText
 		{
 			case "TOP": baseY = areaY + areaHeight * 0.18 + style.offsetY;
 			case "CENTER": baseY = areaY + areaHeight * 0.45 + style.offsetY;
-			default: baseY = areaY + areaHeight * 0.73 + style.offsetY;
+			default: baseY = areaY + areaHeight * 0.77 + style.offsetY;
 		}
 		x = baseX;
 		y = baseY;
