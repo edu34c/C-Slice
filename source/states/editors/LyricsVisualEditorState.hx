@@ -84,6 +84,8 @@ class LyricsVisualEditorState extends MusicBeatState
 	var outDurationPlusButton:PsychUIButton;
 	var previewDisplay:LyricsDisplay;
 	var fontButton:PsychUIButton;
+	var textOpacityValueText:FlxText;
+	var backgroundOpacityValueText:FlxText;
 	var textOpacityMinusButton:PsychUIButton;
 	var textOpacityPlusButton:PsychUIButton;
 	var backgroundToggleButton:PsychUIButton;
@@ -186,12 +188,12 @@ class LyricsVisualEditorState extends MusicBeatState
 		addLabel(margin + 260, y4 + 7, Math.max(50, fullW - 410), "ONE GLOBAL STYLE FOR ALL MODS", 11, 0xFF98A7B7, LEFT);
 
 		var y5 = y4 + rowGap;
-		addLabel(margin + 10, y5 + 7, 104, "TEXT OPACITY", 11, 0xFFB9C7D5, LEFT);
+		textOpacityValueText = addLabel(margin + 10, y5 + 7, 104, "TEXT 100%", 11, 0xFFB9C7D5, LEFT);
 		textOpacityMinusButton = addButton(margin + 116, y5, "-", function() adjustTextOpacity(-0.1), 36, 29);
 		textOpacityPlusButton = addButton(margin + 156, y5, "+", function() adjustTextOpacity(0.1), 36, 29);
 		backgroundToggleButton = addButton(margin + 210, y5, "BG: OFF", toggleBackground, 82, 29);
 		backgroundColorButton = addButton(margin + 300, y5, "BG: BLACK", cycleBackgroundColor, 112, 29);
-		addLabel(margin + 425, y5 + 7, 94, "BG OPACITY", 11, 0xFFB9C7D5, LEFT);
+		backgroundOpacityValueText = addLabel(margin + 425, y5 + 7, 94, "BG 55%", 11, 0xFFB9C7D5, LEFT);
 		backgroundOpacityMinusButton = addButton(margin + 520, y5, "-", function() adjustBackgroundOpacity(-0.1), 36, 29);
 		backgroundOpacityPlusButton = addButton(margin + 560, y5, "+", function() adjustBackgroundOpacity(0.1), 36, 29);
 
@@ -583,7 +585,8 @@ class LyricsVisualEditorState extends MusicBeatState
 		outDurationMinusButton.label = "OUT -";
 		outDurationPlusButton.label = "OUT +";
 		if (fontButton != null) fontButton.label = "FONT: " + (style.fontFile == null || style.fontFile.length == 0 ? "VCR" : style.fontFile.substr(style.fontFile.lastIndexOf("/") + 1));
-		if (textOpacityMinusButton != null) textOpacityMinusButton.label = "TEXT " + Std.int(Math.round(style.textOpacity * 100)) + "% -";
+		if (textOpacityValueText != null) textOpacityValueText.text = "TEXT " + Std.int(Math.round(style.textOpacity * 100)) + "%";
+		if (textOpacityMinusButton != null) textOpacityMinusButton.label = "-";
 		if (textOpacityPlusButton != null) textOpacityPlusButton.label = "+";
 		if (backgroundToggleButton != null) backgroundToggleButton.label = style.backgroundEnabled ? "BG: ON" : "BG: OFF";
 		if (backgroundColorButton != null)
@@ -592,7 +595,8 @@ class LyricsVisualEditorState extends MusicBeatState
 			if (bgIndex < 0) bgIndex = 0;
 			backgroundColorButton.label = "BG: " + BACKGROUND_COLOR_NAMES[bgIndex];
 		}
-		if (backgroundOpacityMinusButton != null) backgroundOpacityMinusButton.label = "BG " + Std.int(Math.round(style.backgroundOpacity * 100)) + "% -";
+		if (backgroundOpacityValueText != null) backgroundOpacityValueText.text = "BG " + Std.int(Math.round(style.backgroundOpacity * 100)) + "%";
+		if (backgroundOpacityMinusButton != null) backgroundOpacityMinusButton.label = "-";
 		if (backgroundOpacityPlusButton != null) backgroundOpacityPlusButton.label = "+";
 	}
 
