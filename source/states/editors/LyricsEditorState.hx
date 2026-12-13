@@ -78,6 +78,7 @@ class LyricsEditorState extends MusicBeatState
 
 	var exitPromptOpen:Bool = false;
 	var exitPromptOverlay:FlxSprite;
+	var exitPromptTouchBlockers:Array<PsychUIButton> = [];
 	var exitPromptPanel:FlxSprite;
 	var exitPromptTitle:FlxText;
 	var exitPromptDetail:FlxText;
@@ -950,6 +951,21 @@ class LyricsEditorState extends MusicBeatState
 	}
 
 
+	function addExitPromptTouchBlocker(x:Float, y:Float, width:Int, height:Int):Void
+	{
+		if (width <= 0 || height <= 0) return;
+		var blocker = new PsychUIButton(x, y, "", function() {}, width, height);
+		blocker.bg.alpha = 0;
+		blocker.text.alpha = 0;
+		blocker.normalStyle.bgAlpha = 0;
+		blocker.hoverStyle.bgAlpha = 0;
+		blocker.clickStyle.bgAlpha = 0;
+		blocker.broadcastButtonEvent = false;
+		blocker.scrollFactor.set();
+		add(blocker);
+		exitPromptTouchBlockers.push(blocker);
+	}
+
 	function openExitPrompt():Void
 	{
 		if (exitPromptOpen) return;
@@ -974,6 +990,16 @@ class LyricsEditorState extends MusicBeatState
 		exitPromptOverlay.updateHitbox();
 		exitPromptOverlay.scrollFactor.set();
 		add(exitPromptOverlay);
+
+		// These invisible buttons consume taps everywhere outside/inside the
+		// dialog's empty areas. The real dialog buttons are added afterwards,
+		// so they retain priority and remain usable.
+		exitPromptTouchBlockers = [];
+		addExitPromptTouchBlocker(0, 0, FlxG.width, Std.int(panelY));
+		addExitPromptTouchBlocker(0, panelY + panelH, FlxG.width, Std.int(FlxG.height - panelY - panelH));
+		addExitPromptTouchBlocker(0, panelY, Std.int(panelX), panelH);
+		addExitPromptTouchBlocker(panelX + panelW, panelY, Std.int(FlxG.width - panelX - panelW), panelH);
+		addExitPromptTouchBlocker(panelX, panelY, panelW, panelH);
 
 		exitPromptPanel = new FlxSprite(panelX, panelY).makeGraphic(panelW, panelH, FlxColor.TRANSPARENT);
 		FlxSpriteUtil.drawRoundRect(exitPromptPanel, 0, 0, panelW, panelH, 16, 16, FlxColor.WHITE);
@@ -1023,6 +1049,9 @@ class LyricsEditorState extends MusicBeatState
 		for (blocked in exitPromptBlocked)
 			if (blocked != null && blocked.target != null) blocked.target.active = blocked.wasActive;
 		exitPromptBlocked = [];
+		for (blocker in exitPromptTouchBlockers)
+			if (blocker != null) { remove(blocker, true); blocker.destroy(); }
+		exitPromptTouchBlockers = [];
 		if (exitPromptOverlay != null) { remove(exitPromptOverlay, true); exitPromptOverlay.destroy(); }
 		if (exitPromptPanel != null) { remove(exitPromptPanel, true); exitPromptPanel.destroy(); }
 		if (exitPromptTitle != null) { remove(exitPromptTitle, true); exitPromptTitle.destroy(); }
