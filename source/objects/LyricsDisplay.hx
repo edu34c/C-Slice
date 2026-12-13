@@ -207,7 +207,7 @@ class LyricsDisplay extends FlxText
 		var contentX = x;
 		switch (style.horizontalAlign)
 		{
-			case "LEFT":
+			case "LEFT": contentX += 0;
 			case "RIGHT": contentX += Math.max(0, width - contentWidth);
 			default: contentX += Math.max(0, (width - contentWidth) * 0.5);
 		}
