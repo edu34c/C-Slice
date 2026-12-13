@@ -4,9 +4,8 @@ import backend.Mods;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.math.FlxMath;
-import flixel.system.FlxSound;
+import flixel.sound.FlxSound;
 import flixel.text.FlxText;
-import flixel.text.FlxTextAlign;
 import flixel.util.FlxColor;
 import backend.Paths;
 import backend.ui.PsychUIButton;
@@ -203,7 +202,7 @@ class LyricsEditorState extends MusicBeatState
 		return panel;
 	}
 
-	function addLabel(x:Float, y:Float, width:Float, value:String, size:Int, color:FlxColor, alignment:FlxTextAlign):FlxText
+	function addLabel(x:Float, y:Float, width:Float, value:String, size:Int, color:FlxColor, alignment:Dynamic):FlxText
 	{
 		var label = new FlxText(x, y, width, value, size);
 		label.setFormat(Paths.font("vcr.ttf"), size, color, alignment);
