@@ -1020,12 +1020,12 @@ class LyricsEditorState extends MusicBeatState
 		for (member in exitPromptBlocked)
 			if (member != null) member.active = true;
 		exitPromptBlocked = [];
-		if (exitPromptOverlay != null) exitPromptOverlay.destroy();
-		if (exitPromptPanel != null) exitPromptPanel.destroy();
-		if (exitPromptTitle != null) exitPromptTitle.destroy();
-		if (exitPromptDetail != null) exitPromptDetail.destroy();
-		if (exitPromptKeepButton != null) exitPromptKeepButton.destroy();
-		if (exitPromptExitButton != null) exitPromptExitButton.destroy();
+		if (exitPromptOverlay != null) { remove(exitPromptOverlay, true); exitPromptOverlay.destroy(); }
+		if (exitPromptPanel != null) { remove(exitPromptPanel, true); exitPromptPanel.destroy(); }
+		if (exitPromptTitle != null) { remove(exitPromptTitle, true); exitPromptTitle.destroy(); }
+		if (exitPromptDetail != null) { remove(exitPromptDetail, true); exitPromptDetail.destroy(); }
+		if (exitPromptKeepButton != null) { remove(exitPromptKeepButton, true); exitPromptKeepButton.destroy(); }
+		if (exitPromptExitButton != null) { remove(exitPromptExitButton, true); exitPromptExitButton.destroy(); }
 		exitPromptOverlay = null;
 		exitPromptPanel = null;
 		exitPromptTitle = null;
