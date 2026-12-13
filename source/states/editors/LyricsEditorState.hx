@@ -43,6 +43,7 @@ class LyricsEditorState extends MusicBeatState
 	var songIndex:Int = 0;
 
 	var entries:Array<LyricsEditorEntry> = [];
+	var lastExportedSnapshot:String = "";
 	var nextOrder:Int = 0;
 	var editingIndex:Int = -1;
 	var lineOffset:Int = 0;
@@ -74,6 +75,15 @@ class LyricsEditorState extends MusicBeatState
 	var toastDetail:FlxText;
 	var toastAge:Float = 0;
 	var toastTargetY:Float = 0;
+
+	var exitPromptOpen:Bool = false;
+	var exitPromptOverlay:FlxSprite;
+	var exitPromptPanel:FlxSprite;
+	var exitPromptTitle:FlxText;
+	var exitPromptDetail:FlxText;
+	var exitPromptKeepButton:PsychUIButton;
+	var exitPromptExitButton:PsychUIButton;
+	var exitPromptBlocked:Array<Dynamic> = [];
 
 	var listPreviousButton:PsychUIButton;
 	var listNextButton:PsychUIButton;
@@ -453,6 +463,7 @@ class LyricsEditorState extends MusicBeatState
 			timeInput.text = "00:00.000";
 			lyricInput.text = "";
 			setStatus('No lyrics.json found. Create lines and export to saves/.');
+			lastExportedSnapshot = getLyricsSnapshot();
 			return;
 		}
 
@@ -494,6 +505,7 @@ class LyricsEditorState extends MusicBeatState
 		lyricInput.text = "";
 		timeInput.text = "00:00.000";
 		refreshLineList();
+		lastExportedSnapshot = getLyricsSnapshot();
 	}
 
 	function sortEntries():Void
@@ -651,6 +663,26 @@ class LyricsEditorState extends MusicBeatState
 		setStatus("Selected lyric line deleted.");
 	}
 
+
+	function getLyricsSnapshot():String
+	{
+		var snapshot:Array<Dynamic> = [];
+		for (entry in entries) snapshot.push({time: entry.time, text: entry.text});
+		return Json.stringify(snapshot);
+	}
+
+	function hasUnexportedChanges():Bool
+	{
+		if (getLyricsSnapshot() != lastExportedSnapshot) return true;
+		if (lyricInput != null && StringTools.trim(lyricInput.text == null ? "" : lyricInput.text).length > 0) return true;
+		if (editingIndex >= 0 && editingIndex < entries.length)
+		{
+			var entry = entries[editingIndex];
+			if (lyricInput.text != entry.text || timeInput.text != formatTime(entry.time)) return true;
+		}
+		return false;
+	}
+
 	function showSaveToast(title:String, detail:String = ""):Void
 	{
 		if (toastPanel == null)
@@ -715,22 +747,17 @@ class LyricsEditorState extends MusicBeatState
 		}
 	}
 
-	function exportLyrics():Void
+	function exportLyrics():Bool
 	{
 		if (selectedMod.length == 0 || selectedSong.length == 0)
 		{
 			setStatus("Select and reload a song before exporting.");
-			return;
-		}
-		if (entries.length == 0)
-		{
-			setStatus("There are no lyric lines to export.");
-			return;
+			return false;
 		}
 		if (StringTools.trim(lyricInput.text == null ? "" : lyricInput.text).length > 0)
 		{
 			setStatus("Finish the current line with SYNC or APPLY before exporting.");
-			return;
+			return false;
 		}
 
 		sortEntries();
@@ -747,14 +774,18 @@ class LyricsEditorState extends MusicBeatState
 		{
 			showSaveToast("SUCCESSFUL EXPORT!", exportPath);
 			setStatus("Export verified. Copy the JSON to the selected mod's data/song folder.");
+			lastExportedSnapshot = getLyricsSnapshot();
+			return true;
 		}
 		else
 		{
 			showSaveToast("EXPORT FAILED");
 			setStatus("The JSON could not be written and verified in the save folder.");
+			return false;
 		}
 		#else
 		setStatus("Export is unavailable on this target because file-system access is disabled.");
+		return false;
 		#end
 	}
 
@@ -911,14 +942,114 @@ class LyricsEditorState extends MusicBeatState
 			refreshPlaybackUi();
 		}
 
-		if (PsychUIInputText.focusOn == null && controls.BACK)
+		if (!exitPromptOpen && PsychUIInputText.focusOn == null && controls.BACK)
 			onBack();
+	}
+
+
+	function openExitPrompt():Void
+	{
+		if (exitPromptOpen) return;
+		exitPromptOpen = true;
+		exitPromptBlocked = [];
+		for (member in members)
+		{
+			if (member != null)
+			{
+				member.active = false;
+				exitPromptBlocked.push(member);
+			}
+		}
+
+		var panelW:Int = Std.int(Math.min(460, FlxG.width - 28));
+		var panelH:Int = 166;
+		var panelX:Float = (FlxG.width - panelW) * 0.5;
+		var panelY:Float = (FlxG.height - panelH) * 0.5;
+
+		exitPromptOverlay = new FlxSprite().makeGraphic(1, 1, 0x99000000);
+		exitPromptOverlay.setGraphicSize(FlxG.width, FlxG.height);
+		exitPromptOverlay.updateHitbox();
+		exitPromptOverlay.scrollFactor.set();
+		add(exitPromptOverlay);
+
+		exitPromptPanel = new FlxSprite(panelX, panelY).makeGraphic(panelW, panelH, FlxColor.TRANSPARENT);
+		FlxSpriteUtil.drawRoundRect(exitPromptPanel, 0, 0, panelW, panelH, 16, 16, FlxColor.WHITE);
+		exitPromptPanel.scrollFactor.set();
+		add(exitPromptPanel);
+
+		exitPromptTitle = new FlxText(panelX + 12, panelY + 16, panelW - 24, "¿ESTA SEGURO DE SALIR?", 17);
+		exitPromptTitle.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.BLACK, CENTER);
+		exitPromptTitle.scrollFactor.set();
+		add(exitPromptTitle);
+
+		exitPromptDetail = new FlxText(panelX + 14, panelY + 53, panelW - 28, "Aún no has exportado tus cambios.", 12);
+		exitPromptDetail.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.BLACK, CENTER);
+		exitPromptDetail.scrollFactor.set();
+		add(exitPromptDetail);
+
+		var buttonW:Int = Std.int((panelW - 42) / 2);
+		var buttonY:Float = panelY + 104;
+		exitPromptKeepButton = addButton(panelX + 14, buttonY, "EXPORTAR Y SALIR", function()
+		{
+			if (exportLyrics()) finishExit();
+		}, buttonW, 42);
+		exitPromptKeepButton.text.setFormat(Paths.font("vcr.ttf"), 10, FlxColor.BLACK, CENTER);
+		exitPromptKeepButton.normalStyle.bgColor = FlxColor.WHITE;
+		exitPromptKeepButton.normalStyle.textColor = FlxColor.BLACK;
+		exitPromptKeepButton.hoverStyle.bgColor = 0xFFE4E8EC;
+		exitPromptKeepButton.hoverStyle.textColor = FlxColor.BLACK;
+		exitPromptKeepButton.clickStyle.bgColor = 0xFFCDD4DB;
+		exitPromptKeepButton.clickStyle.textColor = FlxColor.BLACK;
+
+		exitPromptExitButton = addButton(panelX + panelW - buttonW - 14, buttonY, "SALIR", function()
+		{
+			finishExit();
+		}, buttonW, 42);
+		exitPromptExitButton.text.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER);
+		exitPromptExitButton.normalStyle.bgColor = 0xFFD94343;
+		exitPromptExitButton.normalStyle.textColor = FlxColor.WHITE;
+		exitPromptExitButton.hoverStyle.bgColor = 0xFFB92F2F;
+		exitPromptExitButton.hoverStyle.textColor = FlxColor.WHITE;
+		exitPromptExitButton.clickStyle.bgColor = 0xFF8F2020;
+		exitPromptExitButton.clickStyle.textColor = FlxColor.WHITE;
+	}
+
+	function closeExitPrompt():Void
+	{
+		exitPromptOpen = false;
+		for (member in exitPromptBlocked)
+			if (member != null) member.active = true;
+		exitPromptBlocked = [];
+		if (exitPromptOverlay != null) exitPromptOverlay.destroy();
+		if (exitPromptPanel != null) exitPromptPanel.destroy();
+		if (exitPromptTitle != null) exitPromptTitle.destroy();
+		if (exitPromptDetail != null) exitPromptDetail.destroy();
+		if (exitPromptKeepButton != null) exitPromptKeepButton.destroy();
+		if (exitPromptExitButton != null) exitPromptExitButton.destroy();
+		exitPromptOverlay = null;
+		exitPromptPanel = null;
+		exitPromptTitle = null;
+		exitPromptDetail = null;
+		exitPromptKeepButton = null;
+		exitPromptExitButton = null;
+	}
+
+	function finishExit():Void
+	{
+		closeExitPrompt();
+		stopAudio();
+		MusicBeatState.switchState(new MasterEditorMenu());
 	}
 
 	function onBack():Void
 	{
-		stopAudio();
-		MusicBeatState.switchState(new MasterEditorMenu());
+		if (exitPromptOpen) return;
+		if (hasUnexportedChanges())
+		{
+			openExitPrompt();
+			return;
+		}
+		finishExit();
 	}
 
 	override public function destroy()
