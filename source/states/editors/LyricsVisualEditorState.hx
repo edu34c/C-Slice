@@ -561,7 +561,9 @@ class LyricsVisualEditorState extends MusicBeatState
 						if (NativeFileSystem.exists(fullPath) && !availableFonts.contains(fullPath)) availableFonts.push(fullPath);
 					}
 				}
-			}		catch (e:Dynamic) trace("Could not scan mod fonts: " + Std.string(e));
+			}
+		}
+		catch (e:Dynamic) trace("Could not scan mod fonts: " + Std.string(e));
 		availableFonts.sort(function(a:String, b:String) return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0));
 		if (style != null && style.fontFile != null && style.fontFile.length > 0 && !NativeFileSystem.exists(style.fontFile)) style.fontFile = "";
 		refreshControls();
