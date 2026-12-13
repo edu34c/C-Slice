@@ -73,9 +73,12 @@ class LyricsAudioPreview
 				}
 				var p1 = Reflect.field(data, "player1");
 				var p2 = Reflect.field(data, "player2");
-				if (p1 != null) result[0] = Std.string(p1);
-				if (p2 != null) result[1] = Std.string(p2);
-				break;
+				if (p1 != null || p2 != null)
+				{
+					if (p1 != null) result[0] = Std.string(p1);
+					if (p2 != null) result[1] = Std.string(p2);
+					break;
+				}
 			}
 		}
 		catch (e:Dynamic) trace("Could not read chart characters for lyric preview: " + Std.string(e));
