@@ -4,6 +4,7 @@ import flixel.FlxObject;
 import flixel.input.keyboard.FlxKey;
 import flixel.util.FlxDestroyUtil;
 import flash.events.KeyboardEvent;
+import flash.events.TextEvent;
 import lime.system.Clipboard;
 
 enum abstract AccentCode(Int) from Int from UInt to Int to UInt
@@ -93,7 +94,60 @@ class PsychUIInputText extends FlxSpriteGroup
 	var _caretTime:Float = 0;
 
 	var _nextAccent:AccentCode = NONE;
+	var unicodeTextInputEnabled:Bool = false;
+	var pendingKeyDownUnicode:String = "";
 	public var inInsertMode:Bool = false;
+	/**
+	 * Opt-in Unicode text input for fields that need mobile IME support.
+	 * Kept disabled by default to preserve existing engine input behavior.
+	 */
+	public function enableUnicodeTextInput():Void
+	{
+		if (unicodeTextInputEnabled) return;
+		unicodeTextInputEnabled = true;
+		FlxG.stage.addEventListener(TextEvent.TEXT_INPUT, onTextInput);
+	}
+
+	function onTextInput(e:TextEvent):Void
+	{
+		if (!unicodeTextInputEnabled || focusOn != this || e.text == null || e.text.length == 0) return;
+
+		// Printable non-ASCII characters are delivered by mobile IMEs through
+		// TEXT_INPUT rather than a conventional KEY_DOWN character code.
+		var unicodeText = "";
+		for (i in 0...e.text.length)
+		{
+			var code = e.text.charCodeAt(i);
+			if (code != null && code > 127) unicodeText += e.text.substr(i, 1);
+		}
+		if (unicodeText.length == 0) return;
+
+		// Some platforms dispatch both KEY_DOWN and TEXT_INPUT for the same
+		// character. Avoid inserting it twice when KEY_DOWN already handled it.
+		if (pendingKeyDownUnicode == unicodeText)
+		{
+			pendingKeyDownUnicode = "";
+			return;
+		}
+		pendingKeyDownUnicode = "";
+
+		if (selectIndex > -1 && selectIndex != caretIndex)
+			deleteSelection();
+
+		var insertText = unicodeText;
+		if (maxLength > 0)
+			insertText = insertText.substr(0, Std.int(Math.max(0, maxLength - text.length)));
+		if (insertText.length == 0) return;
+
+		var lastText = text;
+		text = text.substring(0, caretIndex) + insertText + text.substring(caretIndex);
+		caretIndex += insertText.length;
+		_nextAccent = NONE;
+		if (onChange != null) onChange(lastText, text);
+		if (broadcastInputTextEvent) PsychUIEventHandler.event(CHANGE_EVENT, this);
+		updateCaret();
+	}
+
 	function onKeyDown(e:KeyboardEvent)
 	{
 		if(focusOn != this) return;
@@ -101,6 +155,7 @@ class PsychUIInputText extends FlxSpriteGroup
 		var keyCode:Int = e.keyCode;
 		var charCode:Int = e.charCode;
 		var flxKey:FlxKey = cast keyCode;
+		pendingKeyDownUnicode = charCode > 127 ? String.fromCharCode(charCode) : "";
 
 		// Fix missing cedilla
 		switch(keyCode)
@@ -546,6 +601,7 @@ class PsychUIInputText extends FlxSpriteGroup
 		_boundaries = null;
 		if(focusOn == this) focusOn = null;
 		FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
+		if (unicodeTextInputEnabled) FlxG.stage.removeEventListener(TextEvent.TEXT_INPUT, onTextInput);
 		super.destroy();
 	}
 
