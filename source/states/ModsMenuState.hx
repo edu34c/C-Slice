@@ -575,7 +575,7 @@ class ModsMenuState extends MusicBeatState
 		selectedFilterIndex = position;
 		curSelectedMod = filteredMods[selectedFilterIndex];
 		updateItemPositions(true);
-		updateModDisplayData(animate, promotionX, promotionY, promotionScale);
+		updateModDisplayData(animate, promotionX, promotionY, promotionScaleX, promotionScaleY);
 		FlxG.sound.play(Paths.sound("scrollMenu"), 0.6);
 	}
 
