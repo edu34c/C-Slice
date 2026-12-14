@@ -1,6 +1,7 @@
 package states;
 
 import openfl.display.BitmapData;
+import objects.Alphabet;
 import StringTools as HaxeStringTools;
 import backend.ui.PsychUIInputText;
 import backend.Mods;
@@ -28,7 +29,7 @@ class ModsMenuState extends MusicBeatState
 	var focusGroup:FlxSpriteGroup;
 	var focusPanel:FlxSprite;
 	var icon:FlxSprite;
-	var modName:FlxText;
+	var modName:Alphabet;
 	var modDesc:FlxText;
 	var modStatusBg:FlxSprite;
 	var modStatusText:FlxText;
@@ -164,9 +165,8 @@ class ModsMenuState extends MusicBeatState
 		icon.antialiasing = ClientPrefs.data.antialiasing;
 		focusGroup.add(icon);
 
-		modName = new FlxText(188, 22, panelWidth - 360, "", 30);
-		modName.setFormat(Paths.font("vcr.ttf"), 30, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		modName.borderSize = 2;
+		modName = new Alphabet(188, 22, "", true);
+		modName.setScale(0.40);
 		focusGroup.add(modName);
 
 		modStatusBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(panelWidth - 154, 18)
@@ -210,8 +210,9 @@ class ModsMenuState extends MusicBeatState
 		actionsBg.alpha = 0.78;
 		add(actionsBg);
 
-		var actionTitle = new FlxText(actionsX + 16, actionsY + 7, actionsWidth - 32, "MOD ACTIONS", 12);
-		actionTitle.setFormat(Paths.font("vcr.ttf"), 12, 0xFFBBBBBB, LEFT);
+		var actionTitle = new Alphabet(actionsX + 16, actionsY + 7, "MOD ACTIONS", true);
+		actionTitle.setScale(0.20);
+		actionTitle.alpha = 0.72;
 		add(actionTitle);
 
 		var innerPad:Int = 16;
@@ -221,16 +222,16 @@ class ModsMenuState extends MusicBeatState
 		var buttonY:Float = actionsY + 30;
 		var buttonX:Float = actionsX + innerPad;
 
-		settingsButton = new MenuButton(buttonX, buttonY, buttonWidth, buttonHeight, "CONFIG", function()
+		settingsButton = new MenuButton(buttonX, buttonY, buttonWidth, buttonHeight, null, function()
 		{
 			var current = getSelectedMod();
 			if (current != null && current.settings != null && current.settings.length > 0)
 				openSubState(new ModSettingsSubState(current.settings, current.folder, current.name));
-		});
+		}, 3);
 		add(settingsButton);
 		buttons.push(settingsButton);
 
-		toggleButton = new MenuButton(buttonX + (buttonWidth + buttonGap), buttonY, buttonWidth, buttonHeight, "TOGGLE THIS MOD", toggleSelectedMod);
+		toggleButton = new MenuButton(buttonX + (buttonWidth + buttonGap), buttonY, buttonWidth, buttonHeight, null, toggleSelectedMod, 4);
 		toggleButton.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
@@ -239,7 +240,7 @@ class ModsMenuState extends MusicBeatState
 		add(toggleButton);
 		buttons.push(toggleButton);
 
-		bulkButton = new MenuButton(buttonX + ((buttonWidth + buttonGap) * 2), buttonY, buttonWidth, buttonHeight, "TOGGLE ALL MODS", toggleAllMods);
+		bulkButton = new MenuButton(buttonX + ((buttonWidth + buttonGap) * 2), buttonY, buttonWidth, buttonHeight, "TOGGLE ALL MODS", toggleAllMods, -1, true);
 		bulkButton.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
@@ -248,7 +249,7 @@ class ModsMenuState extends MusicBeatState
 		add(bulkButton);
 		buttons.push(bulkButton);
 
-		reloadButton = new MenuButton(buttonX + ((buttonWidth + buttonGap) * 3), buttonY, buttonWidth, buttonHeight, "RELOAD", reload);
+		reloadButton = new MenuButton(buttonX + ((buttonWidth + buttonGap) * 3), buttonY, buttonWidth, buttonHeight, "RELOAD", reload, -1, true);
 		add(reloadButton);
 		buttons.push(reloadButton);
 
@@ -696,8 +697,10 @@ class ModsMenuState extends MusicBeatState
 		}
 
 		modName.text = current.name;
-		modName.wordWrap = false;
-		modName.size = current.name.length > 28 ? 20 : (current.name.length > 20 ? 24 : 30);
+		var titleScale:Float = current.name.length > 28 ? 0.29 : (current.name.length > 20 ? 0.34 : 0.40);
+		modName.setScale(titleScale);
+		modName.x = layoutX + 188 + ((panelWidth - 360 - modName.width) * 0.5);
+		modName.y = focusBaseY + 22;
 
 		var description:String = current.desc == null ? "" : current.desc;
 		if (description.length > 240)
@@ -710,7 +713,8 @@ class ModsMenuState extends MusicBeatState
 		modStatusText.text = enabled ? "ENABLED" : "DISABLED";
 		modStatusBg.color = enabled ? FlxColor.GREEN : 0xFFFF6666;
 		icon.color = enabled ? FlxColor.WHITE : 0xFFFF7777;
-		modName.color = enabled ? FlxColor.WHITE : 0xFFCCCCCC;
+		for (letter in modName.letters)
+			letter.color = enabled ? FlxColor.WHITE : 0xFFCCCCCC;
 
 		settingsButton.enabled = current.settings != null && current.settings.length > 0;
 		toggleButton.enabled = true;
@@ -725,10 +729,14 @@ class ModsMenuState extends MusicBeatState
 			FlxTween.cancelTweensOf(focusGroup);
 			FlxTween.cancelTweensOf(icon);
 			FlxTween.cancelTweensOf(icon.scale);
-			var targetIconScaleX:Float = icon.scale.x;
-			var targetIconScaleY:Float = icon.scale.y;
+			var targetIconScaleX:Float = 145 / icon.frameWidth;
+			var targetIconScaleY:Float = 145 / icon.frameHeight;
 			var targetIconX:Float = layoutX + 22;
 			var targetIconY:Float = focusBaseY + (focusHeight - 150) * 0.5;
+			// Always establish the canonical focus pose before starting a promotion.
+			icon.setPosition(targetIconX, targetIconY);
+			icon.scale.set(targetIconScaleX, targetIconScaleY);
+			icon.updateHitbox();
 
 			if (promotionX >= 0 && promotionY >= 0 && promotionScaleX > 0 && promotionScaleY > 0)
 			{
@@ -741,7 +749,13 @@ class ModsMenuState extends MusicBeatState
 				icon.scale.set(promotionScaleX, promotionScaleY);
 				icon.updateHitbox();
 				FlxTween.tween(icon, {x: targetIconX, y: targetIconY}, 0.52, {ease: FlxEase.backOut});
-				FlxTween.tween(icon.scale, {x: targetIconScaleX, y: targetIconScaleY}, 0.52, {ease: FlxEase.backOut});
+				FlxTween.tween(icon.scale, {x: targetIconScaleX, y: targetIconScaleY}, 0.52,
+					{ease: FlxEase.backOut, onComplete: function(tween:FlxTween)
+					{
+						icon.setPosition(targetIconX, targetIconY);
+						icon.scale.set(targetIconScaleX, targetIconScaleY);
+						icon.updateHitbox();
+					}});
 				FlxTween.tween(focusGroup, {y: focusBaseY, alpha: 1}, 0.42, {ease: FlxEase.quartOut});
 
 				var titleY:Float = focusBaseY + 22;
@@ -1111,6 +1125,8 @@ class MenuButton extends FlxSpriteGroup
 {
 	public var bg:FlxSprite;
 	public var labelText:FlxText;
+	public var labelAlphabet:Alphabet;
+	public var icon:FlxSprite;
 	public var onClick:Void->Void = null;
 	public var enabled(default, set):Bool = true;
 	public var onFocus(default, set):Bool = false;
@@ -1120,7 +1136,8 @@ class MenuButton extends FlxSpriteGroup
 	private var skipThisFrame:Bool = false;
 	private var _needACheck:Bool = false;
 
-	public function new(x:Float, y:Float, width:Int, height:Int, ?text:String = null, onClick:Void->Void = null)
+	public function new(x:Float, y:Float, width:Int, height:Int, ?text:String = null, onClick:Void->Void = null,
+		iconFrame:Int = -1, useAlphabet:Bool = false)
 	{
 		super(x, y);
 
@@ -1129,13 +1146,32 @@ class MenuButton extends FlxSpriteGroup
 		bg.color = FlxColor.BLACK;
 		add(bg);
 
-		if (text != null)
+		if (text != null && useAlphabet)
+		{
+			labelAlphabet = new Alphabet(0, 0, text, true);
+			labelAlphabet.setScale(text.length > 12 ? 0.30 : 0.36);
+			add(labelAlphabet);
+			centerLabel();
+		}
+		else if (text != null)
 		{
 			labelText = new FlxText(6, 0, width - 12, text, 13);
 			labelText.setFormat(Paths.font("vcr.ttf"), 13, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 			labelText.borderSize = 1;
 			add(labelText);
 			centerLabel();
+		}
+		else if (iconFrame >= 0)
+		{
+			icon = new FlxSprite();
+			icon.loadGraphic(Paths.image("modsMenuButtons"), true, 54, 54);
+			icon.animation.add("icon", [iconFrame]);
+			icon.animation.play("icon", true);
+			icon.setGraphicSize(46, 46);
+			icon.updateHitbox();
+			icon.x = bg.x + (bg.width - icon.width) * 0.5;
+			icon.y = bg.y + (bg.height - icon.height) * 0.5;
+			add(icon);
 		}
 
 		this.onClick = onClick;
@@ -1209,7 +1245,13 @@ class MenuButton extends FlxSpriteGroup
 
 	public function setLabel(value:String):Void
 	{
-		if (labelText != null)
+		if (labelAlphabet != null)
+		{
+			labelAlphabet.text = value;
+			labelAlphabet.setScale(value.length > 12 ? 0.30 : 0.36);
+			centerLabel();
+		}
+		else if (labelText != null)
 		{
 			labelText.text = value;
 			labelText.size = value.length > 14 ? 12 : 14;
@@ -1225,10 +1267,21 @@ class MenuButton extends FlxSpriteGroup
 		bg.color = focusVal ? FlxColor.WHITE : FlxColor.BLACK;
 		bg.alpha = focusVal ? 0.88 : 0.68;
 
-		if (labelText != null)
+		if (labelAlphabet != null)
+		{
+			labelAlphabet.alpha = enabled ? 1 : 0.55;
+			for (letter in labelAlphabet.letters)
+				letter.color = focusVal ? FlxColor.BLACK : FlxColor.WHITE;
+		}
+		else if (labelText != null)
 		{
 			labelText.color = focusVal ? FlxColor.BLACK : FlxColor.WHITE;
 			labelText.alpha = enabled ? 1 : 0.55;
+		}
+		if (icon != null)
+		{
+			icon.alpha = enabled ? (focusVal ? 1 : 0.72) : 0.4;
+			icon.color = focusVal ? FlxColor.BLACK : FlxColor.WHITE;
 		}
 		if (!enabled)
 			alpha = 0.4;
@@ -1238,11 +1291,15 @@ class MenuButton extends FlxSpriteGroup
 
 	public function centerLabel():Void
 	{
+		if (labelAlphabet != null)
+		{
+			labelAlphabet.x = bg.x + (bg.width - labelAlphabet.width) * 0.5;
+			labelAlphabet.y = bg.y + (bg.height - labelAlphabet.height) * 0.5;
+			return;
+		}
 		if (labelText == null)
 			return;
-		// FlxSpriteGroup.add() offsets children into world coordinates. Re-center
-		// against the already-positioned background so later setLabel() calls
-		// do not send the text back to the screen's top-left corner.
+		// Re-center against the already-positioned background after every label change.
 		labelText.x = bg.x + 6;
 		labelText.y = bg.y + (bg.height - labelText.height) * 0.5;
 	}
