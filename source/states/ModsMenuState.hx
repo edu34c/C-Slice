@@ -546,7 +546,7 @@ class ModsMenuState extends MusicBeatState
 		updateModDisplayData(false);
 	}
 
-		function selectFilteredPosition(position:Int, animate:Bool = false):Void
+	function selectFilteredPosition(position:Int, animate:Bool = false):Void
 	{
 		if (filteredMods.length < 1)
 			return;
@@ -560,7 +560,10 @@ class ModsMenuState extends MusicBeatState
 		var promotionY:Float = -1;
 		var promotionScale:Float = 0;
 		var promotedItem:ModItem = modsGroup.members[filteredMods[position]];
-		if (animate && promotedItem != null && promotedItem.visible)
+		var promotionDistance:Int = position - selectedFilterIndex;
+		// A dragged card can be just behind the focus panel at release; it may
+		// already be hidden, but its last rendered icon position is still valid.
+		if (animate && promotedItem != null && promotionDistance >= 1 && promotionDistance <= 5)
 		{
 			promotionX = promotedItem.icon.x;
 			promotionY = promotedItem.icon.y;
@@ -602,7 +605,6 @@ class ModsMenuState extends MusicBeatState
 			if (!shouldShow)
 			{
 				FlxTween.cancelTweensOf(item);
-				FlxTween.cancelTweensOf(item.scale);
 				item.alpha = 0;
 				continue;
 			}
@@ -968,7 +970,7 @@ class ModItem extends FlxSpriteGroup
 	public var mustRestart:Bool = false;
 	public var settings:Array<Dynamic> = null;
 
-		public function setCarouselLayout(targetX:Float, targetY:Float, targetScale:Float):Void
+	public function setCarouselLayout(targetX:Float, targetY:Float, targetScale:Float):Void
 	{
 		setPosition(targetX, targetY);
 		visualScale = targetScale;
