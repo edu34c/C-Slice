@@ -557,7 +557,7 @@ class ModsMenuState extends MusicBeatState
 						button.ignoreCheck = button.onFocus = false;
 						changeSelectedMod();
 					}
-					else if (controls.ACCEPT)
+					else if (controls.ACCEPT_P)
 					{
 						var button = getButton();
 						if (button.onClick != null)
