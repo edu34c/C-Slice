@@ -237,9 +237,10 @@ class ModsMenuState extends MusicBeatState
 		add(bgDescription);
 
 		var actionDockHeight:Int = 78;
+		var actionDockWidth:Int = Std.int(Math.max(1, detailWidth - 20));
 		var actionDockY:Float = bgDescription.y + bgDescription.height - actionDockHeight;
-		bgButtons = FlxSpriteUtil.drawRoundRect(new FlxSprite(detailX + 10, actionDockY).makeGraphic(Math.max(1, detailWidth - 20),
-			actionDockHeight, FlxColor.TRANSPARENT), 0, 0, Math.max(1, detailWidth - 20), actionDockHeight, 14, 14, 0xFF0C111B);
+		bgButtons = FlxSpriteUtil.drawRoundRect(new FlxSprite(detailX + 10, actionDockY).makeGraphic(actionDockWidth,
+			actionDockHeight, FlxColor.TRANSPARENT), 0, 0, actionDockWidth, actionDockHeight, 14, 14, 0xFF0C111B);
 		bgButtons.alpha = 0.78;
 		add(bgButtons);
 
