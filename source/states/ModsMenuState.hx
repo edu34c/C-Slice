@@ -558,16 +558,18 @@ class ModsMenuState extends MusicBeatState
 		// will travel into the large focused slot instead of simply popping there.
 		var promotionX:Float = -1;
 		var promotionY:Float = -1;
-		var promotionScale:Float = 0;
+		var promotionScaleX:Float = 0;
+		var promotionScaleY:Float = 0;
 		var promotedItem:ModItem = modsGroup.members[filteredMods[position]];
 		var promotionDistance:Int = position - selectedFilterIndex;
-		// A dragged card can be just behind the focus panel at release; it may
-		// already be hidden, but its last rendered icon position is still valid.
+		// The dragged card may already be hidden at the focus edge, but its
+		// child layout is still updated there so these coordinates stay current.
 		if (animate && promotedItem != null && promotionDistance >= 1 && promotionDistance <= 5)
 		{
 			promotionX = promotedItem.icon.x;
 			promotionY = promotedItem.icon.y;
-			promotionScale = promotedItem.visualScale;
+			promotionScaleX = promotedItem.icon.scale.x;
+			promotionScaleY = promotedItem.icon.scale.y;
 		}
 
 		selectedFilterIndex = position;
@@ -596,13 +598,16 @@ class ModsMenuState extends MusicBeatState
 				continue;
 
 			var relativePosition:Float = filteredMods.indexOf(i) - selectedFilterIndex - dragOffset;
-			// Keep up to four cards visible while allowing the stack to follow the finger.
+			// Keep the card immediately approaching/leaving the focus panel in the
+			// layout calculation even while hidden. Its thumbnail position is used
+			// as the source of the focus-card promotion animation.
 			var wasVisible:Bool = item.visible;
 			var shouldShow:Bool = relativePosition > 0.02 && relativePosition <= 4.98;
+			var shouldLayout:Bool = relativePosition >= -1.02 && relativePosition <= 4.98;
 			item.visible = shouldShow;
 			item.active = shouldShow;
 
-			if (!shouldShow)
+			if (!shouldLayout)
 			{
 				FlxTween.cancelTweensOf(item);
 				item.alpha = 0;
@@ -619,16 +624,26 @@ class ModsMenuState extends MusicBeatState
 			item.selectBg.color = item.bgColor;
 			item.selectBg.alpha = 0.82;
 
+			if (!shouldShow)
+			{
+				FlxTween.cancelTweensOf(item);
+				item.alpha = 0;
+				item.setCarouselLayout(targetX, targetY, targetScale);
+				continue;
+			}
+
 			if (animate)
 			{
 				FlxTween.cancelTweensOf(item);
 				if (!wasVisible)
 				{
-					item.setCarouselLayout(targetX + 14, targetY + 32, targetScale * 0.82);
+					item.setCarouselLayout(targetX + 10, targetY + 46, targetScale * 0.78);
 					item.alpha = 1;
 				}
-				FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.50,
-					{ease: FlxEase.quartOut, onUpdate: function(tween:FlxTween) item.applyCarouselLayout()});
+				var cardDelay:Float = Math.max(0, depth) * 0.035;
+				FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.62,
+					{ease: FlxEase.backOut, startDelay: cardDelay,
+					 onUpdate: function(tween:FlxTween) item.applyCarouselLayout()});
 			}
 			else
 			{
@@ -639,7 +654,8 @@ class ModsMenuState extends MusicBeatState
 		}
 	}
 
-	function updateModDisplayData(animate:Bool = false, promotionX:Float = -1, promotionY:Float = -1, promotionScale:Float = 0):Void
+	function updateModDisplayData(animate:Bool = false, promotionX:Float = -1, promotionY:Float = -1,
+		promotionScaleX:Float = 0, promotionScaleY:Float = 0):Void
 	{
 		var current = getSelectedMod();
 		if (current == null)
@@ -670,9 +686,13 @@ class ModsMenuState extends MusicBeatState
 		if (current.totalFrames > 0)
 		{
 			icon.animation.add("icon", [for (i in 0...current.totalFrames) i], current.iconFps);
-			icon.animation.play("icon", true);
-			if (current.icon.animation.curAnim != null && icon.animation.curAnim != null)
-				icon.animation.curAnim.curFrame = current.icon.animation.curAnim.curFrame;
+			var sourceFrame:Int = current.icon.animation.frameIndex;
+			var sourceAnimationFrame:Int = current.icon.animation.curAnim != null
+				? current.icon.animation.curAnim.curFrame : sourceFrame;
+			icon.animation.play("icon", true, false, sourceAnimationFrame);
+			// curFrame only changes the animation's internal index. frameIndex
+			// applies the matching FlxFrame to the sprite immediately.
+			icon.animation.frameIndex = sourceFrame;
 		}
 
 		modName.text = current.name;
@@ -705,24 +725,24 @@ class ModsMenuState extends MusicBeatState
 			FlxTween.cancelTweensOf(focusGroup);
 			FlxTween.cancelTweensOf(icon);
 			FlxTween.cancelTweensOf(icon.scale);
+			var targetIconScaleX:Float = icon.scale.x;
+			var targetIconScaleY:Float = icon.scale.y;
 			var targetIconX:Float = layoutX + 22;
 			var targetIconY:Float = focusBaseY + (focusHeight - 150) * 0.5;
-			var targetIconScale:Float = icon.scale.x;
 
-			if (promotionX >= 0 && promotionY >= 0 && promotionScale > 0)
+			if (promotionX >= 0 && promotionY >= 0 && promotionScaleX > 0 && promotionScaleY > 0)
 			{
-				// The selected thumbnail's artwork grows and travels into the focus card.
+				// Match the exact thumbnail size and position, then grow it into the focus card.
 				focusGroup.x = layoutX;
-				focusGroup.y = focusBaseY;
-				focusGroup.alpha = 0.76;
+				focusGroup.y = focusBaseY + 8;
+				focusGroup.alpha = 0.70;
 				icon.x = promotionX;
 				icon.y = promotionY;
-				var smallIconScale:Float = (54 * promotionScale) / 150;
-				icon.scale.set(smallIconScale, smallIconScale);
+				icon.scale.set(promotionScaleX, promotionScaleY);
 				icon.updateHitbox();
-				FlxTween.tween(icon, {x: targetIconX, y: targetIconY}, 0.44, {ease: FlxEase.quartOut});
-				FlxTween.tween(icon.scale, {x: targetIconScale, y: targetIconScale}, 0.44, {ease: FlxEase.quartOut});
-				FlxTween.tween(focusGroup, {alpha: 1}, 0.30, {ease: FlxEase.quartOut});
+				FlxTween.tween(icon, {x: targetIconX, y: targetIconY}, 0.52, {ease: FlxEase.backOut});
+				FlxTween.tween(icon.scale, {x: targetIconScaleX, y: targetIconScaleY}, 0.52, {ease: FlxEase.backOut});
+				FlxTween.tween(focusGroup, {y: focusBaseY, alpha: 1}, 0.42, {ease: FlxEase.quartOut});
 
 				var titleY:Float = focusBaseY + 22;
 				var descY:Float = focusBaseY + 78;
@@ -730,8 +750,8 @@ class ModsMenuState extends MusicBeatState
 				modDesc.y = descY + 12;
 				FlxTween.cancelTweensOf(modName);
 				FlxTween.cancelTweensOf(modDesc);
-				FlxTween.tween(modName, {y: titleY}, 0.32, {ease: FlxEase.quartOut});
-				FlxTween.tween(modDesc, {y: descY}, 0.32, {ease: FlxEase.quartOut});
+				FlxTween.tween(modName, {y: titleY}, 0.38, {ease: FlxEase.backOut, startDelay: 0.025});
+				FlxTween.tween(modDesc, {y: descY}, 0.38, {ease: FlxEase.quartOut, startDelay: 0.055});
 			}
 			else
 			{
