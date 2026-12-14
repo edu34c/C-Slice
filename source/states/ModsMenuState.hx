@@ -56,6 +56,8 @@ class ModsMenuState extends MusicBeatState
 	var focusBaseY:Float = 88;
 	var focusHeight:Int = 220;
 	var actionsY:Float = 0;
+	var actionsX:Float = 0;
+	var actionsWidth:Int = 760;
 	var carouselStartY:Float = 0;
 
 	var nextAttempt:Float = 1;
@@ -100,6 +102,8 @@ class ModsMenuState extends MusicBeatState
 
 		focusBaseY = searchY + searchHeight + 18;
 		actionsY = FlxG.height - 154;
+		actionsWidth = Std.int(Math.min(780, panelWidth - 48));
+		actionsX = (FlxG.width - actionsWidth) * 0.5;
 		focusHeight = Std.int(Math.min(220, Math.max(190, actionsY - focusBaseY - 210)));
 		carouselStartY = focusBaseY + focusHeight - 20;
 
@@ -192,22 +196,22 @@ class ModsMenuState extends MusicBeatState
 		noResultsTxt.visible = false;
 		add(noResultsTxt);
 
-		actionsBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(layoutX, actionsY)
-			.makeGraphic(panelWidth, 108, FlxColor.TRANSPARENT),
-			0, 0, panelWidth, 108, 16, 16, FlxColor.BLACK);
+		actionsBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(actionsX, actionsY)
+			.makeGraphic(actionsWidth, 108, FlxColor.TRANSPARENT),
+			0, 0, actionsWidth, 108, 16, 16, FlxColor.BLACK);
 		actionsBg.alpha = 0.78;
 		add(actionsBg);
 
-		var actionTitle = new FlxText(layoutX + 16, actionsY + 7, panelWidth - 32, "MOD ACTIONS", 12);
+		var actionTitle = new FlxText(actionsX + 16, actionsY + 7, actionsWidth - 32, "MOD ACTIONS", 12);
 		actionTitle.setFormat(Paths.font("vcr.ttf"), 12, 0xFFBBBBBB, LEFT);
 		add(actionTitle);
 
 		var innerPad:Int = 16;
 		var buttonGap:Int = 10;
-		var buttonWidth:Int = Std.int((panelWidth - (innerPad * 2) - (buttonGap * 3)) / 4);
+		var buttonWidth:Int = Std.int((actionsWidth - (innerPad * 2) - (buttonGap * 3)) / 4);
 		var buttonHeight:Int = 66;
 		var buttonY:Float = actionsY + 30;
-		var buttonX:Float = layoutX + innerPad;
+		var buttonX:Float = actionsX + innerPad;
 
 		settingsButton = new MenuButton(buttonX, buttonY, buttonWidth, buttonHeight, "CONFIG", function()
 		{
