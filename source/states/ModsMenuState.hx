@@ -546,7 +546,7 @@ class ModsMenuState extends MusicBeatState
 		updateModDisplayData(false);
 	}
 
-	function selectFilteredPosition(position:Int, animate:Bool = false):Void
+		function selectFilteredPosition(position:Int, animate:Bool = false):Void
 	{
 		if (filteredMods.length < 1)
 			return;
@@ -554,10 +554,23 @@ class ModsMenuState extends MusicBeatState
 		if (position == selectedFilterIndex && curSelectedMod == filteredMods[position])
 			return;
 
+		// Capture the visible thumbnail before it leaves the carousel. Its icon
+		// will travel into the large focused slot instead of simply popping there.
+		var promotionX:Float = -1;
+		var promotionY:Float = -1;
+		var promotionScale:Float = 0;
+		var promotedItem:ModItem = modsGroup.members[filteredMods[position]];
+		if (animate && promotedItem != null && promotedItem.visible)
+		{
+			promotionX = promotedItem.icon.x;
+			promotionY = promotedItem.icon.y;
+			promotionScale = promotedItem.visualScale;
+		}
+
 		selectedFilterIndex = position;
 		curSelectedMod = filteredMods[selectedFilterIndex];
 		updateItemPositions(true);
-		updateModDisplayData(animate);
+		updateModDisplayData(animate, promotionX, promotionY, promotionScale);
 		FlxG.sound.play(Paths.sound("scrollMenu"), 0.6);
 	}
 
@@ -597,8 +610,8 @@ class ModsMenuState extends MusicBeatState
 			var depth:Float = relativePosition - 1;
 			var cardWidth:Float = panelWidth - 16;
 			// Reduce the thumbnails more decisively deeper in the stack.
-			var targetScale:Float = Math.max(0.46, 0.92 - (depth * 0.12));
-			// Every card shares the exact same horizontal center; depth never drifts sideways.
+			var targetScale:Float = Math.max(0.42, 0.76 - (depth * 0.09));
+			// Center the actual scaled card around the panel center, not its left edge.
 			var targetX:Float = layoutX + 8 + ((cardWidth * (1 - targetScale)) * 0.5);
 			var targetY:Float = carouselStartY + (depth * 60);
 			item.selectBg.color = item.bgColor;
@@ -607,28 +620,24 @@ class ModsMenuState extends MusicBeatState
 			if (animate)
 			{
 				FlxTween.cancelTweensOf(item);
-				FlxTween.cancelTweensOf(item.scale);
 				if (!wasVisible)
 				{
-					item.x = targetX + 18;
-					item.y = targetY + 40;
-					item.scale.set(targetScale * 0.86, targetScale * 0.86);
+					item.setCarouselLayout(targetX + 14, targetY + 32, targetScale * 0.82);
 					item.alpha = 1;
 				}
-				FlxTween.tween(item, {x: targetX, y: targetY, alpha: 1}, 0.50, {ease: FlxEase.quartOut});
-				FlxTween.tween(item.scale, {x: targetScale, y: targetScale}, 0.50, {ease: FlxEase.quartOut});
+				FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.50,
+					{ease: FlxEase.quartOut, onUpdate: function(tween:FlxTween) item.applyCarouselLayout()});
 			}
 			else
 			{
-				item.x = targetX;
-				item.y = targetY;
+				FlxTween.cancelTweensOf(item);
 				item.alpha = 1;
-				item.scale.set(targetScale, targetScale);
+				item.setCarouselLayout(targetX, targetY, targetScale);
 			}
 		}
 	}
 
-	function updateModDisplayData(animate:Bool = false):Void
+	function updateModDisplayData(animate:Bool = false, promotionX:Float = -1, promotionY:Float = -1, promotionScale:Float = 0):Void
 	{
 		var current = getSelectedMod();
 		if (current == null)
@@ -692,14 +701,52 @@ class ModsMenuState extends MusicBeatState
 		if (animate)
 		{
 			FlxTween.cancelTweensOf(focusGroup);
-			focusGroup.x = layoutX + 22;
-			focusGroup.y = focusBaseY + 10;
-			focusGroup.alpha = 1;
-			FlxTween.tween(focusGroup, {x: layoutX, y: focusBaseY}, 0.40, {ease: FlxEase.quartOut});
+			FlxTween.cancelTweensOf(icon);
+			FlxTween.cancelTweensOf(icon.scale);
+			var targetIconX:Float = layoutX + 22;
+			var targetIconY:Float = focusBaseY + (focusHeight - 150) * 0.5;
+			var targetIconScale:Float = icon.scale.x;
+
+			if (promotionX >= 0 && promotionY >= 0 && promotionScale > 0)
+			{
+				// The selected thumbnail's artwork grows and travels into the focus card.
+				focusGroup.x = layoutX;
+				focusGroup.y = focusBaseY;
+				focusGroup.alpha = 0.76;
+				icon.x = promotionX;
+				icon.y = promotionY;
+				var smallIconScale:Float = (54 * promotionScale) / 150;
+				icon.scale.set(smallIconScale, smallIconScale);
+				icon.updateHitbox();
+				FlxTween.tween(icon, {x: targetIconX, y: targetIconY}, 0.44, {ease: FlxEase.quartOut});
+				FlxTween.tween(icon.scale, {x: targetIconScale, y: targetIconScale}, 0.44, {ease: FlxEase.quartOut});
+				FlxTween.tween(focusGroup, {alpha: 1}, 0.30, {ease: FlxEase.quartOut});
+
+				var titleY:Float = focusBaseY + 22;
+				var descY:Float = focusBaseY + 78;
+				modName.y = titleY + 12;
+				modDesc.y = descY + 12;
+				FlxTween.cancelTweensOf(modName);
+				FlxTween.cancelTweensOf(modDesc);
+				FlxTween.tween(modName, {y: titleY}, 0.32, {ease: FlxEase.quartOut});
+				FlxTween.tween(modDesc, {y: descY}, 0.32, {ease: FlxEase.quartOut});
+			}
+			else
+			{
+				focusGroup.x = layoutX + 22;
+				focusGroup.y = focusBaseY + 10;
+				focusGroup.alpha = 0.72;
+				FlxTween.tween(focusGroup, {x: layoutX, y: focusBaseY, alpha: 1}, 0.38, {ease: FlxEase.quartOut});
+			}
 		}
 		else
 		{
 			FlxTween.cancelTweensOf(focusGroup);
+			FlxTween.cancelTweensOf(icon);
+			FlxTween.cancelTweensOf(icon.scale);
+			FlxTween.cancelTweensOf(modName);
+			FlxTween.cancelTweensOf(modDesc);
+			focusGroup.x = layoutX;
 			focusGroup.y = focusBaseY;
 			focusGroup.alpha = 1;
 		}
@@ -908,6 +955,9 @@ class ModItem extends FlxSpriteGroup
 	public var icon:FlxSprite;
 	public var text:FlxText;
 	public var totalFrames:Int = 0;
+	public var cardWidth:Int = 0;
+	public var visualScale:Float = 1;
+	public var iconBaseScale:Float = 1;
 
 	public var name:String = "Unknown Mod";
 	public var desc:String = "No description provided.";
@@ -918,10 +968,35 @@ class ModItem extends FlxSpriteGroup
 	public var mustRestart:Bool = false;
 	public var settings:Array<Dynamic> = null;
 
+		public function setCarouselLayout(targetX:Float, targetY:Float, targetScale:Float):Void
+	{
+		setPosition(targetX, targetY);
+		visualScale = targetScale;
+		applyCarouselLayout();
+	}
+
+	public function applyCarouselLayout():Void
+	{
+		var currentScale:Float = FlxMath.bound(visualScale, 0.40, 1);
+		// Do not scale the FlxSpriteGroup: its child offsets are not scaled with it.
+		selectBg.scale.set(currentScale, currentScale);
+		selectBg.updateHitbox();
+		selectBg.setPosition(x, y);
+
+		icon.scale.set(iconBaseScale * currentScale, iconBaseScale * currentScale);
+		icon.updateHitbox();
+		icon.setPosition(x + (12 * currentScale), y + (10 * currentScale));
+
+		text.scale.set(currentScale, currentScale);
+		text.updateHitbox();
+		text.setPosition(x + (78 * currentScale), y + (27 * currentScale));
+	}
+
 	public function new(folder:String, cardWidth:Int)
 	{
 		super();
 		this.folder = folder;
+		this.cardWidth = cardWidth;
 		pack = Mods.getPack(folder);
 
 		var settingsPath:String = Paths.mods(folder + "/data/settings.json");
@@ -980,6 +1055,7 @@ class ModItem extends FlxSpriteGroup
 
 		icon.setGraphicSize(54, 54);
 		icon.updateHitbox();
+		iconBaseScale = icon.scale.x;
 
 		this.name = folder;
 		if (pack != null)
