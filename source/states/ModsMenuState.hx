@@ -76,7 +76,7 @@ class ModsMenuState extends MusicBeatState
 		add(bg);
 
 		bgList = FlxSpriteUtil.drawRoundRect(new FlxSprite(CUTOUT_WIDTH+40, 40).makeGraphic(340, 440, FlxColor.TRANSPARENT), 0, 0, 340, 440, 15, 15, FlxColor.BLACK);
-		bgList.alpha = 0.6;
+		bgList.alpha = 0.70;
 
 		modsGroup = new FlxTypedGroup<ModItem>();
 
@@ -195,7 +195,7 @@ class ModsMenuState extends MusicBeatState
 
 		bgTitle = FlxSpriteUtil.drawRoundRectComplex(new FlxSprite(bgList.x + bgList.width + 20, 40).makeGraphic(840, 180, FlxColor.TRANSPARENT), 0, 0, 840,
 			180, 15, 15, 0, 0, FlxColor.BLACK);
-		bgTitle.alpha = 0.6;
+		bgTitle.alpha = 0.70;
 		add(bgTitle);
 
 		icon = new FlxSprite(bgTitle.x + 15, bgTitle.y + 15);
@@ -208,7 +208,7 @@ class ModsMenuState extends MusicBeatState
 
 		bgDescription = FlxSpriteUtil.drawRoundRectComplex(new FlxSprite(bgTitle.x, bgTitle.y + 200).makeGraphic(840, 450, FlxColor.TRANSPARENT), 0, 0, 840,
 			450, 0, 0, 15, 15, FlxColor.BLACK);
-		bgDescription.alpha = 0.6;
+		bgDescription.alpha = 0.70;
 		add(bgDescription);
 
 		modDesc = new FlxText(bgDescription.x + 15, bgDescription.y + 15, bgDescription.width - 30, "", 24);
@@ -225,7 +225,7 @@ class ModsMenuState extends MusicBeatState
 			bgDescription.y + bgDescription.height - myHeight).makeGraphic(840, myHeight, FlxColor.TRANSPARENT), 0, 0, 840,
 			myHeight, 0, 0, 15, 15, FlxColor.WHITE);
 		bgButtons.color = FlxColor.BLACK;
-		bgButtons.alpha = 0.2;
+		bgButtons.alpha = 0.26;
 		add(bgButtons);
 
 		var buttonsX = bgButtons.x + 320;
@@ -784,9 +784,10 @@ class ModsMenuState extends MusicBeatState
 			mod.x = bgList.x + 5;
 			mod.y = bgList.y + (86 * (i - centerMod + 2)) + 5;
 
-			mod.alpha = 0.6;
+			mod.alpha = 0.72;
 			if (i == curSelectedMod)
 				mod.alpha = 1;
+			mod.selectBg.color = mod.bgColor;
 			mod.selectBg.visible = (i == curSelectedMod && hoveringOnMods);
 		}
 	}
@@ -919,7 +920,7 @@ class ModItem extends FlxSpriteGroup
 		}
 
 		selectBg = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);
-		selectBg.alpha = 0.8;
+		selectBg.alpha = 0.28;
 		selectBg.visible = false;
 		add(selectBg);
 
