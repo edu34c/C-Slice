@@ -699,7 +699,8 @@ class ModsMenuState extends MusicBeatState
 		modName.text = current.name;
 		var titleScale:Float = current.name.length > 28 ? 0.29 : (current.name.length > 20 ? 0.34 : 0.40);
 		modName.setScale(titleScale);
-		modName.x = layoutX + 188 + ((panelWidth - 360 - modName.width) * 0.5);
+		var titleWidth:Float = modName.letters.length > 0 ? modName.letters[0].rowWidth * modName.scale.x : 0;
+		modName.x = layoutX + 188 + ((panelWidth - 360 - titleWidth) * 0.5);
 		modName.y = focusBaseY + 22;
 
 		var description:String = current.desc == null ? "" : current.desc;
@@ -1169,8 +1170,10 @@ class MenuButton extends FlxSpriteGroup
 			icon.animation.play("icon", true);
 			icon.setGraphicSize(46, 46);
 			icon.updateHitbox();
-			icon.x = bg.x + (bg.width - icon.width) * 0.5;
-			icon.y = bg.y + (bg.height - icon.height) * 0.5;
+			// FlxSpriteGroup.add() applies this group's x/y to the child.
+			// Keep icon coordinates local here to avoid a second horizontal/vertical offset.
+			icon.x = (bg.width - icon.width) * 0.5;
+			icon.y = (bg.height - icon.height) * 0.5;
 			add(icon);
 		}
 
@@ -1293,8 +1296,12 @@ class MenuButton extends FlxSpriteGroup
 	{
 		if (labelAlphabet != null)
 		{
-			labelAlphabet.x = bg.x + (bg.width - labelAlphabet.width) * 0.5;
-			labelAlphabet.y = bg.y + (bg.height - labelAlphabet.height) * 0.5;
+			var alphabetWidth:Float = labelAlphabet.letters.length > 0
+				? labelAlphabet.letters[0].rowWidth * labelAlphabet.scale.x : 0;
+			var alphabetHeight:Float = labelAlphabet.letters.length > 0
+				? labelAlphabet.letters[0].height : 0;
+			labelAlphabet.x = bg.x + (bg.width - alphabetWidth) * 0.5;
+			labelAlphabet.y = bg.y + (bg.height - alphabetHeight) * 0.5;
 			return;
 		}
 		if (labelText == null)
