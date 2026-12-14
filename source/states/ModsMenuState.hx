@@ -84,6 +84,7 @@ class ModsMenuState extends MusicBeatState
 		modsHeader = new FlxText(bgList.x + 12, 12, 330, 'MOD LIBRARY', 18);
 		modsHeader.setFormat(Paths.font('vcr.ttf'), 18, FlxColor.WHITE, LEFT);
 		modsHeader.alpha = 0.9;
+		modsHeader.text = 'MOD LIBRARY  /  ' + modsList.all.length + ' INSTALLED';
 		add(modsHeader);
 
 		modsGroup = new FlxTypedGroup<ModItem>();
@@ -216,6 +217,10 @@ class ModsMenuState extends MusicBeatState
 		modMetaText.setFormat(Paths.font('vcr.ttf'), 14, 0xFFB8C4D8, LEFT);
 		modMetaText.alpha = 0.9;
 		add(modMetaText);
+		modStatusText = new FlxText(bgTitle.x + detailWidth - 150, bgTitle.y + 24, 130, '', 14);
+		modStatusText.setFormat(Paths.font('vcr.ttf'), 14, FlxColor.LIME, RIGHT);
+		modStatusText.alpha = 0.95;
+		add(modStatusText);
 
 		modNameInitialY = icon.y + 100;
 		modName = new Alphabet(icon.x + 165, modNameInitialY, "", true);
@@ -774,6 +779,9 @@ class ModsMenuState extends MusicBeatState
 		modRestartText.visible = curMod.mustRestart;
 		modDesc.text = curMod.desc;
 		modMetaText.text = 'SELECTED MOD  /  ' + curMod.folder;
+		var modEnabled:Bool = !modsList.disabled.contains(curMod.folder);
+		modStatusText.text = modEnabled ? 'ENABLED' : 'DISABLED';
+		modStatusText.color = modEnabled ? FlxColor.LIME : 0xFFFF7777;
 
 		for (button in buttons)
 			if (button.focusChangeCallback != null)
