@@ -465,7 +465,7 @@ class ModsMenuState extends MusicBeatState
 		if (current != null)
 			oldFolder = current.folder;
 
-		var normalized:String = query == null ? "" : StringTools.trim(query).toLowerCase();
+		var normalized:String = query == null ? "" : HaxeStringTools.trim(query).toLowerCase();
 		filteredMods = [];
 		for (i in 0...modsList.all.length)
 		{
