@@ -66,6 +66,7 @@ class ModsMenuState extends MusicBeatState
 	var swipeTracking:Bool = false;
 	var swipeStartY:Float = 0;
 	var swipeStartX:Float = 0;
+	var swipeDragOffset:Float = 0;
 	var swipeCandidatePosition:Int = -1;
 	var swipeConsumed:Bool = false;
 	var lastSearchText:String = "";
@@ -385,6 +386,7 @@ class ModsMenuState extends MusicBeatState
 				swipeConsumed = false;
 				swipeStartY = FlxG.mouse.y;
 				swipeStartX = FlxG.mouse.x;
+				swipeDragOffset = 0;
 				swipeCandidatePosition = -1;
 
 				// Defer card selection until release so a drag cannot also trigger a tap.
@@ -401,16 +403,21 @@ class ModsMenuState extends MusicBeatState
 				}
 			}
 
-			if (swipeTracking && FlxG.mouse.pressed && !searchFocused && !swipeConsumed)
+			if (swipeTracking && FlxG.mouse.pressed && !searchFocused)
 			{
 				var deltaY:Float = FlxG.mouse.y - swipeStartY;
 				var deltaX:Float = FlxG.mouse.x - swipeStartX;
-				var swipeThreshold:Float = Math.max(56, FlxG.height * 0.075);
-				if (Math.abs(deltaY) >= swipeThreshold && Math.abs(deltaY) > Math.abs(deltaX) * 1.15)
+				if (Math.abs(deltaY) > Math.abs(deltaX) * 1.10 && Math.abs(deltaY) > 8)
 				{
-					changeSelectedMod(deltaY < 0 ? 1 : -1);
-					swipeConsumed = true;
-					swipeCandidatePosition = -1;
+					swipeDragOffset = -deltaY / 60;
+					swipeDragOffset = FlxMath.bound(swipeDragOffset, -selectedFilterIndex,
+						filteredMods.length - selectedFilterIndex - 1);
+					if (Math.abs(swipeDragOffset) > 0.08)
+					{
+						swipeConsumed = true;
+						swipeCandidatePosition = -1;
+					}
+					updateItemPositions(false, swipeDragOffset);
 				}
 			}
 
@@ -418,13 +425,20 @@ class ModsMenuState extends MusicBeatState
 			{
 				var releaseDeltaY:Float = FlxG.mouse.y - swipeStartY;
 				var releaseDeltaX:Float = FlxG.mouse.x - swipeStartX;
-				var tapThreshold:Float = Math.max(56, FlxG.height * 0.075);
-				if (!searchFocused && !swipeConsumed && swipeCandidatePosition >= 0
+				var tapThreshold:Float = 12;
+				if (!searchFocused && swipeConsumed)
+				{
+					var snappedPosition:Int = selectedFilterIndex + Math.round(swipeDragOffset);
+					swipeDragOffset = 0;
+					selectFilteredPosition(snappedPosition, true);
+				}
+				else if (!searchFocused && swipeCandidatePosition >= 0
 					&& Math.abs(releaseDeltaY) < tapThreshold && Math.abs(releaseDeltaX) < tapThreshold)
 					selectFilteredPosition(swipeCandidatePosition, true);
 
 				swipeTracking = false;
 				swipeConsumed = false;
+				swipeDragOffset = 0;
 				swipeCandidatePosition = -1;
 			}
 		}
@@ -551,7 +565,7 @@ class ModsMenuState extends MusicBeatState
 		selectFilteredPosition(selectedFilterIndex + add, true);
 	}
 
-	function updateItemPositions(animate:Bool = false):Void
+	function updateItemPositions(animate:Bool = false, dragOffset:Float = 0):Void
 	{
 		if (modsGroup == null)
 			return;
@@ -562,10 +576,10 @@ class ModsMenuState extends MusicBeatState
 			if (item == null)
 				continue;
 
-			var relativePosition = filteredMods.indexOf(i) - selectedFilterIndex;
-			// Keep a maximum of four clearly readable cards behind the focused mod.
+			var relativePosition:Float = filteredMods.indexOf(i) - selectedFilterIndex - dragOffset;
+			// Keep up to four cards visible while allowing the stack to follow the finger.
 			var wasVisible:Bool = item.visible;
-			var shouldShow:Bool = relativePosition >= 1 && relativePosition <= 4;
+			var shouldShow:Bool = relativePosition > 0.02 && relativePosition <= 4.98;
 			item.visible = shouldShow;
 			item.active = shouldShow;
 
@@ -577,11 +591,12 @@ class ModsMenuState extends MusicBeatState
 				continue;
 			}
 
-			var depth:Int = relativePosition - 1;
+			var depth:Float = relativePosition - 1;
 			var cardWidth:Float = panelWidth - 16;
-			var targetScale:Float = Math.max(0.78, 0.96 - (depth * 0.06));
-			// Keep each smaller card visually centered while adding a slight depth offset.
-			var targetX:Float = layoutX + 8 + ((cardWidth * (1 - targetScale)) * 0.5) + (depth * 4);
+			// Reduce the thumbnails more decisively deeper in the stack.
+			var targetScale:Float = Math.max(0.46, 0.92 - (depth * 0.12));
+			// Every card shares the exact same horizontal center; depth never drifts sideways.
+			var targetX:Float = layoutX + 8 + ((cardWidth * (1 - targetScale)) * 0.5);
 			var targetY:Float = carouselStartY + (depth * 60);
 			item.selectBg.color = item.bgColor;
 			item.selectBg.alpha = 0.82;
