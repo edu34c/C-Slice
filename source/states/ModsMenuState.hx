@@ -1,6 +1,7 @@
 package states;
 
 import openfl.display.BitmapData;
+import StringTools as HaxeStringTools;
 import backend.ui.PsychUIInputText;
 import backend.Mods;
 import flixel.graphics.FlxGraphic;
