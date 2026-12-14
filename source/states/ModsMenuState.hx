@@ -291,6 +291,7 @@ class ModsMenuState extends MusicBeatState
 		if (searchFocused && controls.BACK)
 		{
 			PsychUIInputText.focusOn = null;
+			FlxG.stage.window.textInputEnabled = false;
 			searchFocused = true;
 		}
 
@@ -434,6 +435,8 @@ class ModsMenuState extends MusicBeatState
 		if (exiting)
 			return;
 		exiting = true;
+		PsychUIInputText.focusOn = null;
+		FlxG.stage.window.textInputEnabled = false;
 		saveTxt();
 		FlxG.sound.play(Paths.sound("cancelMenu"));
 
