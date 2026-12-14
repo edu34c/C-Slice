@@ -52,7 +52,7 @@ class ModsMenuState extends MusicBeatState
 
 	var layoutX:Float = 0;
 	var panelWidth:Int = 900;
-	var searchY:Float = 22;
+	var searchY:Float = 28;
 	var searchHeight:Float = 48;
 	var focusBaseY:Float = 88;
 	var focusHeight:Int = 220;
@@ -101,12 +101,12 @@ class ModsMenuState extends MusicBeatState
 			panelWidth = Std.int(Math.max(320, FlxG.width - 40));
 		layoutX = (FlxG.width - panelWidth) * 0.5;
 
-		focusBaseY = searchY + searchHeight + 26;
+		focusBaseY = searchY + searchHeight + 30;
 		actionsY = FlxG.height - 154;
 		actionsWidth = Std.int(Math.min(780, panelWidth - 48));
 		actionsX = (FlxG.width - actionsWidth) * 0.5;
 		focusHeight = Std.int(Math.min(220, Math.max(190, actionsY - focusBaseY - 210)));
-		carouselStartY = focusBaseY + focusHeight - 20;
+		carouselStartY = focusBaseY + focusHeight - 28;
 
 		modsGroup = new FlxTypedGroup<ModItem>();
 		for (i => modFolder in modsList.all)
@@ -540,36 +540,46 @@ class ModsMenuState extends MusicBeatState
 				continue;
 
 			var relativePosition = filteredMods.indexOf(i) - selectedFilterIndex;
-			// Keep five visible cards behind the focused mod so the carousel depth remains readable.
-			var shouldShow:Bool = relativePosition >= 1 && relativePosition <= 5;
+			// Keep a maximum of four clearly readable cards behind the focused mod.
+			var wasVisible:Bool = item.visible;
+			var shouldShow:Bool = relativePosition >= 1 && relativePosition <= 4;
 			item.visible = shouldShow;
 			item.active = shouldShow;
 
 			if (!shouldShow)
 			{
+				FlxTween.cancelTweensOf(item);
+				FlxTween.cancelTweensOf(item.scale);
 				item.alpha = 0;
 				continue;
 			}
 
 			var depth:Int = relativePosition - 1;
-			var targetY:Float = carouselStartY + (depth * 39);
-			var targetScale:Float = Math.max(0.80, 0.96 - (depth * 0.035));
-			var targetAlpha:Float = Math.max(0.22, 0.68 - (depth * 0.105));
+			var targetX:Float = layoutX + 8 + (depth * 5);
+			var targetY:Float = carouselStartY + (depth * 48);
+			var targetScale:Float = Math.max(0.82, 0.96 - (depth * 0.045));
 			item.selectBg.color = item.bgColor;
-			item.selectBg.alpha = 0.38;
+			item.selectBg.alpha = 0.82;
 
-			item.x = layoutX + 8;
 			if (animate)
 			{
 				FlxTween.cancelTweensOf(item);
 				FlxTween.cancelTweensOf(item.scale);
-				FlxTween.tween(item, {y: targetY, alpha: targetAlpha}, 0.30, {ease: FlxEase.quartOut});
-				FlxTween.tween(item.scale, {x: targetScale, y: targetScale}, 0.30, {ease: FlxEase.quartOut});
+				if (!wasVisible)
+				{
+					item.x = targetX + 12;
+					item.y = targetY + 34;
+					item.scale.set(targetScale * 0.88, targetScale * 0.88);
+					item.alpha = 1;
+				}
+				FlxTween.tween(item, {x: targetX, y: targetY, alpha: 1}, 0.42, {ease: FlxEase.quartOut});
+				FlxTween.tween(item.scale, {x: targetScale, y: targetScale}, 0.42, {ease: FlxEase.quartOut});
 			}
 			else
 			{
+				item.x = targetX;
 				item.y = targetY;
-				item.alpha = targetAlpha;
+				item.alpha = 1;
 				item.scale.set(targetScale, targetScale);
 			}
 		}
@@ -639,9 +649,10 @@ class ModsMenuState extends MusicBeatState
 		if (animate)
 		{
 			FlxTween.cancelTweensOf(focusGroup);
-			focusGroup.y = focusBaseY + 18;
-			focusGroup.alpha = 0.15;
-			FlxTween.tween(focusGroup, {y: focusBaseY, alpha: 1}, 0.22, {ease: FlxEase.quartOut});
+			focusGroup.x = layoutX + 22;
+			focusGroup.y = focusBaseY + 10;
+			focusGroup.alpha = 1;
+			FlxTween.tween(focusGroup, {x: layoutX, y: focusBaseY}, 0.40, {ease: FlxEase.quartOut});
 		}
 		else
 		{
@@ -958,8 +969,7 @@ class ModItem extends FlxSpriteGroup
 class MenuButton extends FlxSpriteGroup
 {
 	public var bg:FlxSprite;
-	public var textOn:Alphabet;
-	public var textOff:Alphabet;
+	public var labelText:FlxText;
 	public var onClick:Void->Void = null;
 	public var enabled(default, set):Bool = true;
 	public var onFocus(default, set):Bool = false;
@@ -980,21 +990,11 @@ class MenuButton extends FlxSpriteGroup
 
 		if (text != null)
 		{
-			textOn = new Alphabet(0, 0, "", false);
-			textOn.setScale(0.58);
-			textOn.text = text;
-			textOn.alpha = 0.6;
-			textOn.visible = false;
-			centerOnBg(textOn);
-			textOn.y -= 22;
-			add(textOn);
-
-			textOff = new Alphabet(0, 0, "", true);
-			textOff.setScale(0.50);
-			textOff.text = text;
-			textOff.alpha = 0.6;
-			centerOnBg(textOff);
-			add(textOff);
+			labelText = new FlxText(6, 0, width - 12, text, 13);
+			labelText.setFormat(Paths.font("vcr.ttf"), 13, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+			labelText.borderSize = 1;
+			centerLabel();
+			add(labelText);
 		}
 
 		this.onClick = onClick;
@@ -1068,13 +1068,13 @@ class MenuButton extends FlxSpriteGroup
 
 	public function setLabel(value:String):Void
 	{
-		if (textOn != null && textOff != null)
+		if (labelText != null)
 		{
-			textOn.text = value;
-			textOff.text = value;
-			centerOnBg(textOn);
-			centerOnBg(textOff);
-			textOn.y -= 22;
+			labelText.text = value;
+			labelText.size = value.length > 14 ? 12 : 14;
+			labelText.setFormat(Paths.font("vcr.ttf"), Std.int(labelText.size), FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+			labelText.borderSize = 1;
+			centerLabel();
 		}
 	}
 
@@ -1084,12 +1084,10 @@ class MenuButton extends FlxSpriteGroup
 		bg.color = focusVal ? FlxColor.WHITE : FlxColor.BLACK;
 		bg.alpha = focusVal ? 0.88 : 0.68;
 
-		var focusAlpha:Float = focusVal ? 1 : 0.72;
-		if (textOn != null && textOff != null)
+		if (labelText != null)
 		{
-			textOn.alpha = textOff.alpha = focusAlpha;
-			textOn.visible = focusVal;
-			textOff.visible = !focusVal;
+			labelText.color = focusVal ? FlxColor.BLACK : FlxColor.WHITE;
+			labelText.alpha = enabled ? 1 : 0.55;
 		}
 		if (!enabled)
 			alpha = 0.4;
@@ -1097,9 +1095,11 @@ class MenuButton extends FlxSpriteGroup
 			focusChangeCallback(focusVal);
 	}
 
-	public function centerOnBg(spr:FlxSprite):Void
+	public function centerLabel():Void
 	{
-		spr.x = bg.width * 0.5 - spr.width * 0.5;
-		spr.y = bg.height * 0.5 - spr.height * 0.5;
+		if (labelText == null)
+			return;
+		labelText.x = 6;
+		labelText.y = (bg.height - labelText.height) * 0.5;
 	}
 }
