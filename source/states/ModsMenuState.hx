@@ -1,7 +1,7 @@
 package states;
 
 import openfl.display.BitmapData;
-import flixel.addons.ui.FlxInputText;
+import backend.ui.PsychUIInputText;
 import backend.Mods;
 import flixel.graphics.FlxGraphic;
 import flixel.util.FlxSpriteUtil;
@@ -19,7 +19,7 @@ class ModsMenuState extends MusicBeatState
 	public static var curSelectedMod:Int = 0;
 
 	var searchBg:FlxSprite;
-	var searchInput:FlxInputText;
+	var searchInput:PsychUIInputText;
 	var searchPrompt:FlxText;
 	var noModsTxt:FlxText;
 	var noResultsTxt:FlxText;
@@ -129,14 +129,17 @@ class ModsMenuState extends MusicBeatState
 		searchIcon.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER);
 		add(searchIcon);
 
-		searchInput = new FlxInputText(layoutX + 48, searchY + 9, panelWidth - 66, "", 18, FlxColor.WHITE, FlxColor.TRANSPARENT);
-		searchInput.font = Paths.font("vcr.ttf");
+		searchInput = new PsychUIInputText(layoutX + 48, searchY + 9, panelWidth - 66, "", 18);
 		searchInput.maxLength = 64;
-		searchInput.background = false;
-		searchInput.fieldBorderThickness = 0;
-		searchInput.callback = function(text:String, action:String)
+		searchInput.bg.alpha = 0;
+		searchInput.behindText.alpha = 0;
+		searchInput.textObj.color = FlxColor.WHITE;
+		searchInput.textObj.font = Paths.font("vcr.ttf");
+		searchInput.textObj.size = 18;
+		searchInput.caret.color = FlxColor.WHITE;
+		searchInput.onChange = function(oldText:String, newText:String)
 		{
-			applySearch(text);
+			applySearch(newText);
 		};
 		add(searchInput);
 
@@ -281,13 +284,13 @@ class ModsMenuState extends MusicBeatState
 	{
 		if (searchInput != null)
 		{
-			searchPrompt.visible = (searchInput.text == null || searchInput.text.length == 0) && !searchInput.hasFocus;
+			searchPrompt.visible = (searchInput.text == null || searchInput.text.length == 0) && PsychUIInputText.focusOn != searchInput;
 		}
 
-		var searchFocused:Bool = searchInput != null && searchInput.hasFocus;
-		if (searchFocused && controls.BACK && !FlxG.keys.justPressed.BACKSPACE)
+		var searchFocused:Bool = searchInput != null && PsychUIInputText.focusOn == searchInput;
+		if (searchFocused && controls.BACK)
 		{
-			searchInput.hasFocus = false;
+			PsychUIInputText.focusOn = null;
 			searchFocused = true;
 		}
 
