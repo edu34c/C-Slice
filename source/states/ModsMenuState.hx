@@ -66,9 +66,10 @@ class ModsMenuState extends MusicBeatState
 	var swipeStartY:Float = 0;
 	var lastSearchText:String = "";
 
-	public function new(startMod:String = null)
+	public function new(startMod:String = null, restartPending:Bool = false)
 	{
 		this.startMod = startMod;
+		this.waitingToRestart = restartPending;
 		super();
 	}
 
@@ -83,7 +84,6 @@ class ModsMenuState extends MusicBeatState
 
 		modsList = Mods.parseList();
 		Mods.loadTopMod();
-		waitingToRestart = false;
 		exiting = false;
 
 		bg = new FlxSprite().loadGraphic(Paths.image("menuDesat"));
@@ -780,7 +780,8 @@ class ModsMenuState extends MusicBeatState
 		if (current == null)
 			return;
 
-		if (current.mustRestart)
+		var destination = modsGroup.members[position];
+		if (current.mustRestart || (destination != null && destination.mustRestart))
 			waitingToRestart = true;
 
 		var folder:String = current.folder;
@@ -803,7 +804,7 @@ class ModsMenuState extends MusicBeatState
 		FlxTransitionableState.skipNextTransOut = true;
 
 		var current = getSelectedMod();
-		MusicBeatState.switchState(new ModsMenuState(current != null ? current.folder : null));
+		MusicBeatState.switchState(new ModsMenuState(current != null ? current.folder : null, waitingToRestart));
 	}
 
 	function saveTxt():Void
