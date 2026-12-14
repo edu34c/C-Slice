@@ -466,6 +466,7 @@ class ModsMenuState extends MusicBeatState
 		if (current != null)
 			oldFolder = current.folder;
 
+		// Use the standard Haxe helper; the project also has a custom mikolka.funkin.utils.StringTools.
 		var normalized:String = query == null ? "" : HaxeStringTools.trim(query).toLowerCase();
 		filteredMods = [];
 		for (i in 0...modsList.all.length)
