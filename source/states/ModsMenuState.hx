@@ -287,7 +287,12 @@ class ModsMenuState extends MusicBeatState
 			searchFocused = true;
 		}
 
-		if (!searchFocused && controls.BACK && hoveringOnMods && !exiting)
+		if (!searchFocused && controls.BACK && !hoveringOnMods)
+		{
+			hoveringOnMods = true;
+			clearButtonFocus();
+		}
+		else if (!searchFocused && controls.BACK && hoveringOnMods && !exiting)
 		{
 			leaveMenu();
 			return;
@@ -941,6 +946,7 @@ class MenuButton extends FlxSpriteGroup
 	public var enabled(default, set):Bool = true;
 	public var onFocus(default, set):Bool = false;
 	public var ignoreCheck:Bool = false;
+	public var focusChangeCallback:Bool->Void = null;
 
 	private var skipThisFrame:Bool = false;
 	private var _needACheck:Bool = false;
@@ -1069,6 +1075,8 @@ class MenuButton extends FlxSpriteGroup
 		}
 		if (!enabled)
 			alpha = 0.4;
+		if (focusChangeCallback != null)
+			focusChangeCallback(focusVal);
 	}
 
 	public function centerOnBg(spr:FlxSprite):Void
