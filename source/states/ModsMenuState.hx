@@ -28,6 +28,8 @@ class ModsMenuState extends MusicBeatState
 	var bgTitle:FlxSprite;
 	var bgDescription:FlxSprite;
 	var bgButtons:FlxSprite;
+	var modStatusBg:FlxSprite;
+	var modStatusText:FlxText;
 
 	public static var modsGroup:FlxTypedGroup<ModItem>;
 	public static var curSelectedMod:Int = 0;
@@ -203,8 +205,19 @@ class ModsMenuState extends MusicBeatState
 
 		modNameInitialY = icon.y + 80;
 		modName = new Alphabet(icon.x + 165, modNameInitialY, "", true);
-		modName.scaleY = 0.8;
+		modName.scaleY = 0.86;
+		modName.alpha = 0.96;
 		add(modName);
+
+		modStatusBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(bgTitle.x + bgTitle.width - 165, bgTitle.y + 18)
+			.makeGraphic(145, 36, FlxColor.TRANSPARENT), 0, 0, 145, 36, 12, 12, FlxColor.WHITE);
+		modStatusBg.alpha = 0.88;
+		add(modStatusBg);
+
+		modStatusText = new FlxText(modStatusBg.x, modStatusBg.y + 9, modStatusBg.width, "", 16);
+		modStatusText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		modStatusText.borderSize = 1;
+		add(modStatusText);
 
 		bgDescription = FlxSpriteUtil.drawRoundRectComplex(new FlxSprite(bgTitle.x, bgTitle.y + 200).makeGraphic(840, 450, FlxColor.TRANSPARENT), 0, 0, 840,
 			450, 0, 0, 15, 15, FlxColor.BLACK);
@@ -752,9 +765,12 @@ class ModsMenuState extends MusicBeatState
 			modName.setScale(0.8);
 		modName.text = curMod.name;
 		var newScale = Math.min(620 / (modName.width / 0.8), 0.8);
-		modName.setScale(newScale, Math.min(newScale * 1.35, 0.8));
+		modName.setScale(newScale, Math.min(newScale * 1.35, 0.86));
 		modName.y = modNameInitialY - (modName.height / 2);
 		modRestartText.visible = curMod.mustRestart;
+		var modEnabled:Bool = !modsList.disabled.contains(curMod.folder);
+		modStatusText.text = modEnabled ? "ENABLED" : "DISABLED";
+		modStatusBg.color = modEnabled ? FlxColor.GREEN : 0xFFFF6666;
 		modDesc.text = curMod.desc;
 
 		for (button in buttons)
