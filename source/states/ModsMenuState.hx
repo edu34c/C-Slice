@@ -213,7 +213,7 @@ class ModsMenuState extends MusicBeatState
 		icon = new FlxSprite(bgTitle.x + 15, bgTitle.y + 15);
 		add(icon);
 
-		modMetaText = new FlxText(icon.x + 165, bgTitle.y + 24, detailWidth - 190, 'SELECTED MOD', 14);
+		modMetaText = new FlxText(icon.x + 165, bgTitle.y + 24, detailWidth - 350, 'SELECTED MOD', 14);
 		modMetaText.setFormat(Paths.font('vcr.ttf'), 14, 0xFFB8C4D8, LEFT);
 		modMetaText.alpha = 0.9;
 		add(modMetaText);
@@ -244,7 +244,7 @@ class ModsMenuState extends MusicBeatState
 		add(modRestartText);
 
 		bgButtons = FlxSpriteUtil.drawRoundRectComplex(new FlxSprite(bgDescription.x,
-			bgDescription.y + bgDescription.height - myHeight).makeGraphic(840, myHeight, FlxColor.TRANSPARENT), 0, 0, 840,
+			bgDescription.y + bgDescription.height - myHeight).makeGraphic(detailWidth, myHeight, FlxColor.TRANSPARENT), 0, 0, detailWidth,
 			myHeight, 0, 0, 15, 15, FlxColor.WHITE);
 		bgButtons.color = FlxColor.BLACK;
 		bgButtons.alpha = 0.32;
@@ -773,7 +773,7 @@ class ModsMenuState extends MusicBeatState
 		if (modName.scaleX != 0.8)
 			modName.setScale(0.8);
 		modName.text = curMod.name;
-		var newScale = Math.min(620 / (modName.width / 0.8), 0.8);
+		var newScale = Math.min(Math.max(120, bgTitle.width - 220) / (modName.width / 0.8), 0.8);
 		modName.setScale(newScale, Math.min(newScale * 1.35, 0.8));
 		modName.y = modNameInitialY - (modName.height / 2);
 		modRestartText.visible = curMod.mustRestart;
