@@ -430,7 +430,10 @@ class ModsMenuState extends MusicBeatState
 				{
 					var snappedPosition:Int = selectedFilterIndex + Math.round(swipeDragOffset);
 					swipeDragOffset = 0;
-					selectFilteredPosition(snappedPosition, true);
+					if (snappedPosition == selectedFilterIndex)
+						updateItemPositions(true);
+					else
+						selectFilteredPosition(snappedPosition, true);
 				}
 				else if (!searchFocused && swipeCandidatePosition >= 0
 					&& Math.abs(releaseDeltaY) < tapThreshold && Math.abs(releaseDeltaX) < tapThreshold)
