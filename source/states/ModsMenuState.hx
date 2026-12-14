@@ -540,6 +540,7 @@ class ModsMenuState extends MusicBeatState
 				continue;
 
 			var relativePosition = filteredMods.indexOf(i) - selectedFilterIndex;
+			// Keep five visible cards behind the focused mod so the carousel depth remains readable.
 			var shouldShow:Bool = relativePosition >= 1 && relativePosition <= 5;
 			item.visible = shouldShow;
 			item.active = shouldShow;
