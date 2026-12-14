@@ -65,6 +65,9 @@ class ModsMenuState extends MusicBeatState
 	var noModsSine:Float = 0;
 	var swipeTracking:Bool = false;
 	var swipeStartY:Float = 0;
+	var swipeStartX:Float = 0;
+	var swipeCandidatePosition:Int = -1;
+	var swipeConsumed:Bool = false;
 	var lastSearchText:String = "";
 
 	public function new(startMod:String = null, restartPending:Bool = false)
@@ -122,7 +125,7 @@ class ModsMenuState extends MusicBeatState
 
 		searchBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(layoutX, searchY)
 			.makeGraphic(panelWidth, Std.int(searchHeight), FlxColor.TRANSPARENT),
-			0, 0, panelWidth, Std.int(searchHeight), 14, 14, FlxColor.BLACK);
+			0, 0, panelWidth, Std.int(searchHeight), 18, 18, FlxColor.BLACK);
 		searchBg.alpha = 0.72;
 		add(searchBg);
 
@@ -152,7 +155,7 @@ class ModsMenuState extends MusicBeatState
 		focusGroup = new FlxSpriteGroup(layoutX, focusBaseY);
 		focusPanel = FlxSpriteUtil.drawRoundRect(new FlxSprite(0, 0)
 			.makeGraphic(panelWidth, focusHeight, FlxColor.TRANSPARENT),
-			0, 0, panelWidth, focusHeight, 18, 18, FlxColor.BLACK);
+			0, 0, panelWidth, focusHeight, 22, 22, FlxColor.BLACK);
 		focusPanel.alpha = 0.82;
 		focusGroup.add(focusPanel);
 
@@ -167,7 +170,7 @@ class ModsMenuState extends MusicBeatState
 
 		modStatusBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(panelWidth - 154, 18)
 			.makeGraphic(132, 34, FlxColor.TRANSPARENT),
-			0, 0, 132, 34, 11, 11, FlxColor.GREEN);
+			0, 0, 132, 34, 13, 13, FlxColor.GREEN);
 		modStatusBg.alpha = 0.9;
 		focusGroup.add(modStatusBg);
 
@@ -202,7 +205,7 @@ class ModsMenuState extends MusicBeatState
 
 		actionsBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(actionsX, actionsY)
 			.makeGraphic(actionsWidth, 108, FlxColor.TRANSPARENT),
-			0, 0, actionsWidth, 108, 16, 16, FlxColor.BLACK);
+			0, 0, actionsWidth, 108, 19, 19, FlxColor.BLACK);
 		actionsBg.alpha = 0.78;
 		add(actionsBg);
 
@@ -378,6 +381,13 @@ class ModsMenuState extends MusicBeatState
 
 			if (!searchFocused && FlxG.mouse.justPressed && FlxG.mouse.y >= focusBaseY && FlxG.mouse.y < actionsY)
 			{
+				swipeTracking = true;
+				swipeConsumed = false;
+				swipeStartY = FlxG.mouse.y;
+				swipeStartX = FlxG.mouse.x;
+				swipeCandidatePosition = -1;
+
+				// Defer card selection until release so a drag cannot also trigger a tap.
 				for (i in 0...modsGroup.members.length)
 				{
 					var item = modsGroup.members[i];
@@ -385,25 +395,38 @@ class ModsMenuState extends MusicBeatState
 					{
 						var filteredPosition = filteredMods.indexOf(i);
 						if (filteredPosition >= 0)
-							selectFilteredPosition(filteredPosition, true);
+							swipeCandidatePosition = filteredPosition;
 						break;
 					}
 				}
-				swipeTracking = true;
-				swipeStartY = FlxG.mouse.y;
 			}
 
-			if (swipeTracking && FlxG.mouse.pressed && !searchFocused)
+			if (swipeTracking && FlxG.mouse.pressed && !searchFocused && !swipeConsumed)
 			{
-				var deltaY = FlxG.mouse.y - swipeStartY;
-				if (Math.abs(deltaY) >= 28)
+				var deltaY:Float = FlxG.mouse.y - swipeStartY;
+				var deltaX:Float = FlxG.mouse.x - swipeStartX;
+				var swipeThreshold:Float = Math.max(56, FlxG.height * 0.075);
+				if (Math.abs(deltaY) >= swipeThreshold && Math.abs(deltaY) > Math.abs(deltaX) * 1.15)
 				{
 					changeSelectedMod(deltaY < 0 ? 1 : -1);
-					swipeStartY = FlxG.mouse.y;
+					swipeConsumed = true;
+					swipeCandidatePosition = -1;
 				}
 			}
-			if (FlxG.mouse.justReleased)
+
+			if (FlxG.mouse.justReleased && swipeTracking)
+			{
+				var releaseDeltaY:Float = FlxG.mouse.y - swipeStartY;
+				var releaseDeltaX:Float = FlxG.mouse.x - swipeStartX;
+				var tapThreshold:Float = Math.max(56, FlxG.height * 0.075);
+				if (!searchFocused && !swipeConsumed && swipeCandidatePosition >= 0
+					&& Math.abs(releaseDeltaY) < tapThreshold && Math.abs(releaseDeltaX) < tapThreshold)
+					selectFilteredPosition(swipeCandidatePosition, true);
+
 				swipeTracking = false;
+				swipeConsumed = false;
+				swipeCandidatePosition = -1;
+			}
 		}
 		else
 		{
@@ -555,9 +578,11 @@ class ModsMenuState extends MusicBeatState
 			}
 
 			var depth:Int = relativePosition - 1;
-			var targetX:Float = layoutX + 8 + (depth * 5);
-			var targetY:Float = carouselStartY + (depth * 48);
-			var targetScale:Float = Math.max(0.82, 0.96 - (depth * 0.045));
+			var cardWidth:Float = panelWidth - 16;
+			var targetScale:Float = Math.max(0.78, 0.96 - (depth * 0.06));
+			// Keep each smaller card visually centered while adding a slight depth offset.
+			var targetX:Float = layoutX + 8 + ((cardWidth * (1 - targetScale)) * 0.5) + (depth * 4);
+			var targetY:Float = carouselStartY + (depth * 60);
 			item.selectBg.color = item.bgColor;
 			item.selectBg.alpha = 0.82;
 
@@ -567,13 +592,13 @@ class ModsMenuState extends MusicBeatState
 				FlxTween.cancelTweensOf(item.scale);
 				if (!wasVisible)
 				{
-					item.x = targetX + 12;
-					item.y = targetY + 34;
-					item.scale.set(targetScale * 0.88, targetScale * 0.88);
+					item.x = targetX + 18;
+					item.y = targetY + 40;
+					item.scale.set(targetScale * 0.86, targetScale * 0.86);
 					item.alpha = 1;
 				}
-				FlxTween.tween(item, {x: targetX, y: targetY, alpha: 1}, 0.42, {ease: FlxEase.quartOut});
-				FlxTween.tween(item.scale, {x: targetScale, y: targetScale}, 0.42, {ease: FlxEase.quartOut});
+				FlxTween.tween(item, {x: targetX, y: targetY, alpha: 1}, 0.50, {ease: FlxEase.quartOut});
+				FlxTween.tween(item.scale, {x: targetScale, y: targetScale}, 0.50, {ease: FlxEase.quartOut});
 			}
 			else
 			{
@@ -899,7 +924,7 @@ class ModItem extends FlxSpriteGroup
 		var cardHeight:Int = 76;
 		selectBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(0, 0)
 			.makeGraphic(cardWidth, cardHeight, FlxColor.TRANSPARENT),
-			0, 0, cardWidth, cardHeight, 14, 14, FlxColor.BLACK);
+			0, 0, cardWidth, cardHeight, 17, 17, FlxColor.BLACK);
 		selectBg.alpha = 0.82;
 		add(selectBg);
 
@@ -984,7 +1009,7 @@ class MenuButton extends FlxSpriteGroup
 		super(x, y);
 
 		bg = FlxSpriteUtil.drawRoundRect(new FlxSprite().makeGraphic(width, height, FlxColor.TRANSPARENT),
-			0, 0, width, height, 14, 14, FlxColor.WHITE);
+			0, 0, width, height, 17, 17, FlxColor.WHITE);
 		bg.color = FlxColor.BLACK;
 		add(bg);
 
@@ -993,8 +1018,8 @@ class MenuButton extends FlxSpriteGroup
 			labelText = new FlxText(6, 0, width - 12, text, 13);
 			labelText.setFormat(Paths.font("vcr.ttf"), 13, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 			labelText.borderSize = 1;
-			centerLabel();
 			add(labelText);
+			centerLabel();
 		}
 
 		this.onClick = onClick;
@@ -1099,7 +1124,10 @@ class MenuButton extends FlxSpriteGroup
 	{
 		if (labelText == null)
 			return;
-		labelText.x = 6;
-		labelText.y = (bg.height - labelText.height) * 0.5;
+		// FlxSpriteGroup.add() offsets children into world coordinates. Re-center
+		// against the already-positioned background so later setLabel() calls
+		// do not send the text back to the screen's top-left corner.
+		labelText.x = bg.x + 6;
+		labelText.y = bg.y + (bg.height - labelText.height) * 0.5;
 	}
 }
