@@ -101,7 +101,7 @@ class ModsMenuState extends MusicBeatState
 			panelWidth = Std.int(Math.max(320, FlxG.width - 40));
 		layoutX = (FlxG.width - panelWidth) * 0.5;
 
-		focusBaseY = searchY + searchHeight + 18;
+		focusBaseY = searchY + searchHeight + 26;
 		actionsY = FlxG.height - 154;
 		actionsWidth = Std.int(Math.min(780, panelWidth - 48));
 		actionsX = (FlxG.width - actionsWidth) * 0.5;
@@ -226,7 +226,7 @@ class ModsMenuState extends MusicBeatState
 		add(settingsButton);
 		buttons.push(settingsButton);
 
-		toggleButton = new MenuButton(buttonX + (buttonWidth + buttonGap), buttonY, buttonWidth, buttonHeight, "TURN OFF", toggleSelectedMod);
+		toggleButton = new MenuButton(buttonX + (buttonWidth + buttonGap), buttonY, buttonWidth, buttonHeight, "TOGGLE THIS MOD", toggleSelectedMod);
 		toggleButton.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
@@ -235,7 +235,7 @@ class ModsMenuState extends MusicBeatState
 		add(toggleButton);
 		buttons.push(toggleButton);
 
-		bulkButton = new MenuButton(buttonX + ((buttonWidth + buttonGap) * 2), buttonY, buttonWidth, buttonHeight, "ENABLE ALL", toggleAllMods);
+		bulkButton = new MenuButton(buttonX + ((buttonWidth + buttonGap) * 2), buttonY, buttonWidth, buttonHeight, "TOGGLE ALL MODS", toggleAllMods);
 		bulkButton.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
@@ -376,7 +376,7 @@ class ModsMenuState extends MusicBeatState
 				}
 			}
 
-			if (!searchFocused && FlxG.mouse.justPressed && FlxG.mouse.y >= carouselStartY && FlxG.mouse.y < actionsY)
+			if (!searchFocused && FlxG.mouse.justPressed && FlxG.mouse.y >= focusBaseY && FlxG.mouse.y < actionsY)
 			{
 				for (i in 0...modsGroup.members.length)
 				{
@@ -396,7 +396,7 @@ class ModsMenuState extends MusicBeatState
 			if (swipeTracking && FlxG.mouse.pressed && !searchFocused)
 			{
 				var deltaY = FlxG.mouse.y - swipeStartY;
-				if (Math.abs(deltaY) >= 52)
+				if (Math.abs(deltaY) >= 28)
 				{
 					changeSelectedMod(deltaY < 0 ? 1 : -1);
 					swipeStartY = FlxG.mouse.y;
@@ -540,7 +540,7 @@ class ModsMenuState extends MusicBeatState
 				continue;
 
 			var relativePosition = filteredMods.indexOf(i) - selectedFilterIndex;
-			var shouldShow:Bool = relativePosition >= 1 && relativePosition <= 6;
+			var shouldShow:Bool = relativePosition >= 1 && relativePosition <= 5;
 			item.visible = shouldShow;
 			item.active = shouldShow;
 
@@ -551,9 +551,9 @@ class ModsMenuState extends MusicBeatState
 			}
 
 			var depth:Int = relativePosition - 1;
-			var targetY:Float = carouselStartY + (depth * 47);
-			var targetScale:Float = Math.max(0.78, 0.94 - (depth * 0.025));
-			var targetAlpha:Float = Math.max(0.10, 0.58 - (depth * 0.075));
+			var targetY:Float = carouselStartY + (depth * 39);
+			var targetScale:Float = Math.max(0.80, 0.96 - (depth * 0.035));
+			var targetAlpha:Float = Math.max(0.22, 0.68 - (depth * 0.105));
 			item.selectBg.color = item.bgColor;
 			item.selectBg.alpha = 0.38;
 
@@ -562,8 +562,8 @@ class ModsMenuState extends MusicBeatState
 			{
 				FlxTween.cancelTweensOf(item);
 				FlxTween.cancelTweensOf(item.scale);
-				FlxTween.tween(item, {y: targetY, alpha: targetAlpha}, 0.22, {ease: FlxEase.quartOut});
-				FlxTween.tween(item.scale, {x: targetScale, y: targetScale}, 0.22, {ease: FlxEase.quartOut});
+				FlxTween.tween(item, {y: targetY, alpha: targetAlpha}, 0.30, {ease: FlxEase.quartOut});
+				FlxTween.tween(item.scale, {x: targetScale, y: targetScale}, 0.30, {ease: FlxEase.quartOut});
 			}
 			else
 			{
@@ -631,7 +631,7 @@ class ModsMenuState extends MusicBeatState
 		toggleButton.enabled = true;
 		bulkButton.enabled = modsList.all.length > 0;
 		reloadButton.enabled = true;
-		toggleButton.setLabel(enabled ? "TURN OFF" : "TURN ON");
+		toggleButton.setLabel("TOGGLE THIS MOD");
 		toggleButton.bg.color = enabled ? FlxColor.GREEN : 0xFFFF6666;
 		checkToggleButtons();
 
@@ -737,12 +737,12 @@ class ModsMenuState extends MusicBeatState
 			return;
 
 		var hasDisabled:Bool = modsList.disabled.length > 0;
-		bulkButton.setLabel(hasDisabled ? "ENABLE ALL" : "DISABLE ALL");
+		bulkButton.setLabel("TOGGLE ALL MODS");
 		bulkButton.bg.color = hasDisabled ? FlxColor.GREEN : 0xFFFF6666;
 
 		var current = getSelectedMod();
 		if (current != null)
-			toggleButton.setLabel(modsList.disabled.contains(current.folder) ? "TURN ON" : "TURN OFF");
+			toggleButton.setLabel("TOGGLE THIS MOD");
 	}
 
 	function updateButtonFocus():Void
