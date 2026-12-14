@@ -28,6 +28,9 @@ class ModsMenuState extends MusicBeatState
 	var bgTitle:FlxSprite;
 	var bgDescription:FlxSprite;
 	var bgButtons:FlxSprite;
+	var modsHeader:FlxText;
+	var modMetaText:FlxText;
+	var modStatusText:FlxText;
 
 	public static var modsGroup:FlxTypedGroup<ModItem>;
 	public static var curSelectedMod:Int = 0;
@@ -75,8 +78,13 @@ class ModsMenuState extends MusicBeatState
 		bg.screenCenter();
 		add(bg);
 
-		bgList = FlxSpriteUtil.drawRoundRect(new FlxSprite(CUTOUT_WIDTH+40, 40).makeGraphic(340, 440, FlxColor.TRANSPARENT), 0, 0, 340, 440, 15, 15, FlxColor.BLACK);
-		bgList.alpha = 0.6;
+		// Soft glass-style panels. The animated, mod-tinted menu background is intentionally preserved.
+		bgList = FlxSpriteUtil.drawRoundRect(new FlxSprite(CUTOUT_WIDTH + 32, 42).makeGraphic(350, 470, FlxColor.TRANSPARENT), 0, 0, 350, 470, 22, 22, 0xFF101522);
+		bgList.alpha = 0.78;
+		modsHeader = new FlxText(bgList.x + 12, 12, 330, 'MOD LIBRARY', 18);
+		modsHeader.setFormat(Paths.font('vcr.ttf'), 18, FlxColor.WHITE, LEFT);
+		modsHeader.alpha = 0.9;
+		add(modsHeader);
 
 		modsGroup = new FlxTypedGroup<ModItem>();
 
@@ -101,14 +109,14 @@ class ModsMenuState extends MusicBeatState
 		//
 		var buttonX = bgList.x;
 		var buttonWidth = Std.int(bgList.width);
-		var buttonHeight = 80;
-		var daY = 20;
+		var buttonHeight = 68;
+		var daY = 14;
 
 		buttonReload = new MenuButton(buttonX, bgList.y + bgList.height + daY, buttonWidth, buttonHeight, Language.getPhrase('reload_button', 'RELOAD'),
 			reload);
 		add(buttonReload);
 
-		var myY = buttonReload.y + buttonReload.bg.height + 20;
+		var myY = buttonReload.y + buttonReload.bg.height + 12;
 		// buttonModFolder = new MenuButton(buttonX, myY, buttonWidth, buttonHeight, "MODS FOLDER", function() {
 		// 		var modFolder = Paths.mods();
 		// 		if(!NativeFileSystem.exists(modFolder))
@@ -167,6 +175,7 @@ class ModsMenuState extends MusicBeatState
 
 		if (modsList.all.length < 1)
 		{
+			add(bgList);
 			buttonDisableAll.visible = buttonDisableAll.enabled = false;
 			buttonEnableAll.visible = true;
 
@@ -193,29 +202,37 @@ class ModsMenuState extends MusicBeatState
 		}
 		//
 
-		bgTitle = FlxSpriteUtil.drawRoundRectComplex(new FlxSprite(bgList.x + bgList.width + 20, 40).makeGraphic(840, 180, FlxColor.TRANSPARENT), 0, 0, 840,
-			180, 15, 15, 0, 0, FlxColor.BLACK);
-		bgTitle.alpha = 0.6;
+		var detailX:Float = bgList.x + bgList.width + 18;
+		var detailWidth:Int = Std.int(Math.max(420, FlxG.width - detailX - 32));
+		bgTitle = FlxSpriteUtil.drawRoundRectComplex(new FlxSprite(detailX, 42).makeGraphic(detailWidth, 170, FlxColor.TRANSPARENT), 0, 0, detailWidth,
+			170, 22, 22, 0, 0, 0xFF101522);
+		bgTitle.alpha = 0.78;
 		add(bgTitle);
 
 		icon = new FlxSprite(bgTitle.x + 15, bgTitle.y + 15);
 		add(icon);
 
-		modNameInitialY = icon.y + 80;
+		modMetaText = new FlxText(icon.x + 165, bgTitle.y + 24, detailWidth - 190, 'SELECTED MOD', 14);
+		modMetaText.setFormat(Paths.font('vcr.ttf'), 14, 0xFFB8C4D8, LEFT);
+		modMetaText.alpha = 0.9;
+		add(modMetaText);
+
+		modNameInitialY = icon.y + 100;
 		modName = new Alphabet(icon.x + 165, modNameInitialY, "", true);
 		modName.scaleY = 0.8;
 		add(modName);
 
-		bgDescription = FlxSpriteUtil.drawRoundRectComplex(new FlxSprite(bgTitle.x, bgTitle.y + 200).makeGraphic(840, 450, FlxColor.TRANSPARENT), 0, 0, 840,
-			450, 0, 0, 15, 15, FlxColor.BLACK);
-		bgDescription.alpha = 0.6;
+		bgDescription = FlxSpriteUtil.drawRoundRectComplex(new FlxSprite(bgTitle.x, bgTitle.y + 184).makeGraphic(detailWidth, Std.int(FlxG.height - bgTitle.y - 224), FlxColor.TRANSPARENT), 0, 0, detailWidth,
+			Std.int(FlxG.height - bgTitle.y - 224), 0, 0, 22, 22, 0xFF101522);
+		bgDescription.alpha = 0.78;
 		add(bgDescription);
 
 		modDesc = new FlxText(bgDescription.x + 15, bgDescription.y + 15, bgDescription.width - 30, "", 24);
-		modDesc.setFormat(Paths.font("vcr.ttf"), 24, FlxColor.WHITE, LEFT);
+		modDesc.setFormat(Paths.font("vcr.ttf"), 21, FlxColor.WHITE, LEFT);
+		modDesc.alpha = 0.94;
 		add(modDesc);
 
-		var myHeight = 100;
+		var myHeight = 94;
 		modRestartText = new FlxText(bgDescription.x + 15, bgDescription.y + bgDescription.height - myHeight - 25, bgDescription.width - 30,
 			Language.getPhrase('mod_restart', '* Moving or Toggling On/Off this Mod will restart the game.'), 16);
 		modRestartText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, RIGHT);
@@ -225,10 +242,10 @@ class ModsMenuState extends MusicBeatState
 			bgDescription.y + bgDescription.height - myHeight).makeGraphic(840, myHeight, FlxColor.TRANSPARENT), 0, 0, 840,
 			myHeight, 0, 0, 15, 15, FlxColor.WHITE);
 		bgButtons.color = FlxColor.BLACK;
-		bgButtons.alpha = 0.2;
+		bgButtons.alpha = 0.32;
 		add(bgButtons);
 
-		var buttonsX = bgButtons.x + 320;
+		var buttonsX = bgButtons.x + Std.int((bgButtons.width - 5 * 80 - 4 * 12) / 2);
 		var buttonsY = bgButtons.y + 10;
 
 		var button = new MenuButton(buttonsX, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() moveModToPosition(0), 54, 54); // Move to the top
@@ -237,14 +254,14 @@ class ModsMenuState extends MusicBeatState
 		add(button);
 		buttons.push(button);
 
-		var button = new MenuButton(buttonsX + 100, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() moveModToPosition(curSelectedMod - 1), 54,
+		var button = new MenuButton(buttonsX + 92, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() moveModToPosition(curSelectedMod - 1), 54,
 			54); // Move up
 		button.icon.animation.add('icon', [1]);
 		button.icon.animation.play('icon', true);
 		add(button);
 		buttons.push(button);
 
-		var button = new MenuButton(buttonsX + 200, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() moveModToPosition(curSelectedMod + 1), 54,
+		var button = new MenuButton(buttonsX + 184, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() moveModToPosition(curSelectedMod + 1), 54,
 			54); // Move down
 		button.icon.animation.add('icon', [2]);
 		button.icon.animation.play('icon', true);
@@ -257,7 +274,7 @@ class ModsMenuState extends MusicBeatState
 				button.enabled = false;
 		}
 
-		settingsButton = new MenuButton(buttonsX + 300, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() // Settings
+		settingsButton = new MenuButton(buttonsX + 276, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() // Settings
 		{
 			var curMod:ModItem = modsGroup.members[curSelectedMod];
 			if (curMod != null && curMod.settings != null && curMod.settings.length > 0)
@@ -274,7 +291,7 @@ class ModsMenuState extends MusicBeatState
 		if (modsGroup.members[curSelectedMod].settings == null || modsGroup.members[curSelectedMod].settings.length < 1)
 			settingsButton.enabled = false;
 
-		var button = new MenuButton(buttonsX + 400, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() // On/Off
+		var button = new MenuButton(buttonsX + 368, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() // On/Off
 		{
 			var curMod:ModItem = modsGroup.members[curSelectedMod];
 			var mod:String = curMod.folder;
@@ -320,8 +337,8 @@ class ModsMenuState extends MusicBeatState
 
 		changeSelectedMod();
 
-		var bottomBG = new FlxSprite(0, FlxG.height - 26).makeGraphic(FlxG.width, 26, 0xFF000000);
-		bottomBG.alpha = 0.6;
+		var bottomBG = new FlxSprite(0, FlxG.height - 28).makeGraphic(FlxG.width, 28, 0xFF101522);
+		bottomBG.alpha = 0.72;
 		add(bottomBG);
 
 		var bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, Language.getPhrase('mods_leave', "Press {1} To Leave", [daButton]), 16);
@@ -756,6 +773,7 @@ class ModsMenuState extends MusicBeatState
 		modName.y = modNameInitialY - (modName.height / 2);
 		modRestartText.visible = curMod.mustRestart;
 		modDesc.text = curMod.desc;
+		modMetaText.text = 'SELECTED MOD  /  ' + curMod.folder;
 
 		for (button in buttons)
 			if (button.focusChangeCallback != null)
@@ -782,7 +800,7 @@ class ModsMenuState extends MusicBeatState
 			// Skip updating offscreen mod groups and their animated icons.
 			mod.active = isVisible;
 			mod.x = bgList.x + 5;
-			mod.y = bgList.y + (86 * (i - centerMod + 2)) + 5;
+			mod.y = bgList.y + 5 + (86 * (i - centerMod + 2));
 
 			mod.alpha = 0.6;
 			if (i == curSelectedMod)
@@ -918,8 +936,12 @@ class ModItem extends FlxSpriteGroup
 			}
 		}
 
-		selectBg = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);
-		selectBg.alpha = 0.8;
+		var cardBg = FlxSpriteUtil.drawRoundRect(new FlxSprite().makeGraphic(320, 76, FlxColor.TRANSPARENT), 0, 0, 320, 76, 14, 14, 0xFF171D2B);
+		cardBg.alpha = 0.62;
+		add(cardBg);
+
+		selectBg = FlxSpriteUtil.drawRoundRect(new FlxSprite().makeGraphic(320, 76, FlxColor.TRANSPARENT), 0, 0, 320, 76, 14, 14, FlxColor.WHITE);
+		selectBg.alpha = 0.18;
 		selectBg.visible = false;
 		add(selectBg);
 
@@ -927,7 +949,7 @@ class ModItem extends FlxSpriteGroup
 		icon.antialiasing = ClientPrefs.data.antialiasing;
 		add(icon);
 
-		text = new FlxText(95, 38, 230, "", 16);
+		text = new FlxText(95, 38, 215, "", 16);
 		text.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		text.borderSize = 2;
 		text.y -= Std.int(text.height / 2);
@@ -1000,8 +1022,8 @@ class MenuButton extends FlxSpriteGroup
 	{
 		super(x, y);
 
-		bg = FlxSpriteUtil.drawRoundRect(new FlxSprite().makeGraphic(width, height, FlxColor.TRANSPARENT), 0, 0, width, height, 15, 15, FlxColor.WHITE);
-		bg.color = FlxColor.BLACK;
+		bg = FlxSpriteUtil.drawRoundRect(new FlxSprite().makeGraphic(width, height, FlxColor.TRANSPARENT), 0, 0, width, height, 18, 18, 0xFF171D2B);
+		bg.color = 0xFF171D2B;
 		add(bg);
 
 		if (text != null)
@@ -1111,8 +1133,8 @@ class MenuButton extends FlxSpriteGroup
 	public function setButtonVisibility(focusVal:Bool)
 	{
 		alpha = 1;
-		bg.color = focusVal ? FlxColor.WHITE : FlxColor.BLACK;
-		bg.alpha = focusVal ? 0.8 : 0.6;
+		bg.color = focusVal ? 0xFFEAF0FF : 0xFF171D2B;
+		bg.alpha = focusVal ? 0.86 : 0.76;
 
 		var focusAlpha = focusVal ? 1 : 0.6;
 		if (textOn != null && textOff != null)
