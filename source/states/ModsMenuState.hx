@@ -168,7 +168,7 @@ class ModsMenuState extends MusicBeatState
 		modStatusText.borderSize = 1;
 		focusGroup.add(modStatusText);
 
-		modDesc = new FlxText(188, 78, panelWidth - 216, focusHeight - 112, "", 18);
+		modDesc = new FlxText(188, 78, panelWidth - 216, "", 18);
 		modDesc.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, LEFT);
 		modDesc.wordWrap = true;
 		focusGroup.add(modDesc);
@@ -281,7 +281,7 @@ class ModsMenuState extends MusicBeatState
 		}
 
 		var searchFocused:Bool = searchInput != null && searchInput.hasFocus;
-		if (searchFocused && controls.BACK)
+		if (searchFocused && controls.BACK && !FlxG.keys.justPressed.BACKSPACE)
 		{
 			searchInput.hasFocus = false;
 			searchFocused = true;
@@ -878,7 +878,7 @@ class ModItem extends FlxSpriteGroup
 		icon.antialiasing = ClientPrefs.data.antialiasing;
 		add(icon);
 
-		text = new FlxText(78, 0, cardWidth - 98, cardHeight, "", 18);
+		text = new FlxText(78, 0, cardWidth - 98, "", 18);
 		text.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		text.borderSize = 1;
 		text.y += 27;
