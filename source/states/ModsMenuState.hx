@@ -546,6 +546,8 @@ class ModsMenuState extends MusicBeatState
 			var targetY:Float = carouselStartY + (depth * 47);
 			var targetScale:Float = Math.max(0.78, 0.94 - (depth * 0.025));
 			var targetAlpha:Float = Math.max(0.10, 0.58 - (depth * 0.075));
+			item.selectBg.color = item.bgColor;
+			item.selectBg.alpha = 0.38;
 
 			item.x = layoutX + 8;
 			if (animate)
