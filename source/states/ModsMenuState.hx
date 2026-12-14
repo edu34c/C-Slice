@@ -186,7 +186,7 @@ class ModsMenuState extends MusicBeatState
 		add(noModsTxt);
 
 		noResultsTxt = new FlxText(layoutX + 20, focusBaseY + 70, panelWidth - 40,
-			"NO MODS FOUND", 28);
+			"NO MODS MATCH YOUR SEARCH", 28);
 		noResultsTxt.setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		noResultsTxt.borderSize = 2;
 		noResultsTxt.visible = false;
@@ -326,7 +326,7 @@ class ModsMenuState extends MusicBeatState
 						changeSelectedMod(shiftMult);
 					else if (controls.UI_UP_P)
 						changeSelectedMod(-shiftMult);
-					else if (FlxG.mouse.wheel != 0 && FlxG.mouse.y > searchY + searchHeight)
+					else if (FlxG.mouse.wheel != 0 && FlxG.mouse.y > searchY + searchHeight && FlxG.mouse.y < actionsY)
 						changeSelectedMod(-FlxG.mouse.wheel * shiftMult);
 					else if (FlxG.keys.justPressed.HOME)
 						moveModToPosition(0);
@@ -597,11 +597,13 @@ class ModsMenuState extends MusicBeatState
 		}
 
 		modName.text = current.name;
-		modName.size = 30;
-		if (modName.textField.textWidth > panelWidth - 380)
-			modName.size = 24;
+		modName.wordWrap = false;
+		modName.size = current.name.length > 28 ? 20 : (current.name.length > 20 ? 24 : 30);
 
-		modDesc.text = current.desc;
+		var description:String = current.desc == null ? "" : current.desc;
+		if (description.length > 240)
+			description = description.substr(0, 237) + "...";
+		modDesc.text = description;
 		modRestartText.visible = current.mustRestart;
 		modRestartText.text = current.mustRestart ? "RESTART REQUIRED AFTER CHANGING THIS MOD" : "";
 
