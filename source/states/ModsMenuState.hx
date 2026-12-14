@@ -81,6 +81,8 @@ class ModsMenuState extends MusicBeatState
 		// Soft glass-style panels. The animated, mod-tinted menu background is intentionally preserved.
 		bgList = FlxSpriteUtil.drawRoundRect(new FlxSprite(CUTOUT_WIDTH + 32, 42).makeGraphic(350, 470, FlxColor.TRANSPARENT), 0, 0, 350, 470, 22, 22, 0xFF101522);
 		bgList.alpha = 0.78;
+		// The list panel must stay behind its header, cards and controls.
+		add(bgList);
 		modsHeader = new FlxText(bgList.x + 12, 12, 330, 'MOD LIBRARY', 18);
 		modsHeader.setFormat(Paths.font('vcr.ttf'), 18, FlxColor.WHITE, LEFT);
 		modsHeader.alpha = 0.9;
@@ -176,7 +178,6 @@ class ModsMenuState extends MusicBeatState
 
 		if (modsList.all.length < 1)
 		{
-			add(bgList);
 			buttonDisableAll.visible = buttonDisableAll.enabled = false;
 			buttonEnableAll.visible = true;
 
@@ -336,7 +337,6 @@ class ModsMenuState extends MusicBeatState
 			button.focusChangeCallback = null;
 		}
 
-		add(bgList);
 		add(modsGroup);
 		_lastControllerMode = controls.controllerMode;
 
@@ -1024,6 +1024,9 @@ class MenuButton extends FlxSpriteGroup
 	public var onClick:Void->Void = null;
 	public var enabled(default, set):Bool = true;
 	private var skipThisFrame:Bool = false;
+	// A touch is consumed once per contact, preventing held fingers or
+	// unrelated simultaneous touches from repeatedly activating this button.
+	private var touchPressLatched:Bool = false;
 
 	public function new(x:Float, y:Float, width:Int, height:Int, ?text:String = null, ?img:FlxGraphic = null, onClick:Void->Void = null, animWidth:Int = 0,
 			animHeight:Int = 0)
@@ -1080,19 +1083,33 @@ class MenuButton extends FlxSpriteGroup
 		if (!enabled)
 		{
 			onFocus = false;
+			touchPressLatched = false;
 			return;
 		}
 
 		if (Controls.instance.mobileC)
 		{
+			var touchInside:Bool = false;
 			if (!ignoreCheck)
 				onFocus = TouchUtil.overlaps(this);
 
-			if (onFocus && TouchUtil.justReleased)
-				onFocus = false;
-
-			if (onFocus && onClick != null && !skipThisFrame && TouchUtil.justPressed)
-				onClick();
+			// Match the press edge to the same touch that overlaps this button.
+			// TouchUtil.justPressed is global, so it can pair one finger's press
+			// with another finger hovering over a different control.
+			for (touch in FlxG.touches.list)
+			{
+				if (touch != null && touch.overlaps(this))
+				{
+					touchInside = true;
+					if (touch.justPressed && !touchPressLatched && onClick != null && !skipThisFrame)
+					{
+						touchPressLatched = true;
+						onClick();
+					}
+				}
+			}
+			if (!touchInside)
+				touchPressLatched = false;
 
 			if (_needACheck)
 			{
