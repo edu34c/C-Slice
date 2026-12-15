@@ -23,6 +23,7 @@ class ModsMenuState extends MusicBeatState
 	var searchBg:FlxSprite;
 	var searchInput:PsychUIInputText;
 	var searchPrompt:FlxText;
+	var modCountsText:FlxText;
 	var noModsTxt:FlxText;
 	var noResultsTxt:FlxText;
 
@@ -163,6 +164,16 @@ class ModsMenuState extends MusicBeatState
 		searchPrompt.scrollFactor.set();
 		add(searchPrompt);
 
+		// Keep the stats line in the narrow gap below the search field.
+		// It spans the centered panel width, stays outside the search background,
+		// and is layered above the carousel without overlapping the focus panel.
+		modCountsText = new FlxText(layoutX, searchY + searchHeight + 4, panelWidth, "", 12);
+		modCountsText.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER,
+			FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		modCountsText.borderSize = 1;
+		modCountsText.scrollFactor.set();
+		add(modCountsText);
+
 		focusGroup = new FlxSpriteGroup(layoutX, focusBaseY);
 		focusPanel = FlxSpriteUtil.drawRoundRect(new FlxSprite(0, 0)
 			.makeGraphic(panelWidth, focusHeight, FlxColor.TRANSPARENT),
@@ -278,6 +289,7 @@ class ModsMenuState extends MusicBeatState
 		_lastControllerMode = controls.controllerMode;
 		applySearch("");
 		checkToggleButtons();
+		updateModCounts();
 
 		if (modsList.all.length < 1)
 		{
@@ -924,6 +936,7 @@ class ModsMenuState extends MusicBeatState
 			waitingToRestart = true;
 
 		updateSelectedModStatus(current);
+		updateModCounts();
 		FlxG.sound.play(Paths.sound("scrollMenu"), 0.6);
 	}
 
@@ -962,8 +975,34 @@ class ModsMenuState extends MusicBeatState
 
 		modsList.enabled = nextEnabled;
 		modsList.disabled = nextDisabled;
+		updateModCounts();
 		updateSelectedModStatus(getSelectedMod());
 		FlxG.sound.play(Paths.sound("scrollMenu"), 0.6);
+	}
+
+	function updateModCounts():Void
+	{
+		if (modCountsText == null || modsList == null)
+			return;
+
+		var totalMods:Int = modsList.all.length;
+		var statusLine:String;
+		if (totalMods <= 0)
+			statusLine = "NO MODS INSTALLED";
+		else
+		{
+			// Mods.parseList() keeps these lists in sync, so reading their lengths
+			// is constant-time and avoids rescanning every mod during UI updates.
+			var activeMods:Int = modsList.enabled.length;
+			var disabledMods:Int = modsList.disabled.length;
+			var activeLabel:String = activeMods > 0 ? "ACTIVE MODS: " + activeMods : "NO ACTIVE MODS";
+			var disabledLabel:String = disabledMods > 0 ? "MODS DISABLED: " + disabledMods : "NO DISABLED MODS";
+			statusLine = "TOTAL MODS: " + totalMods + " // " + activeLabel + " // " + disabledLabel;
+		}
+
+		// Avoid regenerating the FlxText bitmap when the displayed values did not change.
+		if (modCountsText.text != statusLine)
+			modCountsText.text = statusLine;
 	}
 
 	function checkToggleButtons():Void
