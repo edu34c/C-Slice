@@ -396,16 +396,17 @@ class LyricsVisualEditorState extends MusicBeatState
 		clearPreview();
 
 		var fileName = getLyricsFileName();
-		var lyricsPath = "mods/" + selectedMod + "/data/" + fileName;
-		// Preserve old per-song lyric folders while new files use data/<type>-<song>.json.
+		var songFolder = Paths.formatToSongPath(selectedSong);
+		var lyricsPath = "mods/" + selectedMod + "/data/" + songFolder + "/" + fileName;
+		// Keep the chart-style legacy lyric filename inside this song's folder.
 		if (!NativeFileSystem.exists(lyricsPath) && selectedFileType == "lyrics")
 		{
-			var legacyPath = "mods/" + selectedMod + "/data/" + selectedSong + "/lyrics.json";
+			var legacyPath = "mods/" + selectedMod + "/data/" + songFolder + "/lyrics.json";
 			if (NativeFileSystem.exists(legacyPath)) lyricsPath = legacyPath;
 		}
 		if (!NativeFileSystem.exists(lyricsPath))
 		{
-			setStatus("No " + fileName + " found in this mod's data folder.");
+			setStatus("No " + fileName + " found in this mod's data/" + songFolder + " folder.");
 			return;
 		}
 
