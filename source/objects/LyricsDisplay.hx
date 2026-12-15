@@ -332,9 +332,9 @@ class LyricsDisplay extends FlxText
 						case "REVEAL":
 							shownCount = Std.int(Math.min(shownCount, Math.ceil(activeText.length * (1 - outProgress))));
 						default:
-							// NONE and FADE both finish with a gentle fade to avoid a stuck final subtitle.
-							renderAlpha *= (1 - outProgress);
 					}
+					// Combine any selected exit motion with a fade so no animation can leave the final line stuck.
+					renderAlpha *= (1 - outProgress);
 				}
 			}
 		}
