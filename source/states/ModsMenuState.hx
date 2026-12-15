@@ -29,6 +29,7 @@ class ModsMenuState extends MusicBeatState
 	var focusGroup:FlxSpriteGroup;
 	var focusPanel:FlxSprite;
 	var icon:FlxSprite;
+	var promotionIcon:FlxSprite;
 	var modName:Alphabet;
 	var modDesc:FlxText;
 	var modStatusBg:FlxSprite;
@@ -189,6 +190,12 @@ class ModsMenuState extends MusicBeatState
 		modRestartText.setFormat(Paths.font("vcr.ttf"), 12, 0xFFCCCCCC, RIGHT);
 		focusGroup.add(modRestartText);
 		add(focusGroup);
+
+		// Separate top-level sprite for the cover transition. Keeping it outside
+		// focusGroup prevents parent movement from adding a second offset.
+		promotionIcon = new FlxSprite();
+		promotionIcon.visible = false;
+		add(promotionIcon);
 
 		noModsTxt = new FlxText(layoutX + 20, focusBaseY + 70, panelWidth - 40,
 			Language.getPhrase("no_mods_installed", "NO MODS INSTALLED\nPRESS {1} TO EXIT OR INSTALL A MOD", [daButton]), 30);
@@ -662,6 +669,10 @@ class ModsMenuState extends MusicBeatState
 		if (current == null)
 		{
 			FlxTween.cancelTweensOf(focusGroup);
+			FlxTween.cancelTweensOf(promotionIcon);
+			FlxTween.cancelTweensOf(promotionIcon.scale);
+			promotionIcon.visible = false;
+			icon.visible = true;
 			focusGroup.visible = false;
 			noModsTxt.visible = modsList.all.length < 1;
 			noResultsTxt.visible = modsList.all.length > 0;
@@ -679,6 +690,11 @@ class ModsMenuState extends MusicBeatState
 		FlxTween.cancelTweensOf(bg);
 		FlxTween.color(bg, 0.45, bg.color, current.bgColor);
 
+		FlxTween.cancelTweensOf(promotionIcon);
+		FlxTween.cancelTweensOf(promotionIcon.scale);
+		promotionIcon.visible = false;
+		icon.visible = true;
+		icon.alpha = 1;
 		icon.loadGraphic(current.icon.graphic, true, 150, 150);
 		icon.antialiasing = current.icon.antialiasing;
 		icon.setGraphicSize(145, 145);
@@ -730,34 +746,58 @@ class ModsMenuState extends MusicBeatState
 			FlxTween.cancelTweensOf(focusGroup);
 			FlxTween.cancelTweensOf(icon);
 			FlxTween.cancelTweensOf(icon.scale);
+			FlxTween.cancelTweensOf(promotionIcon);
+			FlxTween.cancelTweensOf(promotionIcon.scale);
+
 			var targetIconScaleX:Float = 145 / icon.frameWidth;
 			var targetIconScaleY:Float = 145 / icon.frameHeight;
 			var targetIconX:Float = layoutX + 22;
 			var targetIconY:Float = focusBaseY + (focusHeight - 150) * 0.5;
-			// Always establish the canonical focus pose before starting a promotion.
+
+			// Keep the focus group fixed. Moving its parent while tweening a child
+			// applies two coordinate changes and sends the cover outside the panel.
+			focusGroup.x = layoutX;
+			focusGroup.y = focusBaseY;
 			icon.setPosition(targetIconX, targetIconY);
 			icon.scale.set(targetIconScaleX, targetIconScaleY);
 			icon.updateHitbox();
+			icon.visible = true;
 
 			if (promotionX >= 0 && promotionY >= 0 && promotionScaleX > 0 && promotionScaleY > 0)
 			{
-				// Match the exact thumbnail size and position, then grow it into the focus card.
-				focusGroup.x = layoutX;
-				focusGroup.y = focusBaseY + 8;
-				focusGroup.alpha = 0.70;
-				icon.x = promotionX;
-				icon.y = promotionY;
-				icon.scale.set(promotionScaleX, promotionScaleY);
-				icon.updateHitbox();
-				FlxTween.tween(icon, {x: targetIconX, y: targetIconY}, 0.52, {ease: FlxEase.backOut});
-				FlxTween.tween(icon.scale, {x: targetIconScaleX, y: targetIconScaleY}, 0.52,
+				// Animate a detached copy from the thumbnail position into the focus slot.
+				// This sprite is not a child of focusGroup, so its world coordinates stay stable.
+				promotionIcon.loadGraphic(current.icon.graphic, true, 150, 150);
+				promotionIcon.antialiasing = current.icon.antialiasing;
+				promotionIcon.setGraphicSize(145, 145);
+				promotionIcon.updateHitbox();
+				if (current.totalFrames > 0)
+				{
+					promotionIcon.animation.add("icon", [for (i in 0...current.totalFrames) i], current.iconFps);
+					var promotionFrame:Int = current.icon.animation.frameIndex;
+					promotionIcon.animation.play("icon", true, false, promotionFrame);
+					promotionIcon.animation.frameIndex = promotionFrame;
+				}
+				promotionIcon.color = icon.color;
+				promotionIcon.alpha = 1;
+				promotionIcon.scale.set(promotionScaleX, promotionScaleY);
+				promotionIcon.updateHitbox();
+				promotionIcon.setPosition(promotionX, promotionY);
+				promotionIcon.visible = true;
+				icon.visible = false;
+
+				focusGroup.alpha = 0.78;
+				FlxTween.tween(promotionIcon, {x: targetIconX, y: targetIconY}, 0.58, {ease: FlxEase.quartOut});
+				FlxTween.tween(promotionIcon.scale, {x: targetIconScaleX, y: targetIconScaleY}, 0.58,
 					{ease: FlxEase.backOut, onComplete: function(tween:FlxTween)
 					{
+						promotionIcon.visible = false;
 						icon.setPosition(targetIconX, targetIconY);
 						icon.scale.set(targetIconScaleX, targetIconScaleY);
 						icon.updateHitbox();
+						icon.visible = true;
 					}});
-				FlxTween.tween(focusGroup, {y: focusBaseY, alpha: 1}, 0.42, {ease: FlxEase.quartOut});
+				FlxTween.tween(focusGroup, {alpha: 1}, 0.38, {ease: FlxEase.quartOut});
 
 				var titleY:Float = focusBaseY + 22;
 				var descY:Float = focusBaseY + 78;
@@ -770,10 +810,9 @@ class ModsMenuState extends MusicBeatState
 			}
 			else
 			{
-				focusGroup.x = layoutX + 22;
-				focusGroup.y = focusBaseY + 10;
-				focusGroup.alpha = 0.72;
-				FlxTween.tween(focusGroup, {x: layoutX, y: focusBaseY, alpha: 1}, 0.38, {ease: FlxEase.quartOut});
+				promotionIcon.visible = false;
+				focusGroup.alpha = 0.82;
+				FlxTween.tween(focusGroup, {alpha: 1}, 0.34, {ease: FlxEase.quartOut});
 			}
 		}
 		else
@@ -781,8 +820,15 @@ class ModsMenuState extends MusicBeatState
 			FlxTween.cancelTweensOf(focusGroup);
 			FlxTween.cancelTweensOf(icon);
 			FlxTween.cancelTweensOf(icon.scale);
+			FlxTween.cancelTweensOf(promotionIcon);
+			FlxTween.cancelTweensOf(promotionIcon.scale);
 			FlxTween.cancelTweensOf(modName);
 			FlxTween.cancelTweensOf(modDesc);
+			promotionIcon.visible = false;
+			icon.visible = true;
+			icon.setPosition(layoutX + 22, focusBaseY + (focusHeight - 150) * 0.5);
+			icon.scale.set(145 / icon.frameWidth, 145 / icon.frameHeight);
+			icon.updateHitbox();
 			focusGroup.x = layoutX;
 			focusGroup.y = focusBaseY;
 			focusGroup.alpha = 1;
@@ -1298,6 +1344,14 @@ class MenuButton extends FlxSpriteGroup
 		{
 			var alphabetWidth:Float = labelAlphabet.letters.length > 0
 				? labelAlphabet.letters[0].rowWidth * labelAlphabet.scale.x : 0;
+			var alphabetMaxWidth:Float = Math.max(1, bg.width - 24);
+			if (alphabetWidth > alphabetMaxWidth)
+			{
+				var fitScale:Float = labelAlphabet.scale.x * (alphabetMaxWidth / alphabetWidth);
+				labelAlphabet.setScale(fitScale);
+				alphabetWidth = labelAlphabet.letters.length > 0
+					? labelAlphabet.letters[0].rowWidth * labelAlphabet.scale.x : 0;
+			}
 			var alphabetHeight:Float = labelAlphabet.letters.length > 0
 				? labelAlphabet.letters[0].height : 0;
 			labelAlphabet.x = bg.x + (bg.width - alphabetWidth) * 0.5;
