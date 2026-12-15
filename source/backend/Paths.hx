@@ -4,7 +4,7 @@ import haxe.io.Path;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.graphics.FlxGraphic;
 import flixel.text.FlxText;
-import flixel.system.frontEnds.FlxAssetType;
+import flixel.system.FlxAssets.FlxAssetType;
 import openfl.utils.AssetType;
 import flash.media.Sound;
 import mikolka.funkin.custom.NativeFileSystem;
