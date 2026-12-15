@@ -191,14 +191,15 @@ class LyricsEditorState extends MusicBeatState
 			var lineButton = addButton(margin + 10, rowY + slot * 37, "", function() selectVisibleLine(slot), fullW - 20, 33);
 			lineButton.visible = false;
 
-			// Fixed-size playhead: it moves across the active row without leaving a filled trail.
-			var progressFill = new FlxSprite(3, 3).makeGraphic(8, 27, 0xFF70D68C);
-			progressFill.alpha = 0.86;
+			// Fixed-width green playhead. Keep it as a state sprite so its screen
+			// position is independent from PsychUIButton's internal group offsets.
+			var progressFill = new FlxSprite(0, 0).makeGraphic(8, 27, 0xFF70D68C);
+			progressFill.alpha = 0.30;
 			progressFill.visible = false;
 			progressFill.scrollFactor.set();
-			lineButton.insert(1, progressFill); // Above the row background and below its text.
 			lineProgressFills.push(progressFill);
 			lineButtons.push(lineButton);
+			add(progressFill);
 		}
 
 		var editorTop:Int = bottomTop;
@@ -621,6 +622,9 @@ class LyricsEditorState extends MusicBeatState
 					high = mid;
 			}
 			activeIndex = low - 1;
+			// END rows are timing markers, not lyric rows: never display a playhead on them.
+			if (activeIndex >= 0 && StringTools.trim(entries[activeIndex].text).length == 0)
+				activeIndex = -1;
 		}
 
 		if (audioPlaying && activeIndex >= 0)
@@ -655,9 +659,10 @@ class LyricsEditorState extends MusicBeatState
 			var startTime:Float = entries[index].time;
 			var endTime:Float = index + 1 < entries.length ? entries[index + 1].time : audioLength;
 			var progress:Float = endTime <= startTime ? 0 : FlxMath.bound((playbackTime - startTime) / (endTime - startTime), 0, 1);
-			var availableWidth:Float = Math.max(0, lineButtons[slot].bg.width - fill.width - 6);
-			fill.x = 3 + availableWidth * progress;
-			fill.y = 3;
+			var rowButton = lineButtons[slot];
+			var availableWidth:Float = Math.max(0, rowButton.bg.width - fill.width - 6);
+			fill.x = rowButton.x + 3 + availableWidth * progress;
+			fill.y = rowButton.y + 3;
 			fill.visible = true;
 		}
 	}
