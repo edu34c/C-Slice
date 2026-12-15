@@ -429,6 +429,7 @@ class LyricsVisualEditorState extends MusicBeatState
 			previewDisplay = LyricsDisplay.createPreview(loaded, FlxG.camera, style);
 			if (previewDisplay != null)
 			{
+				previewDisplay.setPreviewDuration(audioLength);
 				var margin = 22;
 				var previewY = 124;
 				var previewH = Std.int(FlxG.height * 0.30);

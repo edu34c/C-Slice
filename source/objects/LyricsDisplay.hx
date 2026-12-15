@@ -29,6 +29,7 @@ class LyricsDisplay extends FlxText
 	var activeText:String = "";
 	var previewClock:Bool = false;
 	var previewTime:Float = 0;
+	var previewDuration:Float = 0;
 
 	var style:LyricsVisualStyle;
 	var subtitleBackground:FlxSprite;
@@ -176,6 +177,17 @@ class LyricsDisplay extends FlxText
 		previewTime = Math.max(0, milliseconds);
 	}
 
+	public function setPreviewDuration(milliseconds:Float):Void
+	{
+		previewDuration = Math.max(0, milliseconds);
+	}
+
+	function getSongDuration():Float
+	{
+		if (previewClock) return previewDuration;
+		return FlxG.sound.music != null ? Math.max(0, FlxG.sound.music.length) : 0;
+	}
+
 	function applyLayout():Void
 	{
 		var areaX = previewBoundsSet ? previewX : 0;
@@ -275,10 +287,10 @@ class LyricsDisplay extends FlxText
 			default:
 		}
 
+		var outDuration = Math.max(0.01, style.outDuration);
 		if (currentIndex + 1 < entries.length && style.outAnimation != "NONE")
 		{
 			var nextTime = entries[currentIndex + 1].time / 1000;
-			var outDuration = Math.max(0.01, style.outDuration);
 			var outStart = Math.max(currentSeconds, nextTime - outDuration);
 			if (songSeconds >= outStart)
 			{
@@ -296,6 +308,33 @@ class LyricsDisplay extends FlxText
 					case "REVEAL":
 						shownCount = Std.int(Math.min(shownCount, Math.ceil(activeText.length * (1 - outProgress))));
 					default:
+				}
+			}
+		}
+		else if (currentIndex == entries.length - 1)
+		{
+			// The final lyric has no following timestamp, so close it against the song end.
+			var songDuration = getSongDuration() / 1000;
+			if (songDuration > currentSeconds)
+			{
+				var outStart = Math.max(currentSeconds, songDuration - outDuration);
+				if (songSeconds >= outStart)
+				{
+					var outProgress = Math.max(0, Math.min(1, (songSeconds - outStart) / Math.max(0.01, songDuration - outStart)));
+					switch (style.outAnimation)
+					{
+						case "SLIDE LEFT":
+							renderX -= 54 * outProgress;
+						case "SLIDE RIGHT":
+							renderX += 54 * outProgress;
+						case "SLIDE DOWN":
+							renderY += 34 * outProgress;
+						case "REVEAL":
+							shownCount = Std.int(Math.min(shownCount, Math.ceil(activeText.length * (1 - outProgress))));
+						default:
+							// NONE and FADE both finish with a gentle fade to avoid a stuck final subtitle.
+							renderAlpha *= (1 - outProgress);
+					}
 				}
 			}
 		}
