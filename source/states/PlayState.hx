@@ -619,13 +619,13 @@ class PlayState extends MusicBeatState
 
 		scoreTxt = new FlxText(0, healthBar.y + 40, FlxG.width, "", 20);
 		scoreTxt.antialiasing = ClientPrefs.data.antialiasing;
-		scoreTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 22 : 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		scoreTxt.scrollFactor.set();
 		scoreTxt.visible = !ClientPrefs.data.hideHud;
 		scoreHudLegacyMode = ClientPrefs.data.vsliceLegacyBar;
 		if (!scoreHudLegacyMode)
 		{
-			scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER);
+			scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 18 : 16, FlxColor.WHITE, CENTER);
 			scoreTxt.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
 			scoreTxt.alpha = 0.9;
 			scoreTxt.antialiasing = true;
@@ -1563,7 +1563,7 @@ class PlayState extends MusicBeatState
 
 			if (legacyMode)
 			{
-				scoreTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+				scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 22 : 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 				scoreTxt.borderSize = 1.25;
 				scoreTxt.alpha = 1;
 				scoreTxt.antialiasing = ClientPrefs.data.antialiasing;
@@ -1571,7 +1571,7 @@ class PlayState extends MusicBeatState
 			}
 			else
 			{
-				scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER);
+				scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 18 : 16, FlxColor.WHITE, CENTER);
 				scoreTxt.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
 				scoreTxt.alpha = 0.9;
 				scoreTxt.antialiasing = true;
