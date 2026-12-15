@@ -44,7 +44,9 @@ class ModsMenuState extends MusicBeatState
 	var buttons:Array<MenuButton> = [];
 
 	var filteredMods:Array<Int> = [];
-	var filteredPositionByMod:Array<Int> = [];
+	var laidOutItems:Array<ModItem> = [];
+	var layoutItemsScratch:Array<ModItem> = [];
+	var skipMemoryCompaction:Bool = false;
 	var selectedFilterIndex:Int = 0;
 	var hoveringOnMods:Bool = true;
 	var curSelectedButton:Int = 0;
@@ -74,10 +76,11 @@ class ModsMenuState extends MusicBeatState
 	var swipeConsumed:Bool = false;
 	var lastSearchText:String = "";
 
-	public function new(startMod:String = null, restartPending:Bool = false)
+	public function new(startMod:String = null, restartPending:Bool = false, skipMemoryCompaction:Bool = false)
 	{
 		this.startMod = startMod;
 		this.waitingToRestart = restartPending;
+		this.skipMemoryCompaction = skipMemoryCompaction;
 		super();
 	}
 
@@ -87,7 +90,8 @@ class ModsMenuState extends MusicBeatState
 		var cutoutWidth:Float = MobileScaleMode.gameCutoutSize.x / 1.5;
 
 		CacheSystem.clearStoredMemory();
-		CacheSystem.clearUnusedMemory();
+		CacheSystem.clearUnusedMemory(!skipMemoryCompaction);
+		skipMemoryCompaction = false;
 		persistentUpdate = false;
 
 		modsList = Mods.parseList();
@@ -532,16 +536,6 @@ class ModsMenuState extends MusicBeatState
 				filteredMods.push(i);
 		}
 
-		filteredPositionByMod = [];
-		for (i in 0...modsGroup.members.length)
-			filteredPositionByMod.push(-1);
-		for (position in 0...filteredMods.length)
-		{
-			var modIndex:Int = filteredMods[position];
-			if (modIndex >= 0 && modIndex < filteredPositionByMod.length)
-				filteredPositionByMod[modIndex] = position;
-		}
-
 		var preservedIndex:Int = -1;
 		if (oldFolder != null)
 		{
@@ -593,78 +587,131 @@ class ModsMenuState extends MusicBeatState
 		if (modsGroup == null)
 			return;
 
-		for (i in 0...modsGroup.members.length)
+		// Only the card just above the focus area and the four visible cards
+		// below it can affect the carousel. Keep the previous window as well
+		// so cards leaving it can be hidden and have their tweens cancelled.
+		var firstPosition:Int = 0;
+		var lastPosition:Int = -1;
+		if (filteredMods.length > 0)
 		{
-			var item = modsGroup.members[i];
-			if (item == null)
-				continue;
+			firstPosition = Std.int(Math.max(0, Math.ceil(selectedFilterIndex + dragOffset - 1.02)));
+			lastPosition = Std.int(Math.min(filteredMods.length - 1, Math.floor(selectedFilterIndex + dragOffset + 4.98)));
+		}
 
-			var filteredPosition:Int = i < filteredPositionByMod.length ? filteredPositionByMod[i] : -1;
-			var relativePosition:Float = filteredPosition - selectedFilterIndex - dragOffset;
-			// Keep the card immediately approaching/leaving the focus panel in the
-			// layout calculation even while hidden. Its thumbnail position is used
-			// as the source of the focus-card promotion animation.
-			var wasVisible:Bool = item.visible;
-			var shouldShow:Bool = relativePosition > 0.02 && relativePosition <= 4.98;
-			var shouldLayout:Bool = relativePosition >= -1.02 && relativePosition <= 4.98;
-			item.visible = shouldShow;
-			item.active = shouldShow;
+		var previousItems:Array<ModItem> = laidOutItems;
+		var nextItems:Array<ModItem> = layoutItemsScratch;
+		nextItems.resize(0);
 
-			if (!shouldLayout)
+		if (lastPosition >= firstPosition)
+		{
+			for (position in firstPosition...lastPosition + 1)
 			{
-				item.cancelCarouselLayoutTween();
-				if (item.alpha != 0)
-					item.alpha = 0;
-				continue;
-			}
+				var modIndex:Int = filteredMods[position];
+				if (modIndex < 0 || modIndex >= modsGroup.members.length)
+					continue;
 
-			var depth:Float = relativePosition - 1;
-			var cardWidth:Float = panelWidth - 16;
-			// Reduce the thumbnails more decisively deeper in the stack.
-			var targetScale:Float = Math.max(0.42, 0.76 - (depth * 0.09));
-			// Center the actual scaled card around the panel center, not its left edge.
-			var targetX:Float = layoutX + 8 + ((cardWidth * (1 - targetScale)) * 0.5);
-			var targetY:Float = carouselStartY + (depth * 60);
-			if (item.selectBg.color != item.bgColor)
-				item.selectBg.color = item.bgColor;
-			if (item.selectBg.alpha != 0.82)
-				item.selectBg.alpha = 0.82;
-
-			if (!shouldShow)
-			{
-				item.cancelCarouselLayoutTween();
-				if (item.alpha != 0)
-					item.alpha = 0;
-				item.setCarouselLayout(targetX, targetY, targetScale);
-				continue;
-			}
-
-			if (animate)
-			{
-				item.cancelCarouselLayoutTween();
-				if (!wasVisible)
-				{
-					item.setCarouselLayout(targetX + 10, targetY + 46, targetScale * 0.78);
-					item.alpha = 1;
-				}
-				var cardDelay:Float = Math.max(0, depth) * 0.035;
-				item.layoutTweening = true;
-				FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.62,
-					{ease: FlxEase.backOut, startDelay: cardDelay,
-					 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(),
-					 onComplete: function(tween:FlxTween)
-					 {
-						 item.layoutTweening = false;
-					 }});
-			}
-			else
-			{
-				item.cancelCarouselLayoutTween();
-				if (item.alpha != 1)
-					item.alpha = 1;
-				item.setCarouselLayout(targetX, targetY, targetScale);
+				var item = modsGroup.members[modIndex];
+				if (item != null)
+					nextItems.push(item);
 			}
 		}
+
+		// Cards that left the local window no longer need updates or hit testing.
+		for (item in previousItems)
+		{
+			if (item != null && !nextItems.contains(item))
+			{
+				item.visible = false;
+				item.active = false;
+				item.cancelCarouselLayoutTween();
+				if (item.alpha != 0)
+					item.alpha = 0;
+			}
+		}
+
+		var cardWidth:Float = panelWidth - 16;
+		if (lastPosition >= firstPosition)
+		{
+			for (position in firstPosition...lastPosition + 1)
+			{
+				var modIndex:Int = filteredMods[position];
+				if (modIndex < 0 || modIndex >= modsGroup.members.length)
+					continue;
+
+				var item = modsGroup.members[modIndex];
+				if (item == null)
+					continue;
+
+				var relativePosition:Float = position - selectedFilterIndex - dragOffset;
+				// Keep the card immediately approaching/leaving the focus panel in
+				// the layout calculation as the source of the focus-card animation.
+				var wasVisible:Bool = item.visible;
+				var shouldShow:Bool = relativePosition > 0.02 && relativePosition <= 4.98;
+				var shouldLayout:Bool = relativePosition >= -1.02 && relativePosition <= 4.98;
+				item.visible = shouldShow;
+				item.active = shouldShow;
+
+				if (!shouldLayout)
+				{
+					item.cancelCarouselLayoutTween();
+					if (item.alpha != 0)
+						item.alpha = 0;
+					continue;
+				}
+
+				var depth:Float = relativePosition - 1;
+				// Reduce the thumbnails more decisively deeper in the stack.
+				var targetScale:Float = Math.max(0.42, 0.76 - (depth * 0.09));
+				// Center the actual scaled card around the panel center, not its left edge.
+				var targetX:Float = layoutX + 8 + ((cardWidth * (1 - targetScale)) * 0.5);
+				var targetY:Float = carouselStartY + (depth * 60);
+				if (item.selectBg.color != item.bgColor)
+					item.selectBg.color = item.bgColor;
+				if (item.selectBg.alpha != 0.82)
+					item.selectBg.alpha = 0.82;
+
+				if (!shouldShow)
+				{
+					item.cancelCarouselLayoutTween();
+					if (item.alpha != 0)
+						item.alpha = 0;
+					item.setCarouselLayout(targetX, targetY, targetScale);
+					continue;
+				}
+
+				if (animate)
+				{
+					item.cancelCarouselLayoutTween();
+					if (!wasVisible)
+					{
+						item.setCarouselLayout(targetX + 10, targetY + 46, targetScale * 0.78);
+						item.alpha = 1;
+					}
+					var cardDelay:Float = Math.max(0, depth) * 0.035;
+					item.layoutTweening = true;
+					FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.62,
+						{ease: FlxEase.backOut, startDelay: cardDelay,
+						 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(),
+						 onComplete: function(tween:FlxTween)
+						 {
+							 item.layoutTweening = false;
+						 }});
+				}
+				else
+				{
+					item.cancelCarouselLayoutTween();
+					if (item.alpha != 1)
+						item.alpha = 1;
+					item.setCarouselLayout(targetX, targetY, targetScale);
+				}
+			}
+		}
+
+		// Reuse the two small arrays so touch-drag updates do not allocate
+		// a fresh collection every frame.
+		laidOutItems = nextItems;
+		layoutItemsScratch = previousItems;
+		layoutItemsScratch.resize(0);
 	}
 
 	function updateModDisplayData(animate:Bool = false):Void
@@ -990,7 +1037,7 @@ class ModsMenuState extends MusicBeatState
 		FlxTransitionableState.skipNextTransOut = true;
 
 		var current = getSelectedMod();
-		MusicBeatState.switchState(new ModsMenuState(current != null ? current.folder : null, waitingToRestart));
+		MusicBeatState.switchState(new ModsMenuState(current != null ? current.folder : null, waitingToRestart, true));
 	}
 
 	function saveTxt():Void

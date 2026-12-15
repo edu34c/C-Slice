@@ -52,7 +52,7 @@ class CacheSystem
 	 * This means, that if you've requested any cached assets in this context,
 	 * they won't be purged.
 	 */
-	public static function clearUnusedMemory()
+	public static function clearUnusedMemory(compact:Bool = true)
 	{
 		// Build lookup tables once instead of scanning the tracking arrays for every cached asset.
 		var localAssetsLookup:Map<String, Bool> = [];
@@ -95,7 +95,8 @@ class CacheSystem
 			}
 		}
 		#if cpp
-		cpp.vm.Gc.compact();
+		if (compact)
+			cpp.vm.Gc.compact();
 		#end
 	}
 
