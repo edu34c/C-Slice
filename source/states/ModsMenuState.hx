@@ -44,6 +44,7 @@ class ModsMenuState extends MusicBeatState
 	var buttons:Array<MenuButton> = [];
 
 	var filteredMods:Array<Int> = [];
+	var filteredPositionByMod:Array<Int> = [];
 	var selectedFilterIndex:Int = 0;
 	var hoveringOnMods:Bool = true;
 	var curSelectedButton:Int = 0;
@@ -395,14 +396,18 @@ class ModsMenuState extends MusicBeatState
 				swipeCandidatePosition = -1;
 
 				// Defer card selection until release so a drag cannot also trigger a tap.
-				for (i in 0...modsGroup.members.length)
+				// Only the four cards directly below the selected mod can be visible here.
+				var firstVisiblePosition:Int = selectedFilterIndex + 1;
+				var lastVisiblePosition:Int = Std.int(Math.min(filteredMods.length - 1, selectedFilterIndex + 4));
+				for (position in firstVisiblePosition...lastVisiblePosition + 1)
 				{
-					var item = modsGroup.members[i];
+					var modIndex:Int = filteredMods[position];
+					if (modIndex < 0 || modIndex >= modsGroup.members.length)
+						continue;
+					var item = modsGroup.members[modIndex];
 					if (item != null && item.visible && FlxG.mouse.overlaps(item))
 					{
-						var filteredPosition = filteredMods.indexOf(i);
-						if (filteredPosition >= 0)
-							swipeCandidatePosition = filteredPosition;
+						swipeCandidatePosition = position;
 						break;
 					}
 				}
@@ -521,10 +526,20 @@ class ModsMenuState extends MusicBeatState
 				continue;
 
 			if (normalized.length == 0
-				|| item.name.toLowerCase().indexOf(normalized) >= 0
-				|| item.folder.toLowerCase().indexOf(normalized) >= 0
-				|| item.desc.toLowerCase().indexOf(normalized) >= 0)
+				|| item.searchName.indexOf(normalized) >= 0
+				|| item.searchFolder.indexOf(normalized) >= 0
+				|| item.searchDesc.indexOf(normalized) >= 0)
 				filteredMods.push(i);
+		}
+
+		filteredPositionByMod = [];
+		for (i in 0...modsGroup.members.length)
+			filteredPositionByMod.push(-1);
+		for (position in 0...filteredMods.length)
+		{
+			var modIndex:Int = filteredMods[position];
+			if (modIndex >= 0 && modIndex < filteredPositionByMod.length)
+				filteredPositionByMod[modIndex] = position;
 		}
 
 		var preservedIndex:Int = -1;
@@ -584,7 +599,8 @@ class ModsMenuState extends MusicBeatState
 			if (item == null)
 				continue;
 
-			var relativePosition:Float = filteredMods.indexOf(i) - selectedFilterIndex - dragOffset;
+			var filteredPosition:Int = i < filteredPositionByMod.length ? filteredPositionByMod[i] : -1;
+			var relativePosition:Float = filteredPosition - selectedFilterIndex - dragOffset;
 			// Keep the card immediately approaching/leaving the focus panel in the
 			// layout calculation even while hidden. Its thumbnail position is used
 			// as the source of the focus-card promotion animation.
@@ -596,8 +612,9 @@ class ModsMenuState extends MusicBeatState
 
 			if (!shouldLayout)
 			{
-				FlxTween.cancelTweensOf(item);
-				item.alpha = 0;
+				item.cancelCarouselLayoutTween();
+				if (item.alpha != 0)
+					item.alpha = 0;
 				continue;
 			}
 
@@ -608,34 +625,43 @@ class ModsMenuState extends MusicBeatState
 			// Center the actual scaled card around the panel center, not its left edge.
 			var targetX:Float = layoutX + 8 + ((cardWidth * (1 - targetScale)) * 0.5);
 			var targetY:Float = carouselStartY + (depth * 60);
-			item.selectBg.color = item.bgColor;
-			item.selectBg.alpha = 0.82;
+			if (item.selectBg.color != item.bgColor)
+				item.selectBg.color = item.bgColor;
+			if (item.selectBg.alpha != 0.82)
+				item.selectBg.alpha = 0.82;
 
 			if (!shouldShow)
 			{
-				FlxTween.cancelTweensOf(item);
-				item.alpha = 0;
+				item.cancelCarouselLayoutTween();
+				if (item.alpha != 0)
+					item.alpha = 0;
 				item.setCarouselLayout(targetX, targetY, targetScale);
 				continue;
 			}
 
 			if (animate)
 			{
-				FlxTween.cancelTweensOf(item);
+				item.cancelCarouselLayoutTween();
 				if (!wasVisible)
 				{
 					item.setCarouselLayout(targetX + 10, targetY + 46, targetScale * 0.78);
 					item.alpha = 1;
 				}
 				var cardDelay:Float = Math.max(0, depth) * 0.035;
+				item.layoutTweening = true;
 				FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.62,
 					{ease: FlxEase.backOut, startDelay: cardDelay,
-					 onUpdate: function(tween:FlxTween) item.applyCarouselLayout()});
+					 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(),
+					 onComplete: function(tween:FlxTween)
+					 {
+						 item.layoutTweening = false;
+					 }});
 			}
 			else
 			{
-				FlxTween.cancelTweensOf(item);
-				item.alpha = 1;
+				item.cancelCarouselLayoutTween();
+				if (item.alpha != 1)
+					item.alpha = 1;
 				item.setCarouselLayout(targetX, targetY, targetScale);
 			}
 		}
@@ -702,20 +728,11 @@ class ModsMenuState extends MusicBeatState
 		modRestartText.visible = current.mustRestart;
 		modRestartText.text = current.mustRestart ? "RESTART REQUIRED AFTER CHANGING THIS MOD" : "";
 
-		var enabled:Bool = !modsList.disabled.contains(current.folder);
-		modStatusText.text = enabled ? "ENABLED" : "DISABLED";
-		modStatusBg.color = enabled ? FlxColor.GREEN : 0xFFFF6666;
-		icon.color = enabled ? FlxColor.WHITE : 0xFFFF7777;
-		for (letter in modName.letters)
-			letter.color = enabled ? FlxColor.WHITE : 0xFFCCCCCC;
-
 		settingsButton.enabled = current.settings != null && current.settings.length > 0;
 		toggleButton.enabled = true;
 		bulkButton.enabled = modsList.all.length > 0;
 		reloadButton.enabled = true;
-		toggleButton.setLabel("TOGGLE THIS MOD");
-		toggleButton.bg.color = enabled ? FlxColor.GREEN : 0xFFFF6666;
-		checkToggleButtons();
+		updateSelectedModStatus(current);
 
 		var targetIconScaleX:Float = 145 / icon.frameWidth;
 		var targetIconScaleY:Float = 145 / icon.frameHeight;
@@ -778,6 +795,35 @@ class ModsMenuState extends MusicBeatState
 		return modsGroup.members[curSelectedMod];
 	}
 
+	function updateSelectedModStatus(current:ModItem):Void
+	{
+		if (current != null)
+		{
+			var enabled:Bool = !modsList.disabled.contains(current.folder);
+			var statusText:String = enabled ? "ENABLED" : "DISABLED";
+			var statusColor:FlxColor = enabled ? FlxColor.GREEN : 0xFFFF6666;
+			var largeIconColor:FlxColor = enabled ? FlxColor.WHITE : 0xFFFF7777;
+			var titleColor:FlxColor = enabled ? FlxColor.WHITE : 0xFFCCCCCC;
+
+			setItemEnabledVisual(current, enabled);
+			if (modStatusText.text != statusText)
+				modStatusText.text = statusText;
+			if (modStatusBg.color != statusColor)
+				modStatusBg.color = statusColor;
+			if (icon.color != largeIconColor)
+				icon.color = largeIconColor;
+			for (letter in modName.letters)
+			{
+				if (letter.color != titleColor)
+					letter.color = titleColor;
+			}
+			if (toggleButton.bg.color != statusColor)
+				toggleButton.bg.color = statusColor;
+		}
+
+		checkToggleButtons();
+	}
+
 	function isSelectedModEnabled():Bool
 	{
 		var current = getSelectedMod();
@@ -788,8 +834,12 @@ class ModsMenuState extends MusicBeatState
 	{
 		if (item == null)
 			return;
-		item.icon.color = enabled ? FlxColor.WHITE : 0xFFFF6666;
-		item.text.color = enabled ? FlxColor.WHITE : FlxColor.GRAY;
+		var iconColor:FlxColor = enabled ? FlxColor.WHITE : 0xFFFF6666;
+		var textColor:FlxColor = enabled ? FlxColor.WHITE : FlxColor.GRAY;
+		if (item.icon.color != iconColor)
+			item.icon.color = iconColor;
+		if (item.text.color != textColor)
+			item.text.color = textColor;
 	}
 
 	function toggleSelectedMod():Void
@@ -814,41 +864,46 @@ class ModsMenuState extends MusicBeatState
 		if (current.mustRestart)
 			waitingToRestart = true;
 
-		setItemEnabledVisual(current, !modsList.disabled.contains(current.folder));
-		updateModDisplayData(false);
+		updateSelectedModStatus(current);
 		FlxG.sound.play(Paths.sound("scrollMenu"), 0.6);
 	}
 
 	function toggleAllMods():Void
 	{
 		var enableAll:Bool = modsList.disabled.length > 0;
+		var disabledLookup = new haxe.ds.StringMap<Bool>();
+		var processedFolders = new haxe.ds.StringMap<Bool>();
+		var nextEnabled:Array<String> = [];
+		var nextDisabled:Array<String> = [];
+
+		for (folder in modsList.disabled)
+			disabledLookup.set(folder, true);
+
 		for (item in modsGroup.members)
 		{
 			if (item == null)
 				continue;
 
-			var wasEnabled:Bool = !modsList.disabled.contains(item.folder);
-			if (wasEnabled != enableAll && item.mustRestart)
-				waitingToRestart = true;
+			// Preserve the previous first-occurrence behavior if a malformed list has duplicates.
+			if (!processedFolders.exists(item.folder))
+			{
+				processedFolders.set(item.folder, true);
+				var wasEnabled:Bool = !disabledLookup.exists(item.folder);
+				if (wasEnabled != enableAll && item.mustRestart)
+					waitingToRestart = true;
 
-			if (enableAll)
-			{
-				modsList.disabled.remove(item.folder);
-				if (!modsList.enabled.contains(item.folder))
-					modsList.enabled.push(item.folder);
-			}
-			else
-			{
-				modsList.enabled.remove(item.folder);
-				if (!modsList.disabled.contains(item.folder))
-					modsList.disabled.push(item.folder);
+				if (enableAll)
+					nextEnabled.push(item.folder);
+				else
+					nextDisabled.push(item.folder);
 			}
 
 			setItemEnabledVisual(item, enableAll);
 		}
 
-		updateModDisplayData(false);
-		checkToggleButtons();
+		modsList.enabled = nextEnabled;
+		modsList.disabled = nextDisabled;
+		updateSelectedModStatus(getSelectedMod());
 		FlxG.sound.play(Paths.sound("scrollMenu"), 0.6);
 	}
 
@@ -977,15 +1032,27 @@ class ModItem extends FlxSpriteGroup
 	public var cardWidth:Int = 0;
 	public var visualScale:Float = 1;
 	public var iconBaseScale:Float = 1;
+	public var layoutTweening:Bool = false;
 
 	public var name:String = "Unknown Mod";
 	public var desc:String = "No description provided.";
+	public var searchName:String = "";
+	public var searchFolder:String = "";
+	public var searchDesc:String = "";
 	public var iconFps:Int = 10;
 	public var bgColor:FlxColor = 0xFF665AFF;
 	public var pack:Dynamic = null;
 	public var folder:String = "unknownMod";
 	public var mustRestart:Bool = false;
 	public var settings:Array<Dynamic> = null;
+
+	public function cancelCarouselLayoutTween():Void
+	{
+		if (!layoutTweening)
+			return;
+		FlxTween.cancelTweensOf(this);
+		layoutTweening = false;
+	}
 
 	public function setCarouselLayout(targetX:Float, targetY:Float, targetScale:Float):Void
 	{
@@ -1094,6 +1161,10 @@ class ModItem extends FlxSpriteGroup
 			}
 			this.mustRestart = pack.restart == true;
 		}
+
+		searchName = this.name.toLowerCase();
+		searchFolder = this.folder.toLowerCase();
+		searchDesc = this.desc == null ? "" : this.desc.toLowerCase();
 
 		text.text = this.name;
 		if (totalFrames > 0)
@@ -1220,6 +1291,8 @@ class MenuButton extends FlxSpriteGroup
 
 	function set_enabled(newValue:Bool):Bool
 	{
+		if (enabled == newValue)
+			return newValue;
 		enabled = newValue;
 		skipThisFrame = true;
 		setButtonVisibility(false);
@@ -1232,12 +1305,16 @@ class MenuButton extends FlxSpriteGroup
 	{
 		if (labelAlphabet != null)
 		{
+			if (labelAlphabet.text == value)
+				return;
 			labelAlphabet.text = value;
 			labelAlphabet.setScale(value.length > 12 ? 0.30 : 0.36);
 			centerLabel();
 		}
 		else if (labelText != null)
 		{
+			if (labelText.text == value)
+				return;
 			labelText.text = value;
 			labelText.size = value.length > 14 ? 12 : 14;
 			labelText.setFormat(Paths.font("vcr.ttf"), Std.int(labelText.size), FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -1249,8 +1326,12 @@ class MenuButton extends FlxSpriteGroup
 	public function setButtonVisibility(focusVal:Bool):Void
 	{
 		alpha = enabled ? 1 : 0.4;
-		bg.color = focusVal ? FlxColor.WHITE : FlxColor.BLACK;
-		bg.alpha = focusVal ? 0.88 : 0.68;
+		var targetBgColor:FlxColor = focusVal ? FlxColor.WHITE : FlxColor.BLACK;
+		var targetBgAlpha:Float = focusVal ? 0.88 : 0.68;
+		if (bg.color != targetBgColor)
+			bg.color = targetBgColor;
+		if (bg.alpha != targetBgAlpha)
+			bg.alpha = targetBgAlpha;
 
 		if (labelAlphabet != null)
 		{
