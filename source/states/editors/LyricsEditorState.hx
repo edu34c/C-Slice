@@ -73,6 +73,12 @@ class LyricsEditorState extends MusicBeatState
 	var timeInput:PsychUIInputText;
 	var lineButtons:Array<PsychUIButton> = [];
 	var lineProgressFills:Array<FlxSprite> = [];
+	var lineScrollBaseY:Array<Float> = [];
+	var lineScrollAnimating:Bool = false;
+	var lineScrollElapsed:Float = 0;
+	var lineScrollDuration:Float = 0.24;
+	var lineScrollStartOffset:Int = 0;
+	var lineScrollTargetOffset:Int = 0;
 
 	var toastPanel:FlxSprite;
 	var toastTitle:FlxText;
@@ -199,6 +205,7 @@ class LyricsEditorState extends MusicBeatState
 			progressFill.scrollFactor.set();
 			lineProgressFills.push(progressFill);
 			lineButtons.push(lineButton);
+			lineScrollBaseY.push(lineButton.y);
 			add(progressFill);
 		}
 
@@ -556,9 +563,53 @@ class LyricsEditorState extends MusicBeatState
 
 	function scrollLines(change:Int):Void
 	{
+		if (lineScrollAnimating) return;
 		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
-		lineOffset = Std.int(FlxMath.bound(lineOffset + change, 0, maxOffset));
-		refreshLineList();
+		var target = Std.int(FlxMath.bound(lineOffset + change, 0, maxOffset));
+		startLineScroll(target);
+	}
+
+	function startLineScroll(targetOffset:Int):Void
+	{
+		if (lineScrollAnimating) return;
+		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
+		targetOffset = Std.int(FlxMath.bound(targetOffset, 0, maxOffset));
+		if (targetOffset == lineOffset) return;
+		lineScrollStartOffset = lineOffset;
+		lineScrollTargetOffset = targetOffset;
+		lineScrollElapsed = 0;
+		lineScrollAnimating = true;
+	}
+
+	function updateLineScroll(elapsed:Float):Void
+	{
+		if (!lineScrollAnimating) return;
+		lineScrollElapsed += elapsed;
+		var t:Float = FlxMath.bound(lineScrollElapsed / lineScrollDuration, 0, 1);
+		// Smooth ease-out with a very small, damped overshoot (about 2 px).
+		var eased:Float = 1 - Math.pow(1 - t, 3);
+		var distance:Float = (lineScrollTargetOffset - lineScrollStartOffset) * 37;
+		var bounce:Float = t >= 1 ? 0 : Math.sin(t * Math.PI) * 2.0 * (distance < 0 ? -1 : 1);
+		var offsetY:Float = -distance * eased + bounce;
+		for (slot in 0...lineButtons.length)
+		{
+			var y:Float = lineScrollBaseY[slot] + offsetY;
+			lineButtons[slot].y = y;
+			var fill = lineProgressFills[slot];
+			fill.y = y + 3;
+			// Keep rows inside the list viewport while the stack slides.
+			lineButtons[slot].visible = y >= lineScrollBaseY[0] - 32 && y <= lineScrollBaseY[lineScrollBaseY.length - 1] + 32;
+			fill.visible = false;
+		}
+		if (t >= 1)
+		{
+			lineScrollAnimating = false;
+			lineOffset = lineScrollTargetOffset;
+			for (slot in 0...lineButtons.length)
+				lineButtons[slot].y = lineScrollBaseY[slot];
+			refreshLineRows();
+			updateLineProgress();
+		}
 	}
 
 	function refreshLineList():Void
@@ -637,11 +688,8 @@ class LyricsEditorState extends MusicBeatState
 
 			var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
 			nextOffset = Std.int(FlxMath.bound(nextOffset, 0, maxOffset));
-			if (nextOffset != lineOffset)
-			{
-				lineOffset = nextOffset;
-				refreshLineRows();
-			}
+			if (nextOffset != lineOffset && !lineScrollAnimating)
+				startLineScroll(nextOffset);
 		}
 
 		for (slot in 0...lineProgressFills.length)
@@ -656,12 +704,17 @@ class LyricsEditorState extends MusicBeatState
 				continue;
 			}
 
-			var startTime:Float = entries[index].time;
-			var endTime:Float = index + 1 < entries.length ? entries[index + 1].time : audioLength;
-			var progress:Float = endTime <= startTime ? 0 : FlxMath.bound((playbackTime - startTime) / (endTime - startTime), 0, 1);
 			var rowButton = lineButtons[slot];
-			var availableWidth:Float = Math.max(0, rowButton.bg.width - fill.width - 6);
-			fill.x = rowButton.x + 3 + availableWidth * progress;
+			// The active lyric row receives one full-width translucent green overlay.
+			// It appears at the lyric timestamp and remains until the next line/END.
+			var rowWidth:Float = Math.max(1, rowButton.bg.width - 6);
+			var rowHeight:Int = Std.int(Math.max(1, rowButton.bg.height - 6));
+			if (fill.frameWidth != Std.int(rowWidth) || fill.frameHeight != rowHeight)
+			{
+				fill.makeGraphic(Std.int(rowWidth), rowHeight, 0xFF70D68C);
+				fill.alpha = 0.30;
+			}
+			fill.x = rowButton.x + 3;
 			fill.y = rowButton.y + 3;
 			fill.visible = true;
 		}
@@ -1117,6 +1170,7 @@ class LyricsEditorState extends MusicBeatState
 	{
 		super.update(elapsed);
 		updateSaveToast(elapsed);
+		updateLineScroll(elapsed);
 		if (audioPreview != null) audioPreview.updateSync();
 		if (audio != null)
 		{
