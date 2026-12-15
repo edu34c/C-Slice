@@ -10,6 +10,7 @@ import flixel.util.FlxColor;
 import flixel.util.FlxSpriteUtil;
 import backend.Paths;
 import backend.ui.PsychUIButton;
+import backend.ui.PsychUISlider;
 import backend.ui.PsychUIInputText;
 import haxe.Json;
 import mobile.backend.StorageUtil;
@@ -98,6 +99,10 @@ class LyricsEditorState extends MusicBeatState
 
 	var listPreviousButton:PsychUIButton;
 	var listNextButton:PsychUIButton;
+	var scrollStepSlider:PsychUISlider;
+	var scrollAnimationButton:PsychUIButton;
+	var scrollStep:Int = 1;
+	var scrollAnimationEnabled:Bool = true;
 
 	override public function create()
 	{
@@ -187,9 +192,24 @@ class LyricsEditorState extends MusicBeatState
 		visibleRowCount = Std.int(FlxMath.bound(Math.floor(rowsSpace / 37), 2, VISIBLE_ROWS_MAX));
 
 		addLabel(margin + 10, listTop + 7, 230, "LYRICS MAP", 16, FlxColor.WHITE, LEFT);
-		statusText = addLabel(margin + 245, listTop + 9, Math.max(100, fullW - 490), "Select a mod and song.", 13, 0xFFB9C7D5, LEFT);
-		listPreviousButton = addButton(screenW - margin - 132, listTop + 4, "PREV", function() scrollLines(-visibleRowCount), 56, 26);
-		listNextButton = addButton(screenW - margin - 68, listTop + 4, "NEXT", function() scrollLines(visibleRowCount), 56, 26);
+		statusText = addLabel(margin + 150, listTop + 9, 238, "Select a mod and song.", 12, 0xFFB9C7D5, LEFT);
+		addLabel(margin + 390, listTop + 8, 76, "SCROLL STEP", 10, 0xFFB9C7D5, CENTER);
+		scrollStepSlider = new PsychUISlider(margin + 466, listTop + 13, function(value:Float)
+		{
+			scrollStep = Std.int(FlxMath.bound(Math.round(value), 1, VISIBLE_ROWS_MAX));
+			if (scrollStepSlider != null) scrollStepSlider.valueText.text = '${scrollStep}x';
+		}, 1, 1, VISIBLE_ROWS_MAX, 74, 0xFFB9C7D5, FlxColor.WHITE);
+		scrollStepSlider.decimals = 0;
+		scrollStepSlider.minText.visible = false;
+		scrollStepSlider.maxText.visible = false;
+		scrollStepSlider.labelText.visible = false;
+		scrollStepSlider.scrollFactor.set();
+		add(scrollStepSlider);
+		scrollStepSlider.valueText.text = "1x";
+		scrollAnimationButton = addButton(margin + 542, listTop + 4, "SCROLL ANIM: ON", toggleScrollAnimation, 126, 26);
+		scrollAnimationButton.text.setFormat(Paths.font("vcr.ttf"), 11, FlxColor.WHITE, CENTER);
+		listPreviousButton = addButton(screenW - margin - 132, listTop + 4, "PREV", function() scrollLines(-scrollStep), 56, 26);
+		listNextButton = addButton(screenW - margin - 68, listTop + 4, "NEXT", function() scrollLines(scrollStep), 56, 26);
 
 		var rowY:Int = listTop + 38;
 		for (slot in 0...visibleRowCount)
@@ -491,7 +511,7 @@ class LyricsEditorState extends MusicBeatState
 		{
 			timeInput.text = "00:00.000";
 			lyricInput.text = "";
-			setStatus('No lyrics.json found. Create lines and export to saves/.');
+			setStatus('No matching lyrics.json found. Create lines and export to saves/lyrics.json.');
 			lastExportedSnapshot = getLyricsSnapshot();
 			return;
 		}
@@ -502,28 +522,20 @@ class LyricsEditorState extends MusicBeatState
 			if (raw == null || StringTools.trim(raw).length == 0)
 				throw "The lyrics file is empty.";
 
-			var parsed:Dynamic = Json.parse(raw);
-			var rawLines:Dynamic = Reflect.field(parsed, "lyrics");
-			if (!Std.isOfType(rawLines, Array))
-				throw "Expected a top-level lyrics array.";
+			var imported = objects.LyricsDisplay.readEntries(raw, selectedSong);
+			if (imported == null)
+				throw 'Invalid lyrics.json or its top-level "song" field does not match "$selectedSong".';
 
 			var index:Int = 0;
-			for (item in (cast rawLines:Array<Dynamic>))
+			for (item in imported)
 			{
-				if (item == null) continue;
-				var rawTime:Dynamic = Reflect.field(item, "time");
-				var rawText:Dynamic = Reflect.field(item, "text");
-				if (rawTime == null || rawText == null) continue;
-				var parsedTime:Float = Std.parseFloat(Std.string(rawTime));
-				var lineText:String = Std.string(rawText);
-				if (Math.isNaN(parsedTime) || parsedTime < 0) continue;
-				// An empty text is an explicit END marker and must survive editor imports.
-				entries.push({time: Std.int(parsedTime), text: lineText, order: index});
+				// Empty text is an explicit END marker and must survive editor imports.
+				entries.push({time: item.time, text: item.text, order: index});
 				index++;
 			}
 			nextOrder = index;
 			sortEntries();
-			setStatus('Loaded ${entries.length} lyric line(s) from the selected mod.');
+			setStatus('Loaded ${entries.length} lyric line(s) for "$selectedSong".');
 		}
 		catch (e:Dynamic)
 		{
@@ -569,12 +581,40 @@ class LyricsEditorState extends MusicBeatState
 		startLineScroll(target);
 	}
 
+	function toggleScrollAnimation():Void
+	{
+		scrollAnimationEnabled = !scrollAnimationEnabled;
+		if (scrollAnimationButton != null)
+			scrollAnimationButton.label = scrollAnimationEnabled ? "SCROLL ANIM: ON" : "SCROLL ANIM: OFF";
+
+		// When animation is disabled mid-slide, settle immediately at its intended destination.
+		if (!scrollAnimationEnabled && lineScrollAnimating)
+		{
+			lineScrollAnimating = false;
+			lineOffset = lineScrollTargetOffset;
+			for (slot in 0...lineButtons.length)
+				lineButtons[slot].y = lineScrollBaseY[slot];
+			refreshLineRows();
+			updateLineProgress();
+		}
+	}
+
 	function startLineScroll(targetOffset:Int):Void
 	{
 		if (lineScrollAnimating) return;
 		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
 		targetOffset = Std.int(FlxMath.bound(targetOffset, 0, maxOffset));
 		if (targetOffset == lineOffset) return;
+		if (!scrollAnimationEnabled)
+		{
+			lineScrollAnimating = false;
+			lineOffset = targetOffset;
+			for (slot in 0...lineButtons.length)
+				lineButtons[slot].y = lineScrollBaseY[slot];
+			refreshLineRows();
+			updateLineProgress();
+			return;
+		}
 		lineScrollStartOffset = lineOffset;
 		lineScrollTargetOffset = targetOffset;
 		lineScrollElapsed = 0;
@@ -981,15 +1021,15 @@ class LyricsEditorState extends MusicBeatState
 		for (entry in entries)
 			outputLines.push({time: entry.time, text: entry.text});
 
-		var json = Json.stringify({lyrics: outputLines}, null, "  ");
-		var fileName = 'lyrics-${safeFilePart(selectedMod)}-${safeFilePart(selectedSong)}.json';
+		var json = Json.stringify({song: Paths.formatToSongPath(selectedSong), lyrics: outputLines}, null, "  ");
+		var fileName = "lyrics.json";
 
 		#if sys
 		var exportPath = 'saves/$fileName';
 		if (StorageUtil.saveContentVerified(fileName, json))
 		{
 			showSaveToast("SUCCESSFUL EXPORT!", exportPath);
-			setStatus("Export verified. Copy the JSON to the selected mod's data/song folder.");
+			setStatus('Export verified. Copy to mods/$selectedMod/data/$selectedSong/lyrics.json.');
 			lastExportedSnapshot = getLyricsSnapshot();
 			return true;
 		}
@@ -1003,13 +1043,6 @@ class LyricsEditorState extends MusicBeatState
 		setStatus("Export is unavailable on this target because file-system access is disabled.");
 		return false;
 		#end
-	}
-
-	function safeFilePart(value:String):String
-	{
-		var safe = ~/[^a-zA-Z0-9_-]/g.replace(value, "-");
-		while (safe.indexOf("--") >= 0) safe = StringTools.replace(safe, "--", "-");
-		return safe.length == 0 ? "song" : safe;
 	}
 
 	function parseTime(value:String):Null<Int>
