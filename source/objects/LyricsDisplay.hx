@@ -51,8 +51,8 @@ class LyricsDisplay extends FlxText
 		// If both exist, lyrics has priority; subtitles is the fallback type.
 		// The final candidate preserves compatibility with the older folder layout.
 		var candidatePaths:Array<String> = [
-			Paths.getPath('data/lyrics-$formattedSong.json'),
-			Paths.getPath('data/subtitles-$formattedSong.json'),
+			Paths.getPath('data/$formattedSong/lyrics-$formattedSong.json'),
+			Paths.getPath('data/$formattedSong/subtitles-$formattedSong.json'),
 			Paths.getPath('data/$formattedSong/lyrics.json')
 		];
 
