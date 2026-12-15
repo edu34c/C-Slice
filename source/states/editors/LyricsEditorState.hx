@@ -512,18 +512,19 @@ class LyricsEditorState extends MusicBeatState
 		lineOffset = 0;
 
 		var fileName = getLyricsFileName();
-		var path = 'mods/$selectedMod/data/$fileName';
-		// Keep compatibility with the older per-song folder layout for existing lyric files.
+		var songFolder = Paths.formatToSongPath(selectedSong);
+		var path = 'mods/$selectedMod/data/$songFolder/$fileName';
+		// Legacy chart-style lyric file remains supported in the same song folder.
 		if (!NativeFileSystem.exists(path) && selectedFileType == "lyrics")
 		{
-			var legacyPath = 'mods/$selectedMod/data/$selectedSong/lyrics.json';
+			var legacyPath = 'mods/$selectedMod/data/$songFolder/lyrics.json';
 			if (NativeFileSystem.exists(legacyPath)) path = legacyPath;
 		}
 		if (!NativeFileSystem.exists(path))
 		{
 			timeInput.text = "00:00.000";
 			lyricInput.text = "";
-			setStatus('No $selectedFileType file found. Export saves/$fileName and copy it to mods/$selectedMod/data/.');
+			setStatus('No $selectedFileType file found. Export saves/$fileName and copy it to mods/$selectedMod/data/$songFolder/.');
 			lastExportedSnapshot = getLyricsSnapshot();
 			return;
 		}
@@ -1054,7 +1055,7 @@ class LyricsEditorState extends MusicBeatState
 		if (StorageUtil.saveContentVerified(fileName, json))
 		{
 			showSaveToast("SUCCESSFUL EXPORT!", exportPath);
-			setStatus('Export verified. Copy to mods/$selectedMod/data/$fileName.');
+			setStatus('Export verified. Copy to mods/$selectedMod/data/${Paths.formatToSongPath(selectedSong)}/$fileName.');
 			lastExportedSnapshot = getLyricsSnapshot();
 			return true;
 		}
