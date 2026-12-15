@@ -196,9 +196,9 @@ class LyricsEditorState extends MusicBeatState
 		addLabel(margin + 390, listTop + 8, 76, "SCROLL STEP", 10, 0xFFB9C7D5, CENTER);
 		scrollStepSlider = new PsychUISlider(margin + 466, listTop + 13, function(value:Float)
 		{
-			scrollStep = Std.int(FlxMath.bound(Math.round(value), 1, VISIBLE_ROWS_MAX));
+			scrollStep = Std.int(FlxMath.bound(Math.round(value), 1, visibleRowCount));
 			if (scrollStepSlider != null) scrollStepSlider.valueText.text = '${scrollStep}x';
-		}, 1, 1, VISIBLE_ROWS_MAX, 74, 0xFFB9C7D5, FlxColor.WHITE);
+		}, 1, 1, visibleRowCount, 74, 0xFFB9C7D5, FlxColor.WHITE);
 		scrollStepSlider.decimals = 0;
 		scrollStepSlider.minText.visible = false;
 		scrollStepSlider.maxText.visible = false;
