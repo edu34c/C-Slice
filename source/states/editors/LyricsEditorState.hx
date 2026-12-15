@@ -720,7 +720,8 @@ class LyricsEditorState extends MusicBeatState
 
 	function updateLineScrollbarInput():Void
 	{
-		if (lineScrollbarThumb == null) return;
+		// The exit dialog owns all pointer input while it is open.
+		if (exitPromptOpen || lineScrollbarThumb == null) return;
 		if (!lineScrollbarDragging && PsychUIInputText.focusOn != null) return;
 
 		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
@@ -1443,6 +1444,7 @@ class LyricsEditorState extends MusicBeatState
 	{
 		if (exitPromptOpen) return;
 		exitPromptOpen = true;
+		lineScrollbarDragging = false;
 		exitPromptBlocked = [];
 		for (member in members)
 		{
