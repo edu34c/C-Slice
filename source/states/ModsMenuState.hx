@@ -782,14 +782,22 @@ class ModsMenuState extends MusicBeatState
 				promotionIcon.alpha = 1;
 				promotionIcon.scale.set(promotionScaleX, promotionScaleY);
 				promotionIcon.updateHitbox();
-				promotionIcon.setPosition(promotionX, promotionY);
+
+				// Keep the entire promotion path inside the focus panel. The
+				// carousel thumbnail may be outside the panel; using that raw
+				// world position makes the cover visibly escape during promotion.
+				var safeStartX:Float = FlxMath.bound(promotionX, layoutX + 12, layoutX + panelWidth - 157);
+				var safeStartY:Float = FlxMath.bound(promotionY, focusBaseY + 12, focusBaseY + focusHeight - 157);
+				promotionIcon.setPosition(safeStartX, safeStartY);
 				promotionIcon.visible = true;
 				icon.visible = false;
 
 				focusGroup.alpha = 0.78;
 				FlxTween.tween(promotionIcon, {x: targetIconX, y: targetIconY}, 0.58, {ease: FlxEase.quartOut});
+				// backOut overshoots the final scale, which can push the cover
+				// beyond the panel edges on tall/wide mod artwork.
 				FlxTween.tween(promotionIcon.scale, {x: targetIconScaleX, y: targetIconScaleY}, 0.58,
-					{ease: FlxEase.backOut, onComplete: function(tween:FlxTween)
+					{ease: FlxEase.quartOut, onComplete: function(tween:FlxTween)
 					{
 						promotionIcon.visible = false;
 						icon.setPosition(targetIconX, targetIconY);
