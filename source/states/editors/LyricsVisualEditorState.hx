@@ -255,6 +255,7 @@ class LyricsVisualEditorState extends MusicBeatState
 	{
 		var label = new FlxText(x, y, width, value, size);
 		label.setFormat(Paths.font("vcr.ttf"), size, color, alignment);
+		label.antialiasing = true;
 		label.scrollFactor.set();
 		add(label);
 		return label;
@@ -280,6 +281,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		button.clickStyle.textColor = FlxColor.WHITE;
 		button.clickStyle.bgAlpha = 1;
 		button.text.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER);
+		button.text.antialiasing = true;
 		button.scrollFactor.set();
 		add(button);
 		return button;
@@ -493,12 +495,14 @@ class LyricsVisualEditorState extends MusicBeatState
 
 			toastTitle = new FlxText(toastX + 10, toastTargetY + 6, toastWidth - 20, "", 13);
 			toastTitle.setFormat(Paths.font("vcr.ttf"), 13, FlxColor.WHITE, CENTER);
+			toastTitle.antialiasing = true;
 			toastTitle.scrollFactor.set();
 			toastTitle.alpha = 0;
 			add(toastTitle);
 
 			toastDetail = new FlxText(toastX + 10, toastTargetY + 31, toastWidth - 20, "", 9);
 			toastDetail.setFormat(Paths.font("vcr.ttf"), 9, 0xFFB9C7D5, CENTER);
+			toastDetail.antialiasing = true;
 			toastDetail.scrollFactor.set();
 			toastDetail.alpha = 0;
 			add(toastDetail);
@@ -949,11 +953,13 @@ class LyricsVisualEditorState extends MusicBeatState
 
 		exitPromptTitle = new FlxText(panelX + 12, panelY + 16, panelW - 24, "ARE YOU SURE YOU WANT TO EXIT?", 17);
 		exitPromptTitle.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, CENTER);
+		exitPromptTitle.antialiasing = true;
 		exitPromptTitle.scrollFactor.set();
 		add(exitPromptTitle);
 
 		exitPromptDetail = new FlxText(panelX + 14, panelY + 53, panelW - 28, "You haven't saved your changes yet.", 12);
 		exitPromptDetail.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER);
+		exitPromptDetail.antialiasing = true;
 		exitPromptDetail.scrollFactor.set();
 		add(exitPromptDetail);
 

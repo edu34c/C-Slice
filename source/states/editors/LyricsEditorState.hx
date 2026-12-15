@@ -69,6 +69,7 @@ class LyricsEditorState extends MusicBeatState
 	var lyricInput:PsychUIInputText;
 	var timeInput:PsychUIInputText;
 	var lineButtons:Array<PsychUIButton> = [];
+	var lineProgressFills:Array<FlxSprite> = [];
 
 	var toastPanel:FlxSprite;
 	var toastTitle:FlxText;
@@ -186,6 +187,14 @@ class LyricsEditorState extends MusicBeatState
 		{
 			var lineButton = addButton(margin + 10, rowY + slot * 37, "", function() selectVisibleLine(slot), fullW - 20, 33);
 			lineButton.visible = false;
+
+			// A low-opacity overlay fills from left to right as this lyric interval plays.
+			var progressFill = new FlxSprite(3, 3).makeGraphic(1, 1, 0xFF70D68C);
+			progressFill.alpha = 0.28;
+			progressFill.visible = false;
+			progressFill.scrollFactor.set();
+			lineButton.insert(1, progressFill); // Above the row background and below its text.
+			lineProgressFills.push(progressFill);
 			lineButtons.push(lineButton);
 		}
 
@@ -239,6 +248,7 @@ class LyricsEditorState extends MusicBeatState
 	{
 		var label = new FlxText(x, y, width, value, size);
 		label.setFormat(Paths.font("vcr.ttf"), size, color, alignment);
+		label.antialiasing = true;
 		label.scrollFactor.set();
 		add(label);
 		return label;
@@ -264,6 +274,7 @@ class LyricsEditorState extends MusicBeatState
 		button.clickStyle.textColor = FlxColor.WHITE;
 		button.clickStyle.bgAlpha = 1;
 		button.text.setFormat(Paths.font("vcr.ttf"), 14, FlxColor.WHITE, CENTER);
+		button.text.antialiasing = true;
 		button.scrollFactor.set();
 		add(button);
 		return button;
@@ -277,6 +288,7 @@ class LyricsEditorState extends MusicBeatState
 		input.behindText.color = 0xFFF1F4F6;
 		input.textObj.color = 0xFF101820;
 		input.textObj.setFormat(Paths.font("vcr.ttf"), size, 0xFF101820, LEFT);
+		input.textObj.antialiasing = true;
 		input.scrollFactor.set();
 		return input;
 	}
@@ -565,6 +577,56 @@ class LyricsEditorState extends MusicBeatState
 
 		if (listPreviousButton != null) listPreviousButton.visible = lineOffset > 0;
 		if (listNextButton != null) listNextButton.visible = lineOffset + visibleRowCount < entries.length;
+		updateLineProgress();
+	}
+
+	/**
+	 * Each row represents the time span from its timestamp to the next one.
+	 * Completed lines stay filled; the active line advances smoothly; future lines stay empty.
+	 */
+	function updateLineProgress():Void
+	{
+		if (lineProgressFills == null || lineButtons == null) return;
+
+		var hasAudio:Bool = audio != null && audioLength > 0;
+		var playbackTime:Float = hasAudio ? FlxMath.bound(audio.time, 0, audioLength) : 0;
+
+		for (slot in 0...lineProgressFills.length)
+		{
+			var fill = lineProgressFills[slot];
+			if (fill == null) continue;
+
+			var index = lineOffset + slot;
+			if (!hasAudio || slot >= lineButtons.length || index < 0 || index >= entries.length || !lineButtons[slot].visible)
+			{
+				fill.visible = false;
+				continue;
+			}
+
+			var startTime:Float = entries[index].time;
+			var endTime:Float = index + 1 < entries.length ? entries[index + 1].time : audioLength;
+			var progress:Float = 0;
+
+			if (playbackTime >= startTime)
+			{
+				if (endTime <= startTime)
+					progress = 1;
+				else
+					progress = FlxMath.bound((playbackTime - startTime) / (endTime - startTime), 0, 1);
+			}
+
+			var availableWidth:Float = Math.max(0, lineButtons[slot].bg.width - 6);
+			var fillWidth:Int = Std.int(Math.round(availableWidth * progress));
+			if (fillWidth <= 0)
+			{
+				fill.visible = false;
+				continue;
+			}
+
+			fill.setGraphicSize(fillWidth, Std.int(Math.max(1, lineButtons[slot].bg.height - 6)));
+			fill.updateHitbox();
+			fill.visible = true;
+		}
 	}
 
 	function syncLine():Void
@@ -703,12 +765,14 @@ class LyricsEditorState extends MusicBeatState
 
 			toastTitle = new FlxText(toastX + 10, toastTargetY + 6, toastWidth - 20, "", 14);
 			toastTitle.setFormat(Paths.font("vcr.ttf"), 14, FlxColor.WHITE, CENTER);
+			toastTitle.antialiasing = true;
 			toastTitle.scrollFactor.set();
 			toastTitle.alpha = 0;
 			add(toastTitle);
 
 			toastDetail = new FlxText(toastX + 10, toastTargetY + 31, toastWidth - 20, "", 9);
 			toastDetail.setFormat(Paths.font("vcr.ttf"), 9, 0xFFB9C7D5, CENTER);
+			toastDetail.antialiasing = true;
 			toastDetail.scrollFactor.set();
 			toastDetail.alpha = 0;
 			add(toastDetail);
@@ -928,6 +992,7 @@ class LyricsEditorState extends MusicBeatState
 		var percent:Float = audio != null && audioLength > 0 ? FlxMath.bound(audio.time / audioLength, 0, 1) : 0;
 		progressFill.setGraphicSize(Std.int(Math.max(1, progressWidth * percent)), 6);
 		progressFill.updateHitbox();
+		updateLineProgress();
 	}
 
 	function setStatus(value:String):Void
@@ -1005,11 +1070,13 @@ class LyricsEditorState extends MusicBeatState
 
 		exitPromptTitle = new FlxText(panelX + 12, panelY + 16, panelW - 24, "ARE YOU SURE YOU WANT TO EXIT?", 17);
 		exitPromptTitle.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, CENTER);
+		exitPromptTitle.antialiasing = true;
 		exitPromptTitle.scrollFactor.set();
 		add(exitPromptTitle);
 
 		exitPromptDetail = new FlxText(panelX + 14, panelY + 53, panelW - 28, "You haven't exported your changes yet.", 12);
 		exitPromptDetail.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER);
+		exitPromptDetail.antialiasing = true;
 		exitPromptDetail.scrollFactor.set();
 		add(exitPromptDetail);
 
