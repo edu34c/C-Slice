@@ -1128,6 +1128,11 @@ class ModItem extends FlxSpriteGroup
 	public function new(folder:String, cardWidth:Int)
 	{
 		super();
+		// Items outside the first carousel window must begin hidden; the optimized
+		// layout intentionally touches only the current and previous visible window.
+		visible = false;
+		active = false;
+		alpha = 0;
 		this.folder = folder;
 		this.cardWidth = cardWidth;
 		pack = Mods.getPack(folder);
