@@ -38,6 +38,7 @@ class LyricsEditorState extends MusicBeatState
 	var previousModDirectory:String = "";
 	var selectedMod:String = "";
 	var selectedSong:String = "";
+	var selectedFileType:String = "lyrics";
 	var mods:Array<String> = [];
 	var songs:Array<String> = [];
 	var modIndex:Int = 0;
@@ -99,6 +100,7 @@ class LyricsEditorState extends MusicBeatState
 
 	var listPreviousButton:PsychUIButton;
 	var listNextButton:PsychUIButton;
+	var fileTypeButton:PsychUIButton;
 	var scrollStepSlider:PsychUISlider;
 	var scrollAnimationButton:PsychUIButton;
 	var scrollStep:Int = 1;
@@ -263,6 +265,9 @@ class LyricsEditorState extends MusicBeatState
 		addButton(x, actionY, "EXPORT JSON", function() { exportLyrics(); }, 116, 29);
 		x += 124;
 		addButton(x, actionY, "END", addEndMarker, 66, 29);
+		x += 72;
+		fileTypeButton = addButton(x, actionY, "TYPE: LYRICS", toggleFileType, 132, 29);
+		fileTypeButton.text.setFormat(Paths.font("vcr.ttf"), 11, FlxColor.WHITE, CENTER);
 
 		refreshLineList();
 	}
@@ -506,12 +511,19 @@ class LyricsEditorState extends MusicBeatState
 		editingIndex = -1;
 		lineOffset = 0;
 
-		var path = 'mods/$selectedMod/data/$selectedSong/lyrics.json';
+		var fileName = getLyricsFileName();
+		var path = 'mods/$selectedMod/data/$fileName';
+		// Keep compatibility with the older per-song folder layout for existing lyric files.
+		if (!NativeFileSystem.exists(path) && selectedFileType == "lyrics")
+		{
+			var legacyPath = 'mods/$selectedMod/data/$selectedSong/lyrics.json';
+			if (NativeFileSystem.exists(legacyPath)) path = legacyPath;
+		}
 		if (!NativeFileSystem.exists(path))
 		{
 			timeInput.text = "00:00.000";
 			lyricInput.text = "";
-			setStatus('No matching lyrics.json found. Create lines and export to saves/lyrics.json.');
+			setStatus('No $selectedFileType file found. Export saves/$fileName and copy it to mods/$selectedMod/data/.');
 			lastExportedSnapshot = getLyricsSnapshot();
 			return;
 		}
@@ -535,7 +547,7 @@ class LyricsEditorState extends MusicBeatState
 			}
 			nextOrder = index;
 			sortEntries();
-			setStatus('Loaded ${entries.length} lyric line(s) for "$selectedSong".');
+			setStatus('Loaded ${entries.length} line(s) from $fileName.');
 		}
 		catch (e:Dynamic)
 		{
@@ -569,8 +581,8 @@ class LyricsEditorState extends MusicBeatState
 		timeInput.text = formatTime(entries[index].time);
 		refreshLineList();
 		setStatus(StringTools.trim(entries[index].text).length == 0
-			? 'Editing END marker at ${formatTime(entries[index].time)}.'
-			: 'Editing line ${index + 1}. Use SYNC to capture the current audio time or APPLY to use the time field.');
+			? 'END marker @ ${formatTime(entries[index].time)}'
+			: 'Line ${index + 1} | SYNC=now | APPLY=set');
 	}
 
 	function scrollLines(change:Int):Void
@@ -1003,6 +1015,19 @@ class LyricsEditorState extends MusicBeatState
 		}
 	}
 
+	function getLyricsFileName():String
+	{
+		return '$selectedFileType-${Paths.formatToSongPath(selectedSong)}.json';
+	}
+
+	function toggleFileType():Void
+	{
+		selectedFileType = selectedFileType == "lyrics" ? "subtitles" : "lyrics";
+		if (fileTypeButton != null)
+			fileTypeButton.label = selectedFileType == "lyrics" ? "TYPE: LYRICS" : "TYPE: SUBTITLES";
+		setStatus('Export type: $selectedFileType. Reload the song to import that file.');
+	}
+
 	function exportLyrics():Bool
 	{
 		if (selectedMod.length == 0 || selectedSong.length == 0)
@@ -1022,14 +1047,14 @@ class LyricsEditorState extends MusicBeatState
 			outputLines.push({time: entry.time, text: entry.text});
 
 		var json = Json.stringify({song: Paths.formatToSongPath(selectedSong), lyrics: outputLines}, null, "  ");
-		var fileName = "lyrics.json";
+		var fileName = getLyricsFileName();
 
 		#if sys
 		var exportPath = 'saves/$fileName';
 		if (StorageUtil.saveContentVerified(fileName, json))
 		{
 			showSaveToast("SUCCESSFUL EXPORT!", exportPath);
-			setStatus('Export verified. Copy to mods/$selectedMod/data/$selectedSong/lyrics.json.');
+			setStatus('Export verified. Copy to mods/$selectedMod/data/$fileName.');
 			lastExportedSnapshot = getLyricsSnapshot();
 			return true;
 		}
