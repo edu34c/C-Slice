@@ -52,7 +52,7 @@ class LyricsDisplay extends FlxText
 		var loaded:Array<RuntimeLyricsEntry> = null;
 		try
 		{
-			loaded = readEntries(NativeFileSystem.getContent(lyricsPath));
+			loaded = readEntries(NativeFileSystem.getContent(lyricsPath), formattedSong);
 		}
 		catch (e:Dynamic)
 		{
@@ -79,13 +79,26 @@ class LyricsDisplay extends FlxText
 		return new LyricsDisplay(copy, previewCamera, visualStyle, true);
 	}
 
-	public static function readEntries(raw:String):Array<RuntimeLyricsEntry>
+	public static function readEntries(raw:String, expectedSong:String = null):Array<RuntimeLyricsEntry>
 	{
 		if (raw == null || StringTools.trim(raw).length == 0) return null;
 		var loaded:Array<RuntimeLyricsEntry> = [];
 		try
 		{
 			var parsed:Dynamic = Json.parse(raw);
+			// New lyrics documents identify their target chart at the root level.
+			// Refuse a missing or mismatched identifier when the caller knows the song.
+			if (expectedSong != null)
+			{
+				var documentSong:Dynamic = Reflect.field(parsed, "song");
+				if (!Std.isOfType(documentSong, String)
+					|| Paths.formatToSongPath(Std.string(documentSong)) != Paths.formatToSongPath(expectedSong))
+				{
+					trace('Lyrics JSON song mismatch: expected "' + expectedSong + '", found "' + Std.string(documentSong) + '".');
+					return null;
+				}
+			}
+
 			var rawLines:Dynamic = Reflect.field(parsed, "lyrics");
 			if (!Std.isOfType(rawLines, Array)) return null;
 
