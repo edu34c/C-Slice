@@ -34,6 +34,10 @@ class LyricsEditorState extends MusicBeatState
 	static inline var VISIBLE_ROWS_MAX:Int = 8;
 	static inline var LIST_Y:Float = 258;
 	static inline var BOTTOM_PANEL_HEIGHT:Float = 132;
+	static inline var SCROLLBAR_HIT_WIDTH:Int = 44;
+	static inline var SCROLLBAR_TRACK_WIDTH:Int = 6;
+	static inline var SCROLLBAR_THUMB_WIDTH:Int = 16;
+	static inline var SCROLLBAR_THUMB_HEIGHT:Int = 48;
 
 	var previousModDirectory:String = "";
 	var selectedMod:String = "";
@@ -105,6 +109,20 @@ class LyricsEditorState extends MusicBeatState
 	var scrollAnimationButton:PsychUIButton;
 	var scrollStep:Int = 1;
 	var scrollAnimationEnabled:Bool = true;
+
+	// Dedicated right-edge scrollbar. The hit area is wider than its artwork so
+	// it remains easy to grab on touch screens without overlapping lyric rows.
+	var lineScrollbarTrack:FlxSprite;
+	var lineScrollbarThumb:FlxSprite;
+	var lineScrollbarTrackX:Float = 0;
+	var lineScrollbarTrackY:Float = 0;
+	var lineScrollbarTrackHeight:Float = 0;
+	var lineScrollbarHitLeft:Float = 0;
+	var lineScrollbarHitRight:Float = 0;
+	var lineScrollbarDragging:Bool = false;
+	var lineScrollbarDragOffset:Float = 0;
+	var manualScrollPauseUntilNextLine:Bool = false;
+	var manualScrollPauseIndex:Int = -1;
 
 	override public function create()
 	{
@@ -214,9 +232,12 @@ class LyricsEditorState extends MusicBeatState
 		listNextButton = addButton(screenW - margin - 68, listTop + 4, "NEXT", function() scrollLines(scrollStep), 56, 26);
 
 		var rowY:Int = listTop + 38;
+		// Leave a dedicated gutter at the panel's far-right edge for the scrollbar.
+		// Lyric row hitboxes stop before this gutter, so dragging cannot select rows.
+		var lineRowWidth:Int = Std.int(Math.max(120, fullW - 62));
 		for (slot in 0...visibleRowCount)
 		{
-			var lineButton = addButton(margin + 10, rowY + slot * 37, "", function() selectVisibleLine(slot), fullW - 20, 33);
+			var lineButton = addButton(margin + 10, rowY + slot * 37, "", function() selectVisibleLine(slot), lineRowWidth, 33);
 			lineButton.visible = false;
 
 			// Fixed-width green playhead. Keep it as a state sprite so its screen
@@ -230,6 +251,31 @@ class LyricsEditorState extends MusicBeatState
 			lineScrollBaseY.push(lineButton.y);
 			add(progressFill);
 		}
+
+		// Fixed-size scrollbar artwork; only its position changes as the list moves.
+		var listRight:Float = margin + fullW;
+		lineScrollbarTrackY = rowY;
+		lineScrollbarTrackHeight = (visibleRowCount - 1) * 37 + 33;
+		lineScrollbarHitLeft = listRight - SCROLLBAR_HIT_WIDTH;
+		lineScrollbarHitRight = listRight;
+		lineScrollbarTrackX = listRight - 25;
+
+		lineScrollbarTrack = new FlxSprite(lineScrollbarTrackX, lineScrollbarTrackY)
+			.makeGraphic(SCROLLBAR_TRACK_WIDTH, Std.int(lineScrollbarTrackHeight), FlxColor.TRANSPARENT);
+		FlxSpriteUtil.drawRoundRect(lineScrollbarTrack, 0, 0, SCROLLBAR_TRACK_WIDTH,
+			Std.int(lineScrollbarTrackHeight), 3, 3, 0x66FFFFFF);
+		lineScrollbarTrack.scrollFactor.set();
+		lineScrollbarTrack.visible = false;
+		add(lineScrollbarTrack);
+
+		lineScrollbarThumb = new FlxSprite(lineScrollbarTrackX - 5, lineScrollbarTrackY)
+			.makeGraphic(SCROLLBAR_THUMB_WIDTH, SCROLLBAR_THUMB_HEIGHT, FlxColor.TRANSPARENT);
+		FlxSpriteUtil.drawRoundRect(lineScrollbarThumb, 0, 0, SCROLLBAR_THUMB_WIDTH,
+			SCROLLBAR_THUMB_HEIGHT, 7, 7, FlxColor.WHITE);
+		lineScrollbarThumb.alpha = 0.60;
+		lineScrollbarThumb.scrollFactor.set();
+		lineScrollbarThumb.visible = false;
+		add(lineScrollbarThumb);
 
 		var editorTop:Int = bottomTop;
 		addLabel(margin + 8, editorTop + 5, fullW - 16, "LYRIC TEXT  (ENTER = SYNC CURRENT LINE)", 13, 0xFFB9C7D5, LEFT);
@@ -612,9 +658,116 @@ class LyricsEditorState extends MusicBeatState
 		}
 	}
 
+	function stopLineScrollAnimation(snapToTarget:Bool = false):Void
+	{
+		if (lineScrollAnimating && snapToTarget)
+			lineOffset = lineScrollTargetOffset;
+
+		lineScrollAnimating = false;
+		lineScrollElapsed = 0;
+		for (slot in 0...lineButtons.length)
+		{
+			lineButtons[slot].y = lineScrollBaseY[slot];
+			var fill = lineProgressFills[slot];
+			if (fill != null)
+			{
+				fill.y = lineScrollBaseY[slot] + 3;
+				fill.visible = false;
+			}
+		}
+	}
+
+	function updateLineScrollbarVisual(displayOffset:Float = -1):Void
+	{
+		if (lineScrollbarTrack == null || lineScrollbarThumb == null) return;
+
+		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
+		var canScroll:Bool = maxOffset > 0;
+		lineScrollbarTrack.visible = canScroll;
+		lineScrollbarThumb.visible = canScroll;
+		if (!canScroll)
+		{
+			lineScrollbarDragging = false;
+			return;
+		}
+
+		var offset:Float = displayOffset >= 0 ? displayOffset : lineOffset;
+		var travel:Float = Math.max(0, lineScrollbarTrackHeight - SCROLLBAR_THUMB_HEIGHT);
+		var ratio:Float = maxOffset > 0 ? FlxMath.bound(offset / maxOffset, 0, 1) : 0;
+		lineScrollbarThumb.x = lineScrollbarTrackX - 5;
+		lineScrollbarThumb.y = lineScrollbarTrackY + travel * ratio;
+	}
+
+	function updateLineScrollbarDrag(pointerY:Float):Void
+	{
+		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
+		var travel:Float = Math.max(0, lineScrollbarTrackHeight - SCROLLBAR_THUMB_HEIGHT);
+		if (maxOffset <= 0 || travel <= 0) return;
+
+		var thumbY:Float = FlxMath.bound(pointerY - lineScrollbarDragOffset,
+			lineScrollbarTrackY, lineScrollbarTrackY + travel);
+		var ratio:Float = FlxMath.bound((thumbY - lineScrollbarTrackY) / travel, 0, 1);
+		var targetOffset:Int = Std.int(Math.round(ratio * maxOffset));
+		if (targetOffset == lineOffset) return;
+
+		// Manual dragging is immediate and takes priority over any in-flight slide.
+		lineScrollAnimating = false;
+		lineOffset = targetOffset;
+		for (slot in 0...lineButtons.length)
+			lineButtons[slot].y = lineScrollBaseY[slot];
+		refreshLineRows();
+	}
+
+	function updateLineScrollbarInput():Void
+	{
+		if (lineScrollbarThumb == null) return;
+		if (!lineScrollbarDragging && PsychUIInputText.focusOn != null) return;
+
+		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
+		if (maxOffset <= 0)
+		{
+			lineScrollbarDragging = false;
+			return;
+		}
+
+		var pointer = FlxG.mouse.getPositionInCameraView(FlxG.camera);
+		if (!lineScrollbarDragging && FlxG.mouse.justPressed
+			&& pointer.x >= lineScrollbarHitLeft && pointer.x <= lineScrollbarHitRight
+			&& pointer.y >= lineScrollbarTrackY - 4
+			&& pointer.y <= lineScrollbarTrackY + lineScrollbarTrackHeight + 4)
+		{
+			// Finish an automatic/manual slide cleanly before taking ownership of input.
+			stopLineScrollAnimation(true);
+			refreshLineRows();
+			lineScrollbarDragging = true;
+
+			// While audio is playing, suspend auto-follow until the next lyric starts.
+			// This prevents the playhead from fighting the user's finger.
+			if (audioPlaying)
+			{
+				manualScrollPauseUntilNextLine = true;
+				manualScrollPauseIndex = getActiveLyricIndex();
+			}
+
+			var thumbTop = lineScrollbarThumb.y;
+			var thumbBottom = thumbTop + SCROLLBAR_THUMB_HEIGHT;
+			lineScrollbarDragOffset = pointer.y >= thumbTop && pointer.y <= thumbBottom
+				? pointer.y - thumbTop : SCROLLBAR_THUMB_HEIGHT * 0.5;
+			updateLineScrollbarDrag(pointer.y);
+		}
+
+		if (lineScrollbarDragging)
+		{
+			if (FlxG.mouse.pressed)
+				updateLineScrollbarDrag(pointer.y);
+			if (FlxG.mouse.released)
+				lineScrollbarDragging = false;
+		}
+	}
+
 	function startLineScroll(targetOffset:Int):Void
 	{
-		if (lineScrollAnimating) return;
+		if (lineScrollAnimating || lineScrollbarDragging) return;
 		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
 		targetOffset = Std.int(FlxMath.bound(targetOffset, 0, maxOffset));
 		if (targetOffset == lineOffset) return;
@@ -644,6 +797,9 @@ class LyricsEditorState extends MusicBeatState
 		var distance:Float = (lineScrollTargetOffset - lineScrollStartOffset) * 37;
 		var bounce:Float = t >= 1 ? 0 : Math.sin(t * Math.PI) * 2.0 * (distance < 0 ? -1 : 1);
 		var offsetY:Float = -distance * eased + bounce;
+		var displayedOffset:Float = lineScrollStartOffset
+			+ (lineScrollTargetOffset - lineScrollStartOffset) * eased;
+		updateLineScrollbarVisual(displayedOffset);
 		for (slot in 0...lineButtons.length)
 		{
 			var y:Float = lineScrollBaseY[slot] + offsetY;
@@ -667,6 +823,15 @@ class LyricsEditorState extends MusicBeatState
 
 	function refreshLineList():Void
 	{
+		// List mutations/reloads can happen mid-animation. Always settle old row
+		// positions before rebuilding them so no stale offset survives a refresh.
+		stopLineScrollAnimation();
+		if (entries.length == 0)
+		{
+			lineScrollbarDragging = false;
+			manualScrollPauseUntilNextLine = false;
+			manualScrollPauseIndex = -1;
+		}
 		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
 		lineOffset = Std.int(FlxMath.bound(lineOffset, 0, maxOffset));
 		refreshLineRows();
@@ -698,6 +863,31 @@ class LyricsEditorState extends MusicBeatState
 
 		if (listPreviousButton != null) listPreviousButton.visible = lineOffset > 0;
 		if (listNextButton != null) listNextButton.visible = lineOffset + visibleRowCount < entries.length;
+		updateLineScrollbarVisual();
+	}
+
+	function getActiveLyricIndex():Int
+	{
+		if (audio == null || audioLength <= 0 || entries.length == 0) return -1;
+
+		var playbackTime:Float = FlxMath.bound(audio.time, 0, audioLength);
+		// Upper-bound binary search also handles multiple lyrics with the same timestamp.
+		var low:Int = 0;
+		var high:Int = entries.length;
+		while (low < high)
+		{
+			var mid = Std.int((low + high) * 0.5);
+			if (entries[mid].time <= playbackTime)
+				low = mid + 1;
+			else
+				high = mid;
+		}
+
+		var activeIndex:Int = low - 1;
+		// END rows are timing markers, not lyric rows.
+		if (activeIndex >= 0 && StringTools.trim(entries[activeIndex].text).length == 0)
+			activeIndex = -1;
+		return activeIndex;
 	}
 
 	/**
@@ -709,40 +899,31 @@ class LyricsEditorState extends MusicBeatState
 		if (lineProgressFills == null || lineButtons == null) return;
 
 		var hasAudio:Bool = audio != null && audioLength > 0 && entries.length > 0;
-		var playbackTime:Float = hasAudio ? FlxMath.bound(audio.time, 0, audioLength) : 0;
-		var activeIndex:Int = -1;
-
-		if (hasAudio)
-		{
-			// Upper-bound binary search also handles multiple lyrics with the same timestamp.
-			var low:Int = 0;
-			var high:Int = entries.length;
-			while (low < high)
-			{
-				var mid = Std.int((low + high) * 0.5);
-				if (entries[mid].time <= playbackTime)
-					low = mid + 1;
-				else
-					high = mid;
-			}
-			activeIndex = low - 1;
-			// END rows are timing markers, not lyric rows: never display a playhead on them.
-			if (activeIndex >= 0 && StringTools.trim(entries[activeIndex].text).length == 0)
-				activeIndex = -1;
-		}
+		var activeIndex:Int = hasAudio ? getActiveLyricIndex() : -1;
 
 		if (audioPlaying && activeIndex >= 0)
 		{
-			var nextOffset = lineOffset;
-			if (activeIndex < lineOffset)
-				nextOffset = activeIndex;
-			else if (activeIndex >= lineOffset + visibleRowCount)
-				nextOffset = activeIndex - visibleRowCount + 1;
+			if (manualScrollPauseUntilNextLine && activeIndex != manualScrollPauseIndex)
+			{
+				manualScrollPauseUntilNextLine = false;
+				manualScrollPauseIndex = activeIndex;
+			}
 
-			var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
-			nextOffset = Std.int(FlxMath.bound(nextOffset, 0, maxOffset));
-			if (nextOffset != lineOffset && !lineScrollAnimating)
-				startLineScroll(nextOffset);
+			// Manual scrollbar use wins until a new lyric begins; then normal
+			// playback-follow resumes, without interrupting an active finger drag.
+			if (!manualScrollPauseUntilNextLine && !lineScrollbarDragging)
+			{
+				var nextOffset = lineOffset;
+				if (activeIndex < lineOffset)
+					nextOffset = activeIndex;
+				else if (activeIndex >= lineOffset + visibleRowCount)
+					nextOffset = activeIndex - visibleRowCount + 1;
+
+				var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
+				nextOffset = Std.int(FlxMath.bound(nextOffset, 0, maxOffset));
+				if (nextOffset != lineOffset && !lineScrollAnimating)
+					startLineScroll(nextOffset);
+			}
 		}
 
 		for (slot in 0...lineProgressFills.length)
@@ -1228,6 +1409,7 @@ class LyricsEditorState extends MusicBeatState
 	override public function update(elapsed:Float)
 	{
 		super.update(elapsed);
+		updateLineScrollbarInput();
 		updateSaveToast(elapsed);
 		updateLineScroll(elapsed);
 		if (audioPreview != null) audioPreview.updateSync();
