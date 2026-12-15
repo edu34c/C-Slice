@@ -29,6 +29,9 @@ class ModsMenuState extends MusicBeatState
 	var focusGroup:FlxSpriteGroup;
 	var focusPanel:FlxSprite;
 	var icon:FlxSprite;
+	var displayedIconGraphic:FlxGraphic = null;
+	var displayedIconFrameCount:Int = -1;
+	var displayedIconFps:Int = -1;
 	var promotionIcon:FlxSprite;
 	var modName:Alphabet;
 	var modDesc:FlxText;
@@ -744,14 +747,25 @@ class ModsMenuState extends MusicBeatState
 		FlxTween.cancelTweensOf(icon.scale);
 		icon.visible = true;
 		icon.alpha = 1;
-		icon.loadGraphic(current.icon.graphic, true, 150, 150);
+
+		// Reuse the existing sheet/animation when consecutive mods share the
+		// same graphic and frame layout (commonly the fallback "unknownMod").
+		var iconGraphicChanged:Bool = displayedIconGraphic != current.icon.graphic;
+		if (iconGraphicChanged)
+		{
+			icon.loadGraphic(current.icon.graphic, true, 150, 150);
+			displayedIconGraphic = current.icon.graphic;
+		}
 		icon.antialiasing = current.icon.antialiasing;
-		icon.setGraphicSize(145, 145);
-		icon.updateHitbox();
 
 		if (current.totalFrames > 0)
 		{
-			icon.animation.add("icon", [for (i in 0...current.totalFrames) i], current.iconFps);
+			if (iconGraphicChanged || displayedIconFrameCount != current.totalFrames || displayedIconFps != current.iconFps)
+			{
+				icon.animation.add("icon", current.animationFrames, current.iconFps);
+				displayedIconFrameCount = current.totalFrames;
+				displayedIconFps = current.iconFps;
+			}
 			var sourceFrame:Int = current.icon.animation.frameIndex;
 			var sourceAnimationFrame:Int = current.icon.animation.curAnim != null
 				? current.icon.animation.curAnim.curFrame : sourceFrame;
@@ -788,8 +802,6 @@ class ModsMenuState extends MusicBeatState
 		var targetIconY:Float = focusPanel.y + (focusPanel.height - 145) * 0.5;
 
 		FlxTween.cancelTweensOf(focusGroup);
-		FlxTween.cancelTweensOf(icon);
-		FlxTween.cancelTweensOf(icon.scale);
 		FlxTween.cancelTweensOf(modName);
 		FlxTween.cancelTweensOf(modDesc);
 
@@ -1076,6 +1088,7 @@ class ModItem extends FlxSpriteGroup
 	public var icon:FlxSprite;
 	public var text:FlxText;
 	public var totalFrames:Int = 0;
+	public var animationFrames:Array<Int> = [];
 	public var cardWidth:Int = 0;
 	public var visualScale:Float = 1;
 	public var iconBaseScale:Float = 1;
@@ -1221,7 +1234,8 @@ class ModItem extends FlxSpriteGroup
 		text.text = this.name;
 		if (totalFrames > 0)
 		{
-			icon.animation.add("icon", [for (i in 0...totalFrames) i], iconFps);
+			animationFrames = [for (i in 0...totalFrames) i];
+			icon.animation.add("icon", animationFrames, iconFps);
 			icon.animation.play("icon");
 		}
 	}
