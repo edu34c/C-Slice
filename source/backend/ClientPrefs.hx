@@ -38,6 +38,7 @@ import states.InitState;
 	public var flashing:Bool = true;
 	public var autoPause:Bool = true;
 	public var antialiasing:Bool = true;
+	public var fontStyle:String = "VCR";
 	public var noteSkin:String = 'Default';
 	public var splashSkin:String = 'Psych';
 	public var holdSkin:String = 'Vanilla';
@@ -238,6 +239,7 @@ class ClientPrefs {
 	public static function saveSettings() {
 		sanitizeCameraMovementPrefs();
 		sanitizeWideScreenArrowOffset();
+		sanitizeFontStyle();
 		for (key in Reflect.fields(data))
 			Reflect.setField(FlxG.save.data, key, Reflect.field(data, key));
 
@@ -280,6 +282,12 @@ class ClientPrefs {
 		data.wideScreenArrowOffset = Std.int(FlxMath.bound(parsedOffset, 0, 180));
 	}
 
+	private static function sanitizeFontStyle():Void
+	{
+		if (data.fontStyle != "PhantomMuff")
+			data.fontStyle = "VCR";
+	}
+
 	public static function loadPrefs() {
 		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
 
@@ -289,6 +297,7 @@ class ClientPrefs {
 
 		sanitizeCameraMovementPrefs();
 		sanitizeWideScreenArrowOffset();
+		sanitizeFontStyle();
 		
 		if(Main.debugDisplay != null){
 			Main.debugDisplay.isAdvanced = data.fpsRework;

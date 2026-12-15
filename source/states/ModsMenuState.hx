@@ -143,6 +143,7 @@ class ModsMenuState extends MusicBeatState
 
 		var searchIcon = new FlxText(layoutX + 15, searchY + 12, 28, ">", 20);
 		searchIcon.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER);
+		searchIcon.antialiasing = ClientPrefs.data.antialiasing;
 		add(searchIcon);
 
 		searchInput = new PsychUIInputText(layoutX + 48, searchY + 9, panelWidth - 66, "", 18);
@@ -152,6 +153,7 @@ class ModsMenuState extends MusicBeatState
 		searchInput.textObj.color = FlxColor.WHITE;
 		searchInput.textObj.font = Paths.font("vcr.ttf");
 		searchInput.textObj.size = 18;
+		searchInput.textObj.antialiasing = ClientPrefs.data.antialiasing;
 		searchInput.caret.color = FlxColor.WHITE;
 		searchInput.onChange = function(oldText:String, newText:String)
 		{
@@ -161,6 +163,7 @@ class ModsMenuState extends MusicBeatState
 
 		searchPrompt = new FlxText(layoutX + 50, searchY + 14, panelWidth - 80, "SEARCH MODS...", 16);
 		searchPrompt.setFormat(Paths.font("vcr.ttf"), 16, 0xFFAAAAAA, LEFT);
+		searchPrompt.antialiasing = ClientPrefs.data.antialiasing;
 		searchPrompt.scrollFactor.set();
 		add(searchPrompt);
 
@@ -171,6 +174,7 @@ class ModsMenuState extends MusicBeatState
 		modCountsText.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, CENTER,
 			FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		modCountsText.borderSize = 1;
+		modCountsText.antialiasing = ClientPrefs.data.antialiasing;
 		modCountsText.scrollFactor.set();
 		add(modCountsText);
 
@@ -194,15 +198,18 @@ class ModsMenuState extends MusicBeatState
 		modStatusText = new FlxText(panelWidth - 154, 26, 132, "", 15);
 		modStatusText.setFormat(Paths.font("vcr.ttf"), 15, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		modStatusText.borderSize = 1;
+		modStatusText.antialiasing = ClientPrefs.data.antialiasing;
 		focusGroup.add(modStatusText);
 
 		modDesc = new FlxText(188, 78, panelWidth - 216, "", 18);
 		modDesc.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, LEFT);
+		modDesc.antialiasing = ClientPrefs.data.antialiasing;
 		modDesc.wordWrap = true;
 		focusGroup.add(modDesc);
 
 		modRestartText = new FlxText(188, focusHeight - 28, panelWidth - 210, "", 12);
 		modRestartText.setFormat(Paths.font("vcr.ttf"), 12, 0xFFCCCCCC, RIGHT);
+		modRestartText.antialiasing = ClientPrefs.data.antialiasing;
 		focusGroup.add(modRestartText);
 		add(focusGroup);
 
@@ -217,6 +224,7 @@ class ModsMenuState extends MusicBeatState
 			Language.getPhrase("no_mods_installed", "NO MODS INSTALLED\nPRESS {1} TO EXIT OR INSTALL A MOD", [daButton]), 30);
 		noModsTxt.setFormat(Paths.font("vcr.ttf"), 30, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		noModsTxt.borderSize = 2;
+		noModsTxt.antialiasing = ClientPrefs.data.antialiasing;
 		noModsTxt.visible = false;
 		add(noModsTxt);
 
@@ -224,6 +232,7 @@ class ModsMenuState extends MusicBeatState
 			"NO MODS MATCH YOUR SEARCH", 28);
 		noResultsTxt.setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		noResultsTxt.borderSize = 2;
+		noResultsTxt.antialiasing = ClientPrefs.data.antialiasing;
 		noResultsTxt.visible = false;
 		add(noResultsTxt);
 
@@ -283,6 +292,7 @@ class ModsMenuState extends MusicBeatState
 		var bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width,
 			Language.getPhrase("mods_leave", "Press {1} To Leave", [daButton]), 16);
 		bottomText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER);
+		bottomText.antialiasing = ClientPrefs.data.antialiasing;
 		bottomText.scrollFactor.set();
 		add(bottomText);
 
@@ -1218,6 +1228,7 @@ class ModItem extends FlxSpriteGroup
 		text = new FlxText(78, 0, cardWidth - 98, "", 18);
 		text.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		text.borderSize = 1;
+		text.antialiasing = ClientPrefs.data.antialiasing;
 		text.y += 27;
 		add(text);
 
@@ -1317,6 +1328,7 @@ class MenuButton extends FlxSpriteGroup
 			labelText = new FlxText(6, 0, width - 12, text, 13);
 			labelText.setFormat(Paths.font("vcr.ttf"), 13, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 			labelText.borderSize = 1;
+			labelText.antialiasing = ClientPrefs.data.antialiasing;
 			add(labelText);
 			centerLabel();
 		}

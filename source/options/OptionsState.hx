@@ -10,6 +10,7 @@ class OptionsState extends MusicBeatState
 		'Note Colors',
 		'Adjust Delay and Combo',
 		'Graphics',
+		'Customize Font',
 		'Visuals',
 		'Extras',
 		'Gameplay',
@@ -39,6 +40,8 @@ class OptionsState extends MusicBeatState
 				openSubState(new options.NotesColorSubState());
 			case 'Graphics':
 				openSubState(new options.GraphicsSettingsSubState());
+			case 'Customize Font':
+				openSubState(new options.FontsSettingsSubState());
 			case 'Visuals':
 				openSubState(new options.VisualsSettingsSubState());
 			case 'Extras':

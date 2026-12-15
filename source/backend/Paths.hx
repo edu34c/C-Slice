@@ -3,6 +3,7 @@ package backend;
 import haxe.io.Path;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.graphics.FlxGraphic;
+import flixel.text.FlxText;
 import openfl.utils.AssetType;
 import flash.media.Sound;
 import mikolka.funkin.custom.NativeFileSystem;
@@ -122,12 +123,77 @@ class Paths
 		var folderKey:String = Language.getFileTranslation('fonts/$key');
 		#if MODS_ALLOWED
 		var file:String = modFolders(folderKey);
-		// THose paths are used directly in flixel components
+		// Keep mod-provided fonts intact; the selected C-Slice font is the fallback.
 		var absolutePath = NativeFileSystem.getPathLike(file);
 		if (absolutePath != null)
 			return absolutePath;
 		#end
+		if (folderKey.toLowerCase() == 'fonts/vcr.ttf')
+			return getSelectedGlobalFontPath();
 		return 'assets/$folderKey';
+	}
+
+	public static function getSelectedGlobalFontPath():String
+	{
+		return getGlobalFontPath(ClientPrefs.data.fontStyle);
+	}
+
+	private static function getGlobalFontPath(style:String):String
+	{
+		return 'assets/fonts/' + (style == 'PhantomMuff' ? 'PhantomMuff.ttf' : 'vcr.ttf');
+	}
+
+	public static function refreshGlobalFont(previousStyle:String):Void
+	{
+		if (FlxG.state == null)
+			return;
+
+		var previousFontPath:String = getGlobalFontPath(previousStyle);
+		var selectedFontPath:String = getSelectedGlobalFontPath();
+		if (previousFontPath == selectedFontPath)
+			return;
+
+		var previousFontIdentity:String = getFontIdentity(previousFontPath);
+		if (previousFontIdentity == getFontIdentity(selectedFontPath))
+			return;
+
+		refreshTextFontRecursive(FlxG.state, previousFontIdentity, selectedFontPath);
+	}
+
+	private static function getFontIdentity(fontPath:String):String
+	{
+		if (FlxG.assets.exists(fontPath, AssetType.FONT))
+		{
+			var embeddedFont = FlxG.assets.getFontUnsafe(fontPath);
+			if (embeddedFont != null)
+				return embeddedFont.fontName;
+		}
+		return fontPath;
+	}
+
+	private static function refreshTextFontRecursive(object:Dynamic, previousFontIdentity:String, selectedFontPath:String):Void
+	{
+		if (object == null)
+			return;
+
+		if (Std.isOfType(object, FlxText))
+		{
+			var text:FlxText = cast object;
+			if (text.font == previousFontIdentity)
+				text.font = selectedFontPath;
+			return;
+		}
+
+		var members:Dynamic = Reflect.field(object, 'members');
+		if (members != null && Std.isOfType(members, Array))
+		{
+			for (member in (cast members:Array<Dynamic>))
+				refreshTextFontRecursive(member, previousFontIdentity, selectedFontPath);
+		}
+
+		var subState:Dynamic = Reflect.field(object, 'subState');
+		if (subState != null && subState != object)
+			refreshTextFontRecursive(subState, previousFontIdentity, selectedFontPath);
 	}
 
 	public static function fileExists(key:String, type:AssetType, ?ignoreMods:Bool = false, ?parentFolder:String = null)
