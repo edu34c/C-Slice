@@ -63,6 +63,9 @@ class LyricsEditorState extends MusicBeatState
 	var durationText:FlxText;
 	var progressFill:FlxSprite;
 	var progressWidth:Int = 1;
+	var lastDisplayedAudioTime:Int = -1;
+	var lastDisplayedAudioLength:Int = -1;
+	var lastRenderedProgressWidth:Int = -1;
 	var playButton:PsychUIButton;
 
 	var songInput:PsychUIInputText;
@@ -188,9 +191,9 @@ class LyricsEditorState extends MusicBeatState
 			var lineButton = addButton(margin + 10, rowY + slot * 37, "", function() selectVisibleLine(slot), fullW - 20, 33);
 			lineButton.visible = false;
 
-			// A low-opacity overlay fills from left to right as this lyric interval plays.
-			var progressFill = new FlxSprite(3, 3).makeGraphic(1, 1, 0xFF70D68C);
-			progressFill.alpha = 0.28;
+			// Fixed-size playhead: it moves across the active row without leaving a filled trail.
+			var progressFill = new FlxSprite(3, 3).makeGraphic(8, 27, 0xFF70D68C);
+			progressFill.alpha = 0.86;
 			progressFill.visible = false;
 			progressFill.scrollFactor.set();
 			lineButton.insert(1, progressFill); // Above the row background and below its text.
@@ -554,6 +557,14 @@ class LyricsEditorState extends MusicBeatState
 
 	function refreshLineList():Void
 	{
+		var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
+		lineOffset = Std.int(FlxMath.bound(lineOffset, 0, maxOffset));
+		refreshLineRows();
+		updateLineProgress();
+	}
+
+	function refreshLineRows():Void
+	{
 		for (slot in 0...lineButtons.length)
 		{
 			var index = lineOffset + slot;
@@ -577,19 +588,52 @@ class LyricsEditorState extends MusicBeatState
 
 		if (listPreviousButton != null) listPreviousButton.visible = lineOffset > 0;
 		if (listNextButton != null) listNextButton.visible = lineOffset + visibleRowCount < entries.length;
-		updateLineProgress();
 	}
 
 	/**
-	 * Each row represents the time span from its timestamp to the next one.
-	 * Completed lines stay filled; the active line advances smoothly; future lines stay empty.
+	 * Shows one fixed green playhead on the active lyric row.
+	 * Rows already passed are cleared; playback automatically keeps the active row visible.
 	 */
 	function updateLineProgress():Void
 	{
 		if (lineProgressFills == null || lineButtons == null) return;
 
-		var hasAudio:Bool = audio != null && audioLength > 0;
+		var hasAudio:Bool = audio != null && audioLength > 0 && entries.length > 0;
 		var playbackTime:Float = hasAudio ? FlxMath.bound(audio.time, 0, audioLength) : 0;
+		var activeIndex:Int = -1;
+
+		if (hasAudio)
+		{
+			// Upper-bound binary search also handles multiple lyrics with the same timestamp.
+			var low:Int = 0;
+			var high:Int = entries.length;
+			while (low < high)
+			{
+				var mid = Std.int((low + high) * 0.5);
+				if (entries[mid].time <= playbackTime)
+					low = mid + 1;
+				else
+					high = mid;
+			}
+			activeIndex = low - 1;
+		}
+
+		if (audioPlaying && activeIndex >= 0)
+		{
+			var nextOffset = lineOffset;
+			if (activeIndex < lineOffset)
+				nextOffset = activeIndex;
+			else if (activeIndex >= lineOffset + visibleRowCount)
+				nextOffset = activeIndex - visibleRowCount + 1;
+
+			var maxOffset = Std.int(Math.max(0, entries.length - visibleRowCount));
+			nextOffset = Std.int(FlxMath.bound(nextOffset, 0, maxOffset));
+			if (nextOffset != lineOffset)
+			{
+				lineOffset = nextOffset;
+				refreshLineRows();
+			}
+		}
 
 		for (slot in 0...lineProgressFills.length)
 		{
@@ -597,7 +641,7 @@ class LyricsEditorState extends MusicBeatState
 			if (fill == null) continue;
 
 			var index = lineOffset + slot;
-			if (!hasAudio || slot >= lineButtons.length || index < 0 || index >= entries.length || !lineButtons[slot].visible)
+			if (!hasAudio || index != activeIndex || slot >= lineButtons.length || !lineButtons[slot].visible)
 			{
 				fill.visible = false;
 				continue;
@@ -605,26 +649,10 @@ class LyricsEditorState extends MusicBeatState
 
 			var startTime:Float = entries[index].time;
 			var endTime:Float = index + 1 < entries.length ? entries[index + 1].time : audioLength;
-			var progress:Float = 0;
-
-			if (playbackTime >= startTime)
-			{
-				if (endTime <= startTime)
-					progress = 1;
-				else
-					progress = FlxMath.bound((playbackTime - startTime) / (endTime - startTime), 0, 1);
-			}
-
-			var availableWidth:Float = Math.max(0, lineButtons[slot].bg.width - 6);
-			var fillWidth:Int = Std.int(Math.round(availableWidth * progress));
-			if (fillWidth <= 0)
-			{
-				fill.visible = false;
-				continue;
-			}
-
-			fill.setGraphicSize(fillWidth, Std.int(Math.max(1, lineButtons[slot].bg.height - 6)));
-			fill.updateHitbox();
+			var progress:Float = endTime <= startTime ? 0 : FlxMath.bound((playbackTime - startTime) / (endTime - startTime), 0, 1);
+			var availableWidth:Float = Math.max(0, lineButtons[slot].bg.width - fill.width - 6);
+			fill.x = 3 + availableWidth * progress;
+			fill.y = 3;
 			fill.visible = true;
 		}
 	}
@@ -984,14 +1012,32 @@ class LyricsEditorState extends MusicBeatState
 	function refreshPlaybackUi():Void
 	{
 		if (currentTimeText == null) return;
+
 		var time = currentAudioTime();
-		currentTimeText.text = formatTime(time);
-		durationText.text = formatTime(audioLength);
-		if (playButton != null) playButton.label = audioPlaying ? "PAUSE" : "PLAY";
+		if (time != lastDisplayedAudioTime)
+		{
+			currentTimeText.text = formatTime(time);
+			lastDisplayedAudioTime = time;
+		}
+
+		var duration = Std.int(Math.max(0, Math.round(audioLength)));
+		if (duration != lastDisplayedAudioLength)
+		{
+			durationText.text = formatTime(duration);
+			lastDisplayedAudioLength = duration;
+		}
+
+		var playLabel = audioPlaying ? "PAUSE" : "PLAY";
+		if (playButton != null && playButton.label != playLabel) playButton.label = playLabel;
 
 		var percent:Float = audio != null && audioLength > 0 ? FlxMath.bound(audio.time / audioLength, 0, 1) : 0;
-		progressFill.setGraphicSize(Std.int(Math.max(1, progressWidth * percent)), 6);
-		progressFill.updateHitbox();
+		var fillWidth = Std.int(Math.max(1, progressWidth * percent));
+		if (fillWidth != lastRenderedProgressWidth)
+		{
+			progressFill.setGraphicSize(fillWidth, 6);
+			progressFill.updateHitbox();
+			lastRenderedProgressWidth = fillWidth;
+		}
 		updateLineProgress();
 	}
 

@@ -29,7 +29,7 @@ class LyricsDisplay extends FlxText
 	var activeText:String = "";
 	var previewClock:Bool = false;
 	var previewTime:Float = 0;
-	var previewDuration:Float = 0;
+	var finalLineDuration:Float = 1.0;
 
 	var style:LyricsVisualStyle;
 	var subtitleBackground:FlxSprite;
@@ -121,6 +121,7 @@ class LyricsDisplay extends FlxText
 	{
 		super(FlxG.width * 0.05, FlxG.height * 0.77, FlxG.width * 0.9, "", 28);
 		entries = source;
+		finalLineDuration = estimateFinalLineDuration();
 		subtitleBackground = new FlxSprite();
 		subtitleBackground.makeGraphic(1, 1, 0xFF000000);
 		subtitleBackground.scrollFactor.set();
@@ -177,15 +178,30 @@ class LyricsDisplay extends FlxText
 		previewTime = Math.max(0, milliseconds);
 	}
 
-	public function setPreviewDuration(milliseconds:Float):Void
+	/** Estimates the final phrase's visible duration because lyrics.json stores start times only. */
+	function estimateFinalLineDuration():Float
 	{
-		previewDuration = Math.max(0, milliseconds);
-	}
+		if (entries == null || entries.length == 0) return 1.0;
 
-	function getSongDuration():Float
-	{
-		if (previewClock) return previewDuration;
-		return FlxG.sound.music != null ? Math.max(0, FlxG.sound.music.length) : 0;
+		var rateTotal:Float = 0;
+		var rateSamples:Int = 0;
+		var sampleStart:Int = Std.int(Math.max(0, entries.length - 5));
+		var sampleEnd:Int = entries.length - 1;
+		for (i in sampleStart...sampleEnd)
+		{
+			var interval:Float = (entries[i + 1].time - entries[i].time) / 1000;
+			var characterCount:Int = StringTools.trim(entries[i].text).length;
+			if (interval <= 0 || characterCount <= 0) continue;
+
+			var rate:Float = characterCount / interval;
+			rateTotal += Math.max(2.5, Math.min(16.0, rate));
+			rateSamples++;
+		}
+
+		var finalCharacters:Int = StringTools.trim(entries[entries.length - 1].text).length;
+		var averageRate:Float = rateSamples > 0 ? rateTotal / rateSamples : 6.5;
+		var estimate:Float = finalCharacters / Math.max(2.5, averageRate) + 0.25;
+		return Math.max(0.9, Math.min(7.0, estimate));
 	}
 
 	function applyLayout():Void
@@ -313,29 +329,26 @@ class LyricsDisplay extends FlxText
 		}
 		else if (currentIndex == entries.length - 1)
 		{
-			// The final lyric has no following timestamp, so close it against the song end.
-			var songDuration = getSongDuration() / 1000;
-			if (songDuration > currentSeconds)
+			// There is no next timestamp for the final phrase, so use its estimated spoken duration.
+			var finalLineEnd = currentSeconds + finalLineDuration;
+			var outStart = Math.max(currentSeconds, finalLineEnd - outDuration);
+			if (songSeconds >= outStart)
 			{
-				var outStart = Math.max(currentSeconds, songDuration - outDuration);
-				if (songSeconds >= outStart)
+				var outProgress = Math.max(0, Math.min(1, (songSeconds - outStart) / Math.max(0.01, finalLineEnd - outStart)));
+				switch (style.outAnimation)
 				{
-					var outProgress = Math.max(0, Math.min(1, (songSeconds - outStart) / Math.max(0.01, songDuration - outStart)));
-					switch (style.outAnimation)
-					{
-						case "SLIDE LEFT":
-							renderX -= 54 * outProgress;
-						case "SLIDE RIGHT":
-							renderX += 54 * outProgress;
-						case "SLIDE DOWN":
-							renderY += 34 * outProgress;
-						case "REVEAL":
-							shownCount = Std.int(Math.min(shownCount, Math.ceil(activeText.length * (1 - outProgress))));
-						default:
-					}
-					// Combine any selected exit motion with a fade so no animation can leave the final line stuck.
-					renderAlpha *= (1 - outProgress);
+					case "SLIDE LEFT":
+						renderX -= 54 * outProgress;
+					case "SLIDE RIGHT":
+						renderX += 54 * outProgress;
+					case "SLIDE DOWN":
+						renderY += 34 * outProgress;
+					case "REVEAL":
+						shownCount = Std.int(Math.min(shownCount, Math.ceil(activeText.length * (1 - outProgress))));
+					default:
 				}
+				// Always fade the last phrase, including when OUT is set to NONE.
+				renderAlpha *= (1 - outProgress);
 			}
 		}
 

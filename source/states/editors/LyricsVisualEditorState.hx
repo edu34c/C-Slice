@@ -64,6 +64,9 @@ class LyricsVisualEditorState extends MusicBeatState
 	var durationText:FlxText;
 	var progressFill:FlxSprite;
 	var progressWidth:Int = 1;
+	var lastDisplayedAudioTime:Int = -1;
+	var lastDisplayedAudioLength:Int = -1;
+	var lastRenderedProgressWidth:Int = -1;
 	var playButton:PsychUIButton;
 	var textColorButton:PsychUIButton;
 	var outlineColorButton:PsychUIButton;
@@ -429,7 +432,6 @@ class LyricsVisualEditorState extends MusicBeatState
 			previewDisplay = LyricsDisplay.createPreview(loaded, FlxG.camera, style);
 			if (previewDisplay != null)
 			{
-				previewDisplay.setPreviewDuration(audioLength);
 				var margin = 22;
 				var previewY = 124;
 				var previewH = Std.int(FlxG.height * 0.30);
@@ -858,14 +860,32 @@ class LyricsVisualEditorState extends MusicBeatState
 	function refreshPlaybackUi():Void
 	{
 		if (currentTimeText == null) return;
+
 		var time = audio != null ? Std.int(Math.max(0, Math.round(audio.time))) : 0;
-		currentTimeText.text = formatTime(time);
-		durationText.text = formatTime(audioLength);
-		if (playButton != null) playButton.label = audioPlaying ? "PAUSE" : "PLAY";
+		if (time != lastDisplayedAudioTime)
+		{
+			currentTimeText.text = formatTime(time);
+			lastDisplayedAudioTime = time;
+		}
+
+		var duration = Std.int(Math.max(0, Math.round(audioLength)));
+		if (duration != lastDisplayedAudioLength)
+		{
+			durationText.text = formatTime(duration);
+			lastDisplayedAudioLength = duration;
+		}
+
+		var playLabel = audioPlaying ? "PAUSE" : "PLAY";
+		if (playButton != null && playButton.label != playLabel) playButton.label = playLabel;
 
 		var percent:Float = audio != null && audioLength > 0 ? FlxMath.bound(audio.time / audioLength, 0, 1) : 0;
-		progressFill.setGraphicSize(Std.int(Math.max(1, progressWidth * percent)), 5);
-		progressFill.updateHitbox();
+		var fillWidth = Std.int(Math.max(1, progressWidth * percent));
+		if (fillWidth != lastRenderedProgressWidth)
+		{
+			progressFill.setGraphicSize(fillWidth, 5);
+			progressFill.updateHitbox();
+			lastRenderedProgressWidth = fillWidth;
+		}
 	}
 
 	function formatTime(milliseconds:Float):String
