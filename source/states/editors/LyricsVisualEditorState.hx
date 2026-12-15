@@ -40,6 +40,8 @@ class LyricsVisualEditorState extends MusicBeatState
 	var previousModDirectory:String = "";
 	var selectedMod:String = "";
 	var selectedSong:String = "";
+	var selectedFileType:String = "lyrics";
+	var fileTypeButton:PsychUIButton;
 	var mods:Array<String> = [];
 	var songs:Array<String> = [];
 	var modIndex:Int = 0;
@@ -155,6 +157,8 @@ class LyricsVisualEditorState extends MusicBeatState
 		songNameText = addLabel(songControlsX + 90, 55, Std.int(fullW * 0.22), "No song loaded", 16, 0xFFE3EAF2, LEFT);
 		addButton(screenW - margin - 172, 50, "SONG >", function() changeSong(1), 76, 31);
 		addButton(screenW - margin - 88, 50, "RELOAD", reloadSong, 88, 31);
+		fileTypeButton = addButton(margin + 10, 87, "TYPE: LYRICS", toggleFileType, 142, 28);
+		fileTypeButton.text.setFormat(Paths.font("vcr.ttf"), 11, FlxColor.WHITE, CENTER);
 		instToggle = addButton(screenW - margin - 174, 87, "INST ✓", toggleInstAudio, 52, 28);
 		voiceToggle = addButton(screenW - margin - 118, 87, "V1 ✓", function() toggleVoiceAudio(0), 52, 28);
 		voice2Toggle = addButton(screenW - margin - 62, 87, "V2 ✓", function() toggleVoiceAudio(1), 52, 28);
@@ -163,7 +167,7 @@ class LyricsVisualEditorState extends MusicBeatState
 
 		addPanel(margin, previewY, fullW, previewH, 0xCC202A35);
 		addLabel(margin + 12, previewY + 8, 180, "LIVE PREVIEW", 14, 0xFF9FC8FF, LEFT);
-		statusText = addLabel(margin + 190, previewY + 9, fullW - 205, "Load a mod song with lyrics.json to preview.", 12, 0xFFB9C7D5, LEFT);
+		statusText = addLabel(margin + 190, previewY + 9, fullW - 205, "Load lyrics-<song>.json or subtitles-<song>.json to preview.", 12, 0xFFB9C7D5, LEFT);
 		previewMessage = addLabel(margin + 20, previewY + Std.int(previewH * 0.45), fullW - 40,
 			"LOAD A SONG WITH LYRICS TO START PREVIEW", 17, 0xFF8292A4, CENTER);
 		previewMessage.visible = true;
@@ -391,10 +395,17 @@ class LyricsVisualEditorState extends MusicBeatState
 		stopAudio();
 		clearPreview();
 
-		var lyricsPath = "mods/" + selectedMod + "/data/" + selectedSong + "/lyrics.json";
+		var fileName = getLyricsFileName();
+		var lyricsPath = "mods/" + selectedMod + "/data/" + fileName;
+		// Preserve old per-song lyric folders while new files use data/<type>-<song>.json.
+		if (!NativeFileSystem.exists(lyricsPath) && selectedFileType == "lyrics")
+		{
+			var legacyPath = "mods/" + selectedMod + "/data/" + selectedSong + "/lyrics.json";
+			if (NativeFileSystem.exists(legacyPath)) lyricsPath = legacyPath;
+		}
 		if (!NativeFileSystem.exists(lyricsPath))
 		{
-			setStatus("No lyrics.json found for this song.");
+			setStatus("No " + fileName + " found in this mod's data folder.");
 			return;
 		}
 
@@ -410,7 +421,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		}
 		if (loaded == null || loaded.length == 0)
 		{
-			setStatus("The lyrics.json is invalid or its song field does not match the selected song.");
+			setStatus(fileName + " is invalid or its song field does not match the selected song.");
 			return;
 		}
 
@@ -442,7 +453,7 @@ class LyricsVisualEditorState extends MusicBeatState
 			else
 				previewMessage.visible = true;
 
-			setStatus("Preview ready. Audio tracks: " + (audioPreview.voiceLabels.length > 0 ? audioPreview.voiceLabels.join(" / ") : "instrumental only"));
+			setStatus("Preview ready from " + fileName + ". Audio tracks: " + (audioPreview.voiceLabels.length > 0 ? audioPreview.voiceLabels.join(" / ") : "instrumental only"));
 		}
 		catch (e:Dynamic)
 		{
@@ -453,6 +464,22 @@ class LyricsVisualEditorState extends MusicBeatState
 		}
 
 		refreshPlaybackUi();
+	}
+
+	function getLyricsFileName():String
+	{
+		return selectedFileType + "-" + Paths.formatToSongPath(selectedSong) + ".json";
+	}
+
+	function toggleFileType():Void
+	{
+		selectedFileType = selectedFileType == "lyrics" ? "subtitles" : "lyrics";
+		if (fileTypeButton != null)
+			fileTypeButton.label = selectedFileType == "lyrics" ? "TYPE: LYRICS" : "TYPE: SUBTITLES";
+		if (selectedSong.length > 0)
+			reloadSong();
+		else
+			setStatus("Selected " + selectedFileType + " preview type.");
 	}
 
 	function clearPreview():Void
