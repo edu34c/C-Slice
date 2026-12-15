@@ -4,6 +4,7 @@ import haxe.io.Path;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.graphics.FlxGraphic;
 import flixel.text.FlxText;
+import flixel.system.frontEnds.FlxAssetType;
 import openfl.utils.AssetType;
 import flash.media.Sound;
 import mikolka.funkin.custom.NativeFileSystem;
@@ -162,7 +163,7 @@ class Paths
 
 	private static function getFontIdentity(fontPath:String):String
 	{
-		if (FlxG.assets.exists(fontPath, AssetType.FONT))
+		if (FlxG.assets.exists(fontPath, FlxAssetType.FONT))
 		{
 			var embeddedFont = FlxG.assets.getFontUnsafe(fontPath);
 			if (embeddedFont != null)
