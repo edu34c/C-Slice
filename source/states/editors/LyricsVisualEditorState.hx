@@ -401,7 +401,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		var loaded:Dynamic = null;
 		try
 		{
-			loaded = LyricsDisplay.readEntries(NativeFileSystem.getContent(lyricsPath));
+			loaded = LyricsDisplay.readEntries(NativeFileSystem.getContent(lyricsPath), selectedSong);
 		}
 		catch (e:Dynamic)
 		{
@@ -410,7 +410,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		}
 		if (loaded == null || loaded.length == 0)
 		{
-			setStatus("The lyrics file is empty or invalid.");
+			setStatus("The lyrics.json is invalid or its song field does not match the selected song.");
 			return;
 		}
 
