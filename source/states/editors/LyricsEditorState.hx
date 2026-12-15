@@ -233,6 +233,8 @@ class LyricsEditorState extends MusicBeatState
 		addButton(x, actionY, "DELETE", deleteSelectedLine, 76, 29);
 		x += 82;
 		addButton(x, actionY, "EXPORT JSON", function() { exportLyrics(); }, 116, 29);
+		x += 124;
+		addButton(x, actionY, "END", addEndMarker, 66, 29);
 
 		refreshLineList();
 	}
@@ -506,7 +508,8 @@ class LyricsEditorState extends MusicBeatState
 				if (rawTime == null || rawText == null) continue;
 				var parsedTime:Float = Std.parseFloat(Std.string(rawTime));
 				var lineText:String = Std.string(rawText);
-				if (Math.isNaN(parsedTime) || parsedTime < 0 || StringTools.trim(lineText).length == 0) continue;
+				if (Math.isNaN(parsedTime) || parsedTime < 0) continue;
+				// An empty text is an explicit END marker and must survive editor imports.
 				entries.push({time: Std.int(parsedTime), text: lineText, order: index});
 				index++;
 			}
@@ -545,7 +548,9 @@ class LyricsEditorState extends MusicBeatState
 		lyricInput.text = entries[index].text;
 		timeInput.text = formatTime(entries[index].time);
 		refreshLineList();
-		setStatus('Editing line ${index + 1}. Use SYNC to capture the current audio time or APPLY to use the time field.');
+		setStatus(StringTools.trim(entries[index].text).length == 0
+			? 'Editing END marker at ${formatTime(entries[index].time)}.'
+			: 'Editing line ${index + 1}. Use SYNC to capture the current audio time or APPLY to use the time field.');
 	}
 
 	function scrollLines(change:Int):Void
@@ -729,6 +734,63 @@ class LyricsEditorState extends MusicBeatState
 		timeInput.text = formatTime(stamp);
 		refreshLineList();
 		setStatus('Saved line at ${formatTime(stamp)}.');
+	}
+
+	function addEndMarker():Void
+	{
+		if (selectedSong.length == 0)
+		{
+			setStatus("Load a song before adding an END marker.");
+			return;
+		}
+
+		// Prefer the actual audio cursor. Without a loaded track, use the editable time field.
+		var stamp:Null<Int> = audio != null ? currentAudioTime() : parseTime(timeInput.text);
+		if (stamp == null)
+		{
+			setStatus("Invalid END time. Use MM:SS.mmm.");
+			return;
+		}
+
+		var target:LyricsEditorEntry = null;
+		if (editingIndex >= 0 && editingIndex < entries.length
+			&& StringTools.trim(entries[editingIndex].text).length == 0)
+			target = entries[editingIndex];
+		else if (entries.length > 0 && StringTools.trim(entries[entries.length - 1].text).length == 0)
+			target = entries[entries.length - 1];
+
+		if (entries.length == 0)
+		{
+			setStatus("Add at least one lyric line before END.");
+			return;
+		}
+
+		var latestTime:Int = -1;
+		for (entry in entries)
+		{
+			if (entry != target && entry.time > latestTime) latestTime = entry.time;
+		}
+		if (stamp <= latestTime)
+		{
+			setStatus("END must be later than every existing lyric timestamp.");
+			return;
+		}
+
+		if (target == null)
+		{
+			target = {time: stamp, text: "", order: nextOrder++};
+			entries.push(target);
+		}
+		else
+			target.time = stamp;
+
+		sortEntries();
+		editingIndex = entries.indexOf(target);
+		lineOffset = Std.int(Math.max(0, editingIndex - visibleRowCount + 1));
+		lyricInput.text = "";
+		timeInput.text = formatTime(stamp);
+		refreshLineList();
+		setStatus('END marker added at ${formatTime(stamp)}. The previous lyric will use its normal exit animation.');
 	}
 
 	function newLine():Void

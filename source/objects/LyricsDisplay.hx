@@ -15,6 +15,7 @@ import StringTools;
 typedef RuntimeLyricsEntry = {
 	var time:Int;
 	var text:String;
+	var order:Int;
 }
 
 /**
@@ -29,7 +30,6 @@ class LyricsDisplay extends FlxText
 	var activeText:String = "";
 	var previewClock:Bool = false;
 	var previewTime:Float = 0;
-	var finalLineDuration:Float = 1.0;
 
 	var style:LyricsVisualStyle;
 	var subtitleBackground:FlxSprite;
@@ -74,7 +74,7 @@ class LyricsDisplay extends FlxText
 		var copy:Array<RuntimeLyricsEntry> = [];
 		for (entry in source)
 			if (entry != null)
-				copy.push({time: entry.time, text: entry.text});
+				copy.push({time: entry.time, text: entry.text, order: entry.order});
 		if (copy.length == 0) return null;
 		return new LyricsDisplay(copy, previewCamera, visualStyle, true);
 	}
@@ -89,6 +89,7 @@ class LyricsDisplay extends FlxText
 			var rawLines:Dynamic = Reflect.field(parsed, "lyrics");
 			if (!Std.isOfType(rawLines, Array)) return null;
 
+			var sourceOrder:Int = 0;
 			for (item in (cast rawLines:Array<Dynamic>))
 			{
 				if (item == null) continue;
@@ -98,8 +99,9 @@ class LyricsDisplay extends FlxText
 
 				var timeValue = Std.parseFloat(Std.string(rawTime));
 				var lineText = Std.string(rawText);
-				if (Math.isNaN(timeValue) || timeValue < 0 || StringTools.trim(lineText).length == 0) continue;
-				loaded.push({time: Std.int(timeValue), text: lineText});
+				if (Math.isNaN(timeValue) || timeValue < 0) continue;
+				// Empty text is reserved for an explicit END marker.
+				loaded.push({time: Std.int(timeValue), text: lineText, order: sourceOrder++});
 			}
 		}
 		catch (e:Dynamic)
@@ -112,7 +114,7 @@ class LyricsDisplay extends FlxText
 		{
 			if (a.time < b.time) return -1;
 			if (a.time > b.time) return 1;
-			return 0;
+			return a.order - b.order;
 		});
 		return loaded;
 	}
@@ -121,7 +123,6 @@ class LyricsDisplay extends FlxText
 	{
 		super(FlxG.width * 0.05, FlxG.height * 0.77, FlxG.width * 0.9, "", 28);
 		entries = source;
-		finalLineDuration = estimateFinalLineDuration();
 		subtitleBackground = new FlxSprite();
 		subtitleBackground.makeGraphic(1, 1, 0xFF000000);
 		subtitleBackground.scrollFactor.set();
@@ -176,32 +177,6 @@ class LyricsDisplay extends FlxText
 	public function setPreviewTime(milliseconds:Float):Void
 	{
 		previewTime = Math.max(0, milliseconds);
-	}
-
-	/** Estimates the final phrase's visible duration because lyrics.json stores start times only. */
-	function estimateFinalLineDuration():Float
-	{
-		if (entries == null || entries.length == 0) return 1.0;
-
-		var rateTotal:Float = 0;
-		var rateSamples:Int = 0;
-		var sampleStart:Int = Std.int(Math.max(0, entries.length - 5));
-		var sampleEnd:Int = entries.length - 1;
-		for (i in sampleStart...sampleEnd)
-		{
-			var interval:Float = (entries[i + 1].time - entries[i].time) / 1000;
-			var characterCount:Int = StringTools.trim(entries[i].text).length;
-			if (interval <= 0 || characterCount <= 0) continue;
-
-			var rate:Float = characterCount / interval;
-			rateTotal += Math.max(2.5, Math.min(16.0, rate));
-			rateSamples++;
-		}
-
-		var finalCharacters:Int = StringTools.trim(entries[entries.length - 1].text).length;
-		var averageRate:Float = rateSamples > 0 ? rateTotal / rateSamples : 6.5;
-		var estimate:Float = finalCharacters / Math.max(2.5, averageRate) + 0.25;
-		return Math.max(0.9, Math.min(7.0, estimate));
 	}
 
 	function applyLayout():Void
@@ -325,30 +300,6 @@ class LyricsDisplay extends FlxText
 						shownCount = Std.int(Math.min(shownCount, Math.ceil(activeText.length * (1 - outProgress))));
 					default:
 				}
-			}
-		}
-		else if (currentIndex == entries.length - 1)
-		{
-			// There is no next timestamp for the final phrase, so use its estimated spoken duration.
-			var finalLineEnd = currentSeconds + finalLineDuration;
-			var outStart = Math.max(currentSeconds, finalLineEnd - outDuration);
-			if (songSeconds >= outStart)
-			{
-				var outProgress = Math.max(0, Math.min(1, (songSeconds - outStart) / Math.max(0.01, finalLineEnd - outStart)));
-				switch (style.outAnimation)
-				{
-					case "SLIDE LEFT":
-						renderX -= 54 * outProgress;
-					case "SLIDE RIGHT":
-						renderX += 54 * outProgress;
-					case "SLIDE DOWN":
-						renderY += 34 * outProgress;
-					case "REVEAL":
-						shownCount = Std.int(Math.min(shownCount, Math.ceil(activeText.length * (1 - outProgress))));
-					default:
-				}
-				// Always fade the last phrase, including when OUT is set to NONE.
-				renderAlpha *= (1 - outProgress);
 			}
 		}
 
