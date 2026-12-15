@@ -46,19 +46,36 @@ class LyricsDisplay extends FlxText
 		if (songName == null || songName.length == 0) return null;
 
 		var formattedSong = Paths.formatToSongPath(songName);
-		var lyricsPath = Paths.getPath('data/$formattedSong/lyrics.json');
-		if (lyricsPath == null || !NativeFileSystem.exists(lyricsPath)) return null;
+
+		// Both document types use this exact renderer and JSON structure.
+		// If both exist, lyrics has priority; subtitles is the fallback type.
+		// The final candidate preserves compatibility with the older folder layout.
+		var candidatePaths:Array<String> = [
+			Paths.getPath('data/lyrics-$formattedSong.json'),
+			Paths.getPath('data/subtitles-$formattedSong.json'),
+			Paths.getPath('data/$formattedSong/lyrics.json')
+		];
 
 		var loaded:Array<RuntimeLyricsEntry> = null;
-		try
+		for (lyricsPath in candidatePaths)
 		{
-			loaded = readEntries(NativeFileSystem.getContent(lyricsPath), formattedSong);
+			if (lyricsPath == null || !NativeFileSystem.exists(lyricsPath)) continue;
+
+			try
+			{
+				var candidate = readEntries(NativeFileSystem.getContent(lyricsPath), formattedSong);
+				if (candidate != null && candidate.length > 0)
+				{
+					loaded = candidate;
+					break;
+				}
+			}
+			catch (e:Dynamic)
+			{
+				trace('Lyrics file "' + lyricsPath + '" could not be read: ' + Std.string(e));
+			}
 		}
-		catch (e:Dynamic)
-		{
-			trace('Lyrics file could not be read for "' + songName + '": ' + Std.string(e));
-			return null;
-		}
+
 		if (loaded == null || loaded.length == 0) return null;
 
 		return new LyricsDisplay(loaded, hudCamera, LyricsVisualStyle.getForMod(Mods.currentModDirectory), false);
