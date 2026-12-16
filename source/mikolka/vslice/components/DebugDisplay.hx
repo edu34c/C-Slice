@@ -236,11 +236,11 @@ class FunkinDebugDisplay extends Sprite
 		fpsGraph.textDisplay.text = info.join('\n');
 
 		#if !html5
-		gcMemGraph.textDisplay.text = 'GC MEM: ${FlxStringUtil.formatBytes(gcMem).toLowerCase()} / ${FlxStringUtil.formatBytes(gcMemPeak).toLowerCase()}';
+		gcMemGraph.textDisplay.text = '${FlxStringUtil.formatBytes(gcMem).toLowerCase()}/${FlxStringUtil.formatBytes(gcMemPeak).toLowerCase()} GC';
 
 		if (taskMemGraph != null)
 		{
-			taskMemGraph.textDisplay.text = 'TASK MEM: ${FlxStringUtil.formatBytes(taskMem).toLowerCase()} / ${FlxStringUtil.formatBytes(taskMemPeak).toLowerCase()}';
+			taskMemGraph.textDisplay.text = '${FlxStringUtil.formatBytes(taskMem).toLowerCase()}/${FlxStringUtil.formatBytes(taskMemPeak).toLowerCase()} TASK MEM';
 		}
 		#end
 	}
