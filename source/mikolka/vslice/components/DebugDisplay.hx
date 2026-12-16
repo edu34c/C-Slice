@@ -89,12 +89,12 @@ class FunkinDebugDisplay extends Sprite
 
 		background = new Shape();
 		background.graphics.beginFill(0x3d3f41, 1);
-		background.graphics.drawRect(0, 0, (OUTER_RECT_DIMENSIONS[0] * BG_WIDTH_MULTIPLIER) + (INNER_RECT_DIFF * 2),
-			(OUTER_RECT_DIMENSIONS[1] * BG_HEIGHT_MULTIPLIER) + (INNER_RECT_DIFF * 2));
+		background.graphics.drawRoundRect(0, 0, (OUTER_RECT_DIMENSIONS[0] * BG_WIDTH_MULTIPLIER) + (INNER_RECT_DIFF * 2),
+			(OUTER_RECT_DIMENSIONS[1] * BG_HEIGHT_MULTIPLIER) + (INNER_RECT_DIFF * 2), 16, 16);
 		background.graphics.endFill();
 		background.graphics.beginFill(0x2c2f30, 1);
-		background.graphics.drawRect(INNER_RECT_DIFF, INNER_RECT_DIFF, OUTER_RECT_DIMENSIONS[0] * BG_WIDTH_MULTIPLIER,
-			OUTER_RECT_DIMENSIONS[1] * BG_HEIGHT_MULTIPLIER);
+		background.graphics.drawRoundRect(INNER_RECT_DIFF, INNER_RECT_DIFF, OUTER_RECT_DIMENSIONS[0] * BG_WIDTH_MULTIPLIER,
+			OUTER_RECT_DIMENSIONS[1] * BG_HEIGHT_MULTIPLIER, 12, 12);
 		background.graphics.endFill();
 		background.alpha = backgroundOpacity;
 		addChild(background);
@@ -230,9 +230,9 @@ class FunkinDebugDisplay extends Sprite
 		#end
 
 		final info:Array<String> = [];
-		info.push('FPS: $currentFPS');
-		info.push('AVG FPS: ${Math.floor(fpsGraph.average())}');
-		info.push('1% LOW FPS: ${Math.floor(fpsGraph.lowest())}');
+		info.push('$currentFPS FPS');
+		info.push('AVG: ${Math.floor(fpsGraph.average())} FPS');
+		info.push('1% LOW: ${Math.floor(fpsGraph.lowest())} FPS');
 		fpsGraph.textDisplay.text = info.join('\n');
 
 		#if !html5
