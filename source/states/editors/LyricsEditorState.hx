@@ -793,11 +793,11 @@ class LyricsEditorState extends MusicBeatState
 		if (!lineScrollAnimating) return;
 		lineScrollElapsed += elapsed;
 		var t:Float = FlxMath.bound(lineScrollElapsed / lineScrollDuration, 0, 1);
-		// Smooth ease-out with a very small, damped overshoot (about 2 px).
+		// Smooth ease-out without overshoot: rows must never bounce beyond
+		// the list viewport at either edge during a transition.
 		var eased:Float = 1 - Math.pow(1 - t, 3);
 		var distance:Float = (lineScrollTargetOffset - lineScrollStartOffset) * 37;
-		var bounce:Float = t >= 1 ? 0 : Math.sin(t * Math.PI) * 2.0 * (distance < 0 ? -1 : 1);
-		var offsetY:Float = -distance * eased + bounce;
+		var offsetY:Float = -distance * eased;
 		var displayedOffset:Float = lineScrollStartOffset
 			+ (lineScrollTargetOffset - lineScrollStartOffset) * eased;
 		updateLineScrollbarVisual(displayedOffset);
@@ -807,8 +807,11 @@ class LyricsEditorState extends MusicBeatState
 			lineButtons[slot].y = y;
 			var fill = lineProgressFills[slot];
 			fill.y = y + 3;
-			// Keep rows inside the list viewport while the stack slides.
-			lineButtons[slot].visible = y >= lineScrollBaseY[0] - 32 && y <= lineScrollBaseY[lineScrollBaseY.length - 1] + 32;
+			// Only render complete cards inside the list viewport. This prevents
+			// their rounded backgrounds/text from protruding over the header or panel edge.
+			var viewportTop:Float = lineScrollBaseY[0];
+			var viewportBottom:Float = lineScrollBaseY[lineScrollBaseY.length - 1] + 33;
+			lineButtons[slot].visible = y >= viewportTop && y + 33 <= viewportBottom;
 			fill.visible = false;
 		}
 		if (t >= 1)
