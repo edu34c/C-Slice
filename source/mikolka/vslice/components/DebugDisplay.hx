@@ -79,7 +79,7 @@ class FunkinDebugDisplay extends Sprite
 	{
 		removeChildren(0, numChildren);
 
-		final BG_WIDTH_MULTIPLIER:Float = #if html5 advanced ? 1 : 0.3 #else advanced ? 1 : 0.65 #end;
+		final BG_WIDTH_MULTIPLIER:Float = #if html5 advanced ? 1 : 0.3 #else advanced ? 1 : 0.744 #end;
 
 		#if html5
 		final BG_HEIGHT_MULTIPLIER:Float = advanced ? 0.45 : 0.15;
