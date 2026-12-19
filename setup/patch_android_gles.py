@@ -9,6 +9,10 @@ TAB = "\t"
 NL = "\n"
 
 
+def lines(*items: str) -> str:
+    return NL.join(items) + NL
+
+
 def find_lime_root() -> Path:
     result = subprocess.run(
         ["haxelib", "path", "lime"],
@@ -42,80 +46,91 @@ def main() -> int:
 
     replace_once(
         lime / "project/src/graphics/opengl/OpenGL.h",
-        (
-            "#if defined (ANDROID)  || defined (RASPBERRYPI)" + NL + NL
-            "#define LIME_GLES" + NL
-            "//#include <GLES3/gl3.h>" + NL
-            "//#define __gl2_h_" + NL
-            "#include <GLES2/gl2.h>" + NL
-            "#include <GLES2/gl2ext.h>" + NL
+        lines(
+            "#if defined (ANDROID)  || defined (RASPBERRYPI)",
+            "",
+            "#define LIME_GLES",
+            "//#include <GLES3/gl3.h>",
+            "//#define __gl2_h_",
+            "#include <GLES2/gl2.h>",
+            "#include <GLES2/gl2ext.h>",
         ),
-        (
-            "#if defined (ANDROID)" + NL + NL
-            "#define LIME_GLES" + NL
-            "#define LIME_GLES3_API" + NL
-            "#include <GLES3/gl32.h>" + NL
-            "#include <GLES3/gl3ext.h>" + NL + NL
-            "#elif defined (RASPBERRYPI)" + NL + NL
-            "#define LIME_GLES" + NL
-            "//#include <GLES3/gl3.h>" + NL
-            "//#define __gl2_h_" + NL
-            "#include <GLES2/gl2.h>" + NL
-            "#include <GLES2/gl2ext.h>" + NL
+        lines(
+            "#if defined (ANDROID)",
+            "",
+            "#define LIME_GLES",
+            "#define LIME_GLES3_API",
+            "#include <GLES3/gl32.h>",
+            "#include <GLES3/gl3ext.h>",
+            "",
+            "#elif defined (RASPBERRYPI)",
+            "",
+            "#define LIME_GLES",
+            "//#include <GLES3/gl3.h>",
+            "//#define __gl2_h_",
+            "#include <GLES2/gl2.h>",
+            "#include <GLES2/gl2ext.h>",
         ),
         "Android GLES 3.2 headers and GLES3 bindings",
     )
 
     replace_once(
         lime / "project/Build.xml",
-        (
-            TAB * 4 + '<lib name="-lEGL" />' + NL
-            + TAB * 4 + '<lib name="-lGLESv2" />' + NL
-            + TAB * 4 + '<lib name="-lGLESv1_CM" />' + NL
+        lines(
+            TAB * 4 + '<lib name="-lEGL" />',
+            TAB * 4 + '<lib name="-lGLESv2" />',
+            TAB * 4 + '<lib name="-lGLESv1_CM" />',
         ),
-        (
-            TAB * 4 + '<lib name="-lEGL" />' + NL
-            + TAB * 4 + '<lib name="-lGLESv3" />' + NL
-            + TAB * 4 + '<lib name="-lGLESv2" />' + NL
-            + TAB * 4 + '<lib name="-lGLESv1_CM" />' + NL
+        lines(
+            TAB * 4 + '<lib name="-lEGL" />',
+            TAB * 4 + '<lib name="-lGLESv3" />',
+            TAB * 4 + '<lib name="-lGLESv2" />',
+            TAB * 4 + '<lib name="-lGLESv1_CM" />',
         ),
         "Android GLESv3 native link",
     )
 
-    old_context = (
-        TAB * 3 + "context = SDL_GL_CreateContext (sdlWindow);" + NL + NL
-        + TAB * 3 + "if (context && SDL_GL_MakeCurrent (sdlWindow, context) == 0) {" + NL
+    old_context = lines(
+        TAB * 3 + "context = SDL_GL_CreateContext (sdlWindow);",
+        "",
+        TAB * 3 + "if (context && SDL_GL_MakeCurrent (sdlWindow, context) == 0) {",
     )
-    new_context = (
-        "#if defined (ANDROID)" + NL
-        + TAB * 3 + "bool contextIsCurrent = false;" + NL
-        + TAB * 3 + "const int contextVersions[][2] = {" + NL
-        + TAB * 4 + "{ 3, 2 }," + NL
-        + TAB * 4 + "{ 3, 1 }," + NL
-        + TAB * 4 + "{ 3, 0 }," + NL
-        + TAB * 4 + "{ 2, 0 }" + NL
-        + TAB * 3 + "};" + NL + NL
-        + TAB * 3 + "for (unsigned int versionIndex = 0;" + NL
-        + TAB * 4 + "versionIndex < sizeof (contextVersions) / sizeof (contextVersions[0]);" + NL
-        + TAB * 4 + "++versionIndex) {" + NL + NL
-        + TAB * 4 + "SDL_GL_SetAttribute (SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);" + NL
-        + TAB * 4 + "SDL_GL_SetAttribute (SDL_GL_CONTEXT_MAJOR_VERSION, contextVersions[versionIndex][0]);" + NL
-        + TAB * 4 + "SDL_GL_SetAttribute (SDL_GL_CONTEXT_MINOR_VERSION, contextVersions[versionIndex][1]);" + NL + NL
-        + TAB * 4 + "context = SDL_GL_CreateContext (sdlWindow);" + NL + NL
-        + TAB * 4 + "if (context && SDL_GL_MakeCurrent (sdlWindow, context) == 0) {" + NL
-        + TAB * 5 + "contextIsCurrent = true;" + NL
-        + TAB * 5 + "break;" + NL
-        + TAB * 4 + "}" + NL + NL
-        + TAB * 4 + "if (context) {" + NL
-        + TAB * 5 + "SDL_GL_DeleteContext (context);" + NL
-        + TAB * 5 + "context = NULL;" + NL
-        + TAB * 4 + "}" + NL
-        + TAB * 3 + "}" + NL
-        + "#else" + NL
-        + TAB * 3 + "context = SDL_GL_CreateContext (sdlWindow);" + NL
-        + TAB * 3 + "bool contextIsCurrent = context && SDL_GL_MakeCurrent (sdlWindow, context) == 0;" + NL
-        + "#endif" + NL + NL
-        + TAB * 3 + "if (context && contextIsCurrent) {" + NL
+    new_context = lines(
+        "#if defined (ANDROID)",
+        TAB * 3 + "bool contextIsCurrent = false;",
+        TAB * 3 + "const int contextVersions[][2] = {",
+        TAB * 4 + "{ 3, 2 },",
+        TAB * 4 + "{ 3, 1 },",
+        TAB * 4 + "{ 3, 0 },",
+        TAB * 4 + "{ 2, 0 }",
+        TAB * 3 + "};",
+        "",
+        TAB * 3 + "for (unsigned int versionIndex = 0;",
+        TAB * 4 + "versionIndex < sizeof (contextVersions) / sizeof (contextVersions[0]);",
+        TAB * 4 + "++versionIndex) {",
+        "",
+        TAB * 4 + "SDL_GL_SetAttribute (SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);",
+        TAB * 4 + "SDL_GL_SetAttribute (SDL_GL_CONTEXT_MAJOR_VERSION, contextVersions[versionIndex][0]);",
+        TAB * 4 + "SDL_GL_SetAttribute (SDL_GL_CONTEXT_MINOR_VERSION, contextVersions[versionIndex][1]);",
+        "",
+        TAB * 4 + "context = SDL_GL_CreateContext (sdlWindow);",
+        "",
+        TAB * 4 + "if (context && SDL_GL_MakeCurrent (sdlWindow, context) == 0) {",
+        TAB * 5 + "contextIsCurrent = true;",
+        TAB * 5 + "break;",
+        TAB * 4 + "}",
+        "",
+        TAB * 4 + "if (context) {",
+        TAB * 5 + "SDL_GL_DeleteContext (context);",
+        TAB * 5 + "context = NULL;",
+        TAB * 4 + "}",
+        TAB * 3 + "}",
+        "#else",
+        TAB * 3 + "context = SDL_GL_CreateContext (sdlWindow);",
+        TAB * 3 + "bool contextIsCurrent = context && SDL_GL_MakeCurrent (sdlWindow, context) == 0;",
+        "#endif",
+        "",
+        TAB * 3 + "if (context && contextIsCurrent) {",
     )
     replace_once(
         lime / "project/src/backend/sdl/SDLWindow.cpp",
@@ -124,20 +139,23 @@ def main() -> int:
         "Android GLES 3.2 -> 3.1 -> 3.0 -> 2.0 context fallback",
     )
 
-    old_diagnostics = (
-        TAB * 4 + "OpenGLBindings::Init ();" + NL + NL
-        + TAB * 4 + "#ifndef LIME_GLES" + NL
+    old_diagnostics = lines(
+        TAB * 4 + "OpenGLBindings::Init ();",
+        "",
+        TAB * 4 + "#ifndef LIME_GLES",
     )
-    new_diagnostics = (
-        TAB * 4 + "OpenGLBindings::Init ();" + NL + NL
-        + "#if defined (ANDROID)" + NL
-        + TAB * 4 + "const char* glVersion = (const char*)glGetString (GL_VERSION);" + NL
-        + TAB * 4 + "const char* glRenderer = (const char*)glGetString (GL_RENDERER);" + NL
-        + TAB * 4 + 'printf ("[Lime] Android GL_VERSION: %s | GL_RENDERER: %s\\n",' + NL
-        + TAB * 5 + 'glVersion ? glVersion : "unknown",' + NL
-        + TAB * 5 + 'glRenderer ? glRenderer : "unknown");' + NL
-        + "#endif" + NL + NL
-        + TAB * 4 + "#ifndef LIME_GLES" + NL
+    new_diagnostics = lines(
+        TAB * 4 + "OpenGLBindings::Init ();",
+        "",
+        "#if defined (ANDROID)",
+        TAB * 4 + "const char* glVersion = (const char*)glGetString (GL_VERSION);",
+        TAB * 4 + "const char* glRenderer = (const char*)glGetString (GL_RENDERER);",
+        TAB * 4 + r'printf ("[Lime] Android GL_VERSION: %s | GL_RENDERER: %s\n",',
+        TAB * 5 + 'glVersion ? glVersion : "unknown",',
+        TAB * 5 + 'glRenderer ? glRenderer : "unknown");',
+        "#endif",
+        "",
+        TAB * 4 + "#ifndef LIME_GLES",
     )
     replace_once(
         lime / "project/src/backend/sdl/SDLWindow.cpp",
@@ -146,23 +164,31 @@ def main() -> int:
         "Android runtime GL version and renderer diagnostics",
     )
 
-    old_cleanup = (
-        TAB * 3 + "} else {" + NL + NL
-        + TAB * 4 + "SDL_GL_DeleteContext (context);" + NL
-        + TAB * 4 + "context = NULL;" + NL + NL
-        + TAB * 3 + "}" + NL + NL
-        + TAB * 2 + "}" + NL + NL
-        + TAB * 2 + "if (!context) {" + NL
+    old_cleanup = lines(
+        TAB * 3 + "} else {",
+        "",
+        TAB * 4 + "SDL_GL_DeleteContext (context);",
+        TAB * 4 + "context = NULL;",
+        "",
+        TAB * 3 + "}",
+        "",
+        TAB * 2 + "}",
+        "",
+        TAB * 2 + "if (!context) {",
     )
-    new_cleanup = (
-        TAB * 3 + "} else {" + NL + NL
-        + TAB * 4 + "if (context) {" + NL
-        + TAB * 5 + "SDL_GL_DeleteContext (context);" + NL
-        + TAB * 4 + "}" + NL
-        + TAB * 4 + "context = NULL;" + NL + NL
-        + TAB * 3 + "}" + NL + NL
-        + TAB * 2 + "}" + NL + NL
-        + TAB * 2 + "if (!context) {" + NL
+    new_cleanup = lines(
+        TAB * 3 + "} else {",
+        "",
+        TAB * 4 + "if (context) {",
+        TAB * 5 + "SDL_GL_DeleteContext (context);",
+        TAB * 4 + "}",
+        TAB * 4 + "context = NULL;",
+        "",
+        TAB * 3 + "}",
+        "",
+        TAB * 2 + "}",
+        "",
+        TAB * 2 + "if (!context) {",
     )
     replace_once(
         lime / "project/src/backend/sdl/SDLWindow.cpp",
