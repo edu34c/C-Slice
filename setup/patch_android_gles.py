@@ -20,14 +20,45 @@ def find_lime_root() -> Path:
         capture_output=True,
         text=True,
     )
+
+    # Haxelib versions differ in whether they print a raw path or "-cp <path>".
     for line in result.stdout.splitlines():
         candidate_text = line.strip()
+        if candidate_text.startswith("-cp "):
+            candidate_text = candidate_text[4:].strip()
         if not candidate_text or candidate_text.startswith("-"):
             continue
+
         candidate = Path(candidate_text).expanduser()
-        if candidate.is_dir() and (candidate / "project" / "Build.xml").is_file():
-            return candidate.resolve()
-    raise RuntimeError("Could not locate the installed Lime source; install Lime first.")
+        for base in (candidate, *candidate.parents):
+            if (base / "project" / "Build.xml").is_file():
+                return base.resolve()
+
+    # GitHub Actions restores the haxelib repository under the project-local .haxelib.
+    # Search the configured repository as a fallback for git-installed libraries.
+    config = subprocess.run(
+        ["haxelib", "config"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    roots = [Path(".haxelib"), Path(config.stdout.strip()).expanduser()]
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for build_file in root.rglob("Build.xml"):
+            lime_root = build_file.parent.parent
+            if (
+                build_file.parent.name == "project"
+                and (lime_root / "src" / "lime").is_dir()
+                and (lime_root / "templates" / "android" / "template" / "build.gradle").is_file()
+            ):
+                return lime_root.resolve()
+
+    raise RuntimeError(
+        "Could not locate the installed Lime source. "
+        f"haxelib path output was: {result.stdout!r}"
+    )
 
 
 def replace_once(path: Path, old: str, new: str, description: str) -> None:
