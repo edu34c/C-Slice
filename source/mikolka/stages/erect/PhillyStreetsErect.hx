@@ -8,6 +8,7 @@ import shaders.AdjustColorShader;
 //import openfl.display.ShaderParameter_Float;
 import flixel.addons.display.FlxBackdrop;
 import openfl.filters.ShaderFilter;
+import flixel.FlxCamera;
 import flixel.addons.display.FlxTiledSprite;
 import shaders.RainShader;
 #if !LEGACY_PSYCH
@@ -20,6 +21,8 @@ import flixel.FlxSubState;
 class PhillyStreetsErect extends BaseStage
     {
         var rainShader:RainShader;
+        var rainShaderFilter:ShaderFilter;
+        var rainCamera:FlxCamera;
         var rainShaderStartIntensity:Float = 0;
         var rainShaderEndIntensity:Float = 0.01;
     
@@ -284,6 +287,39 @@ class PhillyStreetsErect extends BaseStage
         var kickCanSnd:FlxSound;
         var kneeCanSnd:FlxSound;
     
+        function attachRainShaderFilter():Void
+        {
+            rainCamera = FlxG.camera;
+            rainShaderFilter = new ShaderFilter(rainShader);
+            var filters = rainCamera.filters == null ? [] : rainCamera.filters.copy();
+            filters.push(rainShaderFilter);
+            #if LEGACY_PSYCH
+            rainCamera.setFilters(filters);
+            #else
+            rainCamera.filters = filters;
+            #end
+        }
+
+        function removeRainShaderFilter():Void
+        {
+            if (rainCamera != null && rainShaderFilter != null)
+            {
+                var currentFilters = rainCamera.filters;
+                if (currentFilters != null && currentFilters.contains(rainShaderFilter))
+                {
+                    var filters = currentFilters.copy();
+                    filters.remove(rainShaderFilter);
+                    #if LEGACY_PSYCH
+                    rainCamera.setFilters(filters);
+                    #else
+                    rainCamera.filters = filters;
+                    #end
+                }
+            }
+            rainShaderFilter = null;
+            rainCamera = null;
+        }
+
         function setupRainShader()
         {
             rainShader = new RainShader();
@@ -302,11 +338,7 @@ class PhillyStreetsErect extends BaseStage
             }
             rainShader.intensity = rainShaderStartIntensity;
             rainShader.rainColor = 0xFFa8adb5;
-            #if LEGACY_PSYCH
-            FlxG.camera.setFilters([new ShaderFilter(rainShader)]);
-            #else
-            FlxG.camera.filters = [new ShaderFilter(rainShader)];
-            #end
+            attachRainShaderFilter();
         }
     
         override function update(elapsed:Float)
@@ -558,6 +590,7 @@ class PhillyStreetsErect extends BaseStage
     
         override function destroy()
         {
+            removeRainShaderFilter();
             super.destroy();
             // Fully stop ambiance.
             if (rainSndAmbience != null)
