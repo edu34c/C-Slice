@@ -348,6 +348,14 @@ class RainShader extends FlxShader
 		if (uSpriteMode) wpos = screenToWorld(screenToFrame(openfl_TextureCoordv));
 		vec2 origWpos = wpos;
 		float intensity = uIntensity;
+
+		// The camera rain filter can remain attached while Darnell's rain fades in.
+		// At exactly zero intensity, skip all procedural noise and pass the source through.
+		// Keep sprite mode on its original path because its UV remapping is different.
+		if (intensity <= 0.0 && !uSpriteMode) {
+			gl_FragColor = sampleBitmapScreen(screenCoord);
+			return;
+		}
 	
 		vec3 add = vec3(0);
 		float rainSum = 0.0;
