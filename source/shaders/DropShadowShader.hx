@@ -373,18 +373,19 @@ class DropShadowShader extends FlxShader
 
         // Run the shader multiple times with a random subpixel offset each time and average the results
         float color = intensityPass(fragCoord, curThreshold, useMask);
-        for (int i = 0; i < MAX_AA * MAX_AA; i++) {
-          // Calculate x and y from i
-          int x = i / MAX_AA;
-          int y = i - (MAX_AA * int(i/MAX_AA)); // poor mans modulus
-
-          // Skip iterations beyond our desired AA_STAGES
-          if (float(x) >= AA_STAGES || float(y) >= AA_STAGES) {
-            continue;
+        for (int x = 0; x < MAX_AA; x++) {
+          if (float(x) >= AA_STAGES) {
+            break;
           }
 
-          vec2 offset = AA_JITTER * (2.0 * hash22(vec2(float(x), float(y))) - 1.0) / openfl_TextureSize.xy;
-          color += intensityPass(fragCoord + offset, curThreshold, useMask);
+          for (int y = 0; y < MAX_AA; y++) {
+            if (float(y) >= AA_STAGES) {
+              break;
+            }
+
+            vec2 offset = AA_JITTER * (2.0 * hash22(vec2(float(x), float(y))) - 1.0) / openfl_TextureSize.xy;
+            color += intensityPass(fragCoord + offset, curThreshold, useMask);
+          }
         }
 
         return color / AA_TOTAL_PASSES;
