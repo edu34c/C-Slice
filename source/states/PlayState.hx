@@ -609,13 +609,23 @@ class PlayState extends MusicBeatState
 		iconP1.y = healthBar.y - 75;
 		iconP1.visible = !ClientPrefs.data.hideHud;
 		iconP1.alpha = ClientPrefs.data.healthBarAlpha;
-		uiGroup.add(iconP1);
-
 		iconP2 = new HealthIcon(dad.healthIcon, false);
 		iconP2.y = healthBar.y - 75;
 		iconP2.visible = !ClientPrefs.data.hideHud;
 		iconP2.alpha = ClientPrefs.data.healthBarAlpha;
-		uiGroup.add(iconP2);
+
+		// V-Slice draws the opponent icon behind the player icon. Keep Psych's
+		// original insertion order unchanged.
+		if (ClientPrefs.data.iconBopStyle == 'V-Slice')
+		{
+			uiGroup.add(iconP2);
+			uiGroup.add(iconP1);
+		}
+		else
+		{
+			uiGroup.add(iconP1);
+			uiGroup.add(iconP2);
+		}
 
 		scoreTxt = new FlxText(0, healthBar.y + 40, FlxG.width, "", 20);
 		scoreTxt.antialiasing = ClientPrefs.data.antialiasing;
