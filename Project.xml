@@ -136,7 +136,8 @@
 
 	<!--Mobile-specific-->
 	<window if="mobile" orientation="landscape" fullscreen="true" resizable="false"
-		allow-high-dpi="false" allow-shaders="true" require-shaders="true" />
+		allow-shaders="true" require-shaders="true" />
+	<window if="android" allow-high-dpi="false" />
 
 	<!--Switch-specific-->
 	<window if="switch" orientation="landscape" fullscreen="true" width="0" height="0"
