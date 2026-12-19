@@ -170,30 +170,23 @@ def main() -> int:
         "Android GLES 3.2 -> 3.1 -> 3.0 -> 2.0 context fallback",
     )
 
-    old_diagnostics = lines(
-        TAB * 4 + "OpenGLBindings::Init ();",
-        "",
-        TAB * 4 + "#ifndef LIME_GLES",
-    )
-    new_diagnostics = lines(
-        TAB * 4 + "OpenGLBindings::Init ();",
-        "",
-        "#if defined (ANDROID)",
+    # Older runs inserted printf diagnostics here, which only reached Android Logcat.
+    # Remove that block from cached Lime checkouts as well as fresh ones.
+    diagnostic_block = lines(
         TAB * 4 + "const char* glVersion = (const char*)glGetString (GL_VERSION);",
         TAB * 4 + "const char* glRenderer = (const char*)glGetString (GL_RENDERER);",
-        TAB * 4 + r'printf ("[Lime] Android GL_VERSION: %s | GL_RENDERER: %s\n",',
+        TAB * 4 + r'printf (\"[Lime] Android GL_VERSION: %s | GL_RENDERER: %s\\n\",',
         TAB * 5 + 'glVersion ? glVersion : "unknown",',
         TAB * 5 + 'glRenderer ? glRenderer : "unknown");',
-        "#endif",
-        "",
-        TAB * 4 + "#ifndef LIME_GLES",
     )
-    replace_once(
-        lime / "project/src/backend/sdl/SDLWindow.cpp",
-        old_diagnostics,
-        new_diagnostics,
-        "Android runtime GL version and renderer diagnostics",
-    )
+    diagnostics_path = lime / "project/src/backend/sdl/SDLWindow.cpp"
+    diagnostics_content = diagnostics_path.read_text(encoding="utf-8")
+    if diagnostic_block in diagnostics_content:
+        diagnostics_path.write_text(diagnostics_content.replace(diagnostic_block, "", 1), encoding="utf-8")
+        print("[GLES] Removed Android GL diagnostics from Logcat")
+    else:
+        print("[GLES] No old Logcat diagnostics found")
+
 
     old_cleanup = lines(
         TAB * 3 + "} else {",
