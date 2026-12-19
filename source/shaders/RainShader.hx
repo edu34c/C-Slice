@@ -360,23 +360,43 @@ class RainShader extends FlxShader
 		vec3 add = vec3(0);
 		float rainSum = 0.0;
 	
-		const int numLayers = 4;
-		float scales[4];
-		scales[0] = 1.0;
-		scales[1] = 1.8;
-		scales[2] = 2.6;
-		scales[3] = 4.8;
-	
-		for (int i = 0; i < numLayers; i++) {
-			float scale = scales[i];
-			float r = rainDist(wpos * scale / uScale + 500.0 * float(i), scale, intensity);
-			if (r < 0.0) {
-				float v = (1.0 - exp(r * 5.0)) / scale * 2.0;
-				wpos.x += v * 10.0 * uScale;
-				wpos.y -= v * 2.0 * uScale;
-				add += vec3(0.1, 0.15, 0.2) * v;
-				rainSum += (1.0 - rainSum) * 0.75;
-			}
+		// Keep the original layer order and accumulation, but make the four
+		// constant scales explicit so mobile GLSL compilers can avoid dynamic
+		// array indexing and loop-control work.
+		float r = rainDist(wpos / uScale, 1.0, intensity);
+		if (r < 0.0) {
+			float v = (1.0 - exp(r * 5.0)) * 2.0;
+			wpos.x += v * 10.0 * uScale;
+			wpos.y -= v * 2.0 * uScale;
+			add += vec3(0.1, 0.15, 0.2) * v;
+			rainSum += (1.0 - rainSum) * 0.75;
+		}
+
+		r = rainDist(wpos * 1.8 / uScale + 500.0, 1.8, intensity);
+		if (r < 0.0) {
+			float v = (1.0 - exp(r * 5.0)) / 1.8 * 2.0;
+			wpos.x += v * 10.0 * uScale;
+			wpos.y -= v * 2.0 * uScale;
+			add += vec3(0.1, 0.15, 0.2) * v;
+			rainSum += (1.0 - rainSum) * 0.75;
+		}
+
+		r = rainDist(wpos * 2.6 / uScale + 1000.0, 2.6, intensity);
+		if (r < 0.0) {
+			float v = (1.0 - exp(r * 5.0)) / 2.6 * 2.0;
+			wpos.x += v * 10.0 * uScale;
+			wpos.y -= v * 2.0 * uScale;
+			add += vec3(0.1, 0.15, 0.2) * v;
+			rainSum += (1.0 - rainSum) * 0.75;
+		}
+
+		r = rainDist(wpos * 4.8 / uScale + 1500.0, 4.8, intensity);
+		if (r < 0.0) {
+			float v = (1.0 - exp(r * 5.0)) / 4.8 * 2.0;
+			wpos.x += v * 10.0 * uScale;
+			wpos.y -= v * 2.0 * uScale;
+			add += vec3(0.1, 0.15, 0.2) * v;
+			rainSum += (1.0 - rainSum) * 0.75;
 		}
 	
 	
