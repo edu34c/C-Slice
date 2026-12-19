@@ -254,7 +254,12 @@ class RainShader extends FlxShader
 	UNIFORM Light lights[MAX_LIGHTS];
 	
 	float rand(vec2 a) {
-		return fract(sin(dot(mod(a, vec2(1000.0)).xy, vec2(12.9898, 78.233))) * 43758.5453);
+		// Arithmetic hash avoids the per-pixel sin() cost of the classic sine hash.
+		// Keep the original coordinate wrapping so the procedural field stays bounded.
+		vec2 p = mod(a, vec2(1000.0));
+		vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+		p3 += dot(p3, p3.yzx + 33.33);
+		return fract((p3.x + p3.y) * p3.z);
 	}
 	
 	float ease(float t) {
