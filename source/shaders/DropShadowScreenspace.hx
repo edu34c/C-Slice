@@ -38,13 +38,14 @@ class DropShadowScreenspace extends DropShadowShader
       // equals (frame.left, frame.top, frame.right, frame.bottom)
       uniform vec4 uFrameBounds;
 
-      uniform float ang;
+      uniform vec2 shadowDirection;
       uniform float dist;
       uniform float str;
       uniform float thr;
 
-      // need to account for rotated frames... oops
-      uniform float angOffset;
+      // Hue and shadow direction are precomputed when their settings change.
+      uniform float hueCos;
+      uniform float hueSin;
 
       uniform sampler2D altMask;
       uniform bool useMask;
@@ -64,16 +65,13 @@ class DropShadowScreenspace extends DropShadowShader
       const vec3 grayscaleValues = vec3(0.3098039215686275, 0.607843137254902, 0.0823529411764706);
 		  const float e = 2.718281828459045;
 
-		  vec3 applyHueRotate(vec3 aColor, float aHue){
-			  float angle = radians(aHue);
-
-			  mat3 m1 = mat3(0.213, 0.213, 0.213, 0.715, 0.715, 0.715, 0.072, 0.072, 0.072);
-			  mat3 m2 = mat3(0.787, -0.213, -0.213, -0.715, 0.285, -0.715, -0.072, -0.072, 0.928);
-			  mat3 m3 = mat3(-0.213, 0.143, -0.787, -0.715, 0.140, 0.715, 0.928, -0.283, 0.072);
-			  mat3 m = m1 + cos(angle) * m2 + sin(angle) * m3;
-
-			  return m * aColor;
-		  }
+		  vec3 applyHueRotate(vec3 aColor){
+        mat3 m1 = mat3(0.213, 0.213, 0.213, 0.715, 0.715, 0.715, 0.072, 0.072, 0.072);
+        mat3 m2 = mat3(0.787, -0.213, -0.213, -0.715, 0.285, -0.715, -0.072, -0.072, 0.928);
+        mat3 m3 = mat3(-0.213, 0.143, -0.787, -0.715, 0.140, 0.715, 0.928, -0.283, 0.072);
+        mat3 m = m1 + hueCos * m2 + hueSin * m3;
+        return m * aColor;
+      }
 
 		  vec3 applySaturation(vec3 aColor, float value){
 			  if(value > 0.0){ value = value * 3.0; }
@@ -97,7 +95,7 @@ class DropShadowScreenspace extends DropShadowShader
 			  color = color + ((brightness) / 255.0);
 
 			  //Hue
-			  color = applyHueRotate(color, hue);
+			  color = applyHueRotate(color);
 
 			  //Contrast
 			  color = applyContrast(color, contrast);
@@ -115,12 +113,12 @@ class DropShadowScreenspace extends DropShadowShader
       }
 
       float intensityFromColor(vec4 col, vec2 fragCoord, float curThreshold, bool useMask) {
-        float maskIntensity = 0.0;
-        if(useMask == true){
-          maskIntensity = mix(0.0, 1.0, texture2D(altMask, fragCoord).b);
-        }
         if(col.a == 0.0){
           return 0.0;
+        }
+        float maskIntensity = 0.0;
+        if(useMask == true){
+          maskIntensity = texture2D(altMask, fragCoord).b;
         }
         float intensity = dot(col.rgb, vec3(0.3098, 0.6078, 0.0823));
         intensity = maskIntensity > 0.0 ? float(intensity > thr2) : float(intensity > thr);
@@ -171,7 +169,7 @@ class DropShadowScreenspace extends DropShadowShader
         vec2 imageRatio = vec2(1.0/openfl_TextureSize.x, 1.0/openfl_TextureSize.y);
 
         // check the pixel in the direction and distance specified
-        vec2 checkedPixel = vec2(openfl_TextureCoordv.x + ((dist*zoom) * cos(ang + angOffset) * imageRatio.x), openfl_TextureCoordv.y - ((dist*zoom) * sin(ang + angOffset) * imageRatio.y));
+        vec2 checkedPixel = openfl_TextureCoordv + vec2((dist * zoom) * shadowDirection.x * imageRatio.x, -(dist * zoom) * shadowDirection.y * imageRatio.y);
 
         // multiplier for the intensity of the drop shadow
         float dropShadowAmount = 0.0;
@@ -187,8 +185,11 @@ class DropShadowScreenspace extends DropShadowShader
       void main()
       {
         vec4 col = texture2D(bitmap, openfl_TextureCoordv);
-
-        vec3 unpremultipliedColor = col.a > 0.0 ? col.rgb / col.a : col.rgb;
+        if (col.a == 0.0) {
+          gl_FragColor = vec4(0.0);
+          return;
+        }
+        vec3 unpremultipliedColor = col.rgb / col.a;
 
         vec3 outColor = applyHSBCEffect(unpremultipliedColor);
 
