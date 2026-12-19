@@ -80,22 +80,23 @@ class Native
 		// VERSION and RENDERER are available on both GLES2 and GLES3 contexts.
 		try
 		{
-			var glContext = FlxG?.stage?.context3D?.gl;
-			if (glContext != null)
+			// Lime exposes the active native GL context through its public static API.
+			// This avoids accessing OpenFL Context3D's private GL field.
+			if (GL.context != null)
 			{
-				var glVersion:Dynamic = glContext.getParameter(GL.VERSION);
-				var glRenderer:Dynamic = glContext.getParameter(GL.RENDERER);
-				fullContents += 'OpenGL ES Version: ${glVersion ?? "N/A"}\n';
-				fullContents += 'OpenGL Renderer: ${glRenderer ?? "N/A"}\n';
+				var glVersion = GL.getString(GL.VERSION);
+				var glRenderer = GL.getString(GL.RENDERER);
+				fullContents += 'OpenGL ES Version: ${glVersion ?? "N/A"}\\n';
+				fullContents += 'OpenGL Renderer: ${glRenderer ?? "N/A"}\\n';
 			}
 			else
 			{
-				fullContents += 'OpenGL ES Info: Context not available yet\n';
+				fullContents += 'OpenGL ES Info: Context not available yet\\n';
 			}
 		}
 		catch (error:Dynamic)
 		{
-			fullContents += 'OpenGL ES Info: unavailable (${error})\n';
+			fullContents += 'OpenGL ES Info: unavailable (${error})\\n';
 		}
 		#end
 		#if sys
