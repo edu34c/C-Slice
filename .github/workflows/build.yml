@@ -154,6 +154,10 @@ jobs:
           else:
               print(f"Added Google Maven Central mirror before {updated} Maven Central declarations.")
 
+      - name: Enable adaptive OpenGL ES on Android
+        if: inputs.exportPath == 'android'
+        run: python3 setup/patch_android_gles.py
+
       - name: Compile
         run: haxelib run lime build ${{ inputs.buildArgs }}
 
