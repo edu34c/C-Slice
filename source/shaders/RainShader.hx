@@ -374,13 +374,15 @@ class RainShader extends FlxShader
 	
 		//vec3 light = (texture2D(uLightMap, screenCoord).xyz + lightUp(wpos)) * intensity;
 	
-		vec3 color = sampleBitmapWorld(wpos).xyz;
-		float alpha = sampleBitmapWorld(wpos).w;
+		vec4 sourceSample;
 		if (uSpriteMode) {
 			vec2 rwpos = worldToScreen(wpos - origWpos);
-			color = flixel_texture2D(bitmap, openfl_TextureCoordv + rwpos).xyz;
-			alpha = flixel_texture2D(bitmap, openfl_TextureCoordv + rwpos).w;
+			sourceSample = flixel_texture2D(bitmap, openfl_TextureCoordv + rwpos);
+		} else {
+			sourceSample = sampleBitmapWorld(wpos);
 		}
+		vec3 color = sourceSample.xyz;
+		float alpha = sourceSample.w;
 	
 		/*
 		bool isPuddle = texture2D(uMask, screenCoord).x > 0.5;
