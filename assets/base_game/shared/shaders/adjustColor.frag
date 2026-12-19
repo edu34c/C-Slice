@@ -1,23 +1,22 @@
 #pragma header
 
-uniform float hue;
+uniform float hueCos;
+uniform float hueSin;
 uniform float saturation;
 uniform float brightness;
 uniform float contrast;
 
-vec3 applyHue(vec3 aColor, float aHue)
+vec3 applyHue(vec3 aColor)
 {
-    float angle = radians(aHue);
     vec3 k = vec3(0.57735, 0.57735, 0.57735);
-    float cosAngle = cos(angle);
-    return aColor * cosAngle + cross(k, aColor) * sin(angle) + k * dot(k, aColor) * (1.0 - cosAngle);
+    return aColor * hueCos + cross(k, aColor) * hueSin + k * dot(k, aColor) * (1.0 - hueCos);
 }
 
 vec3 applyHSBCEffect(vec3 color)
 {
     color = clamp(color + ((brightness) / 255.0), 0.0, 1.0);
 
-    color = applyHue(color, hue);
+    color = applyHue(color);
 
     color = clamp((color - 0.5) * (1.0 + ((contrast) / 255.0)) + 0.5, 0.0, 1.0);
 
