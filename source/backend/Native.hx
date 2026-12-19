@@ -4,6 +4,9 @@ package backend;
 import lime.app.Application;
 import lime.system.Display;
 import lime.system.System;
+#if android
+import lime.graphics.opengl.GL;
+#end
 import flixel.util.FlxColor;
 #if cpp
 import cpp.vm.Gc;
@@ -71,6 +74,30 @@ class Native
 		var fullContents = 'System timestamp: ${DateUtil.generateTimestamp()}\n';
 		var driverInfo = FlxG?.stage?.context3D?.driverInfo ?? 'N/A';
 		fullContents += 'Driver info: ${driverInfo}\n';
+
+		#if android
+		// Read the active context once during startup and let Logger write this to latest.log.
+		// VERSION and RENDERER are available on both GLES2 and GLES3 contexts.
+		try
+		{
+			var glContext = FlxG?.stage?.context3D?.gl;
+			if (glContext != null)
+			{
+				var glVersion:Dynamic = glContext.getParameter(GL.VERSION);
+				var glRenderer:Dynamic = glContext.getParameter(GL.RENDERER);
+				fullContents += 'OpenGL ES Version: ${glVersion ?? "N/A"}\n';
+				fullContents += 'OpenGL Renderer: ${glRenderer ?? "N/A"}\n';
+			}
+			else
+			{
+				fullContents += 'OpenGL ES Info: Context not available yet\n';
+			}
+		}
+		catch (error:Dynamic)
+		{
+			fullContents += 'OpenGL ES Info: unavailable (${error})\n';
+		}
+		#end
 		#if sys
 		fullContents += 'Platform: ${Sys.systemName()}\n';
 		#end
