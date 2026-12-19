@@ -22,7 +22,10 @@ class AdjustColorShader extends FlxRuntimeShader
 
   function set_hue(value:Float):Float
   {
-    this.setFloat('hue', value);
+    // Hue is constant per shader instance; calculate its trigonometric terms once on CPU.
+    final angle = value * Math.PI / 180.0;
+    this.setFloat('hueCos', Math.cos(angle));
+    this.setFloat('hueSin', Math.sin(angle));
     this.hue = value;
 
     return this.hue;
