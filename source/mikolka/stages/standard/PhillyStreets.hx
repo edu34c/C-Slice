@@ -4,6 +4,7 @@ import mikolka.stages.cutscenes.VideoCutscene;
 import mikolka.vslice.StickerSubState;
 import flixel.FlxSubState;
 import openfl.filters.ShaderFilter;
+import flixel.FlxCamera;
 import shaders.RainShader;
 import flixel.addons.display.FlxTiledSprite;
 import flixel.graphics.frames.FlxAtlasFrames;
@@ -19,6 +20,8 @@ import cutscenes.CutsceneHandler;
 class PhillyStreets extends BaseStage
 {
 	var rainShader:RainShader;
+	var rainShaderFilter:ShaderFilter;
+	var rainCamera:FlxCamera;
 	var rainShaderStartIntensity:Float = 0;
 	var rainShaderEndIntensity:Float = 0;
 
@@ -336,6 +339,39 @@ class PhillyStreets extends BaseStage
 			Paths.sound('shots/shot$i');
 	}
 
+	function attachRainShaderFilter():Void
+	{
+		rainCamera = FlxG.camera;
+		rainShaderFilter = new ShaderFilter(rainShader);
+		var filters = rainCamera.filters == null ? [] : rainCamera.filters.copy();
+		filters.push(rainShaderFilter);
+		#if LEGACY_PSYCH
+		rainCamera.setFilters(filters);
+		#else
+		rainCamera.filters = filters;
+		#end
+	}
+
+	function removeRainShaderFilter():Void
+	{
+		if (rainCamera != null && rainShaderFilter != null)
+		{
+			var currentFilters = rainCamera.filters;
+			if (currentFilters != null && currentFilters.contains(rainShaderFilter))
+			{
+				var filters = currentFilters.copy();
+				filters.remove(rainShaderFilter);
+				#if LEGACY_PSYCH
+				rainCamera.setFilters(filters);
+				#else
+				rainCamera.filters = filters;
+				#end
+			}
+		}
+		rainShaderFilter = null;
+		rainCamera = null;
+	}
+
 	function setupRainShader()
 	{
 		rainShader = new RainShader();
@@ -353,11 +389,7 @@ class PhillyStreets extends BaseStage
 				rainShaderEndIntensity = 0.4;
 		}
 		rainShader.intensity = rainShaderStartIntensity;
-		#if LEGACY_PSYCH
-		FlxG.camera.setFilters([new ShaderFilter(rainShader)]);
-		#else
-		FlxG.camera.filters = [new ShaderFilter(rainShader)];
-		#end
+		attachRainShaderFilter();
 	}
 
 	override function update(elapsed:Float)
@@ -391,11 +423,7 @@ class PhillyStreets extends BaseStage
 	var car2Interruptable:Bool = true;
 
 	override function gameOverStart(SubState:GameOverSubstate) {
-		#if LEGACY_PSYCH
-		FlxG.camera.setFilters([]);
-		#else
-		FlxG.camera.filters = [];
-		#end
+		removeRainShaderFilter();
 	}
 	override function beatHit()
 	{
@@ -801,6 +829,7 @@ class PhillyStreets extends BaseStage
 
 	override function destroy()
 	{
+		removeRainShaderFilter();
 		super.destroy();
 		// Fully stop ambiance.
 		if (rainSndAmbience != null)
