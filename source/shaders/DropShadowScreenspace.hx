@@ -221,6 +221,6 @@ class DropShadowScreenspace extends DropShadowShader
 
     curZoom = 1;
 
-    angOffset.value = [0];
+    updateShadowDirection();
   }
 }
