@@ -114,28 +114,25 @@ class DropShadowScreenspace extends DropShadowShader
         return fract((p3.xx + p3.yz) * p3.zy);
       }
 
-      float intensityPass(vec2 fragCoord, float curThreshold, bool useMask) {
-        vec4 col = texture2D(bitmap, fragCoord);
-
+      float intensityFromColor(vec4 col, vec2 fragCoord, float curThreshold, bool useMask) {
         float maskIntensity = 0.0;
         if(useMask == true){
           maskIntensity = mix(0.0, 1.0, texture2D(altMask, fragCoord).b);
         }
-
         if(col.a == 0.0){
           return 0.0;
         }
-
         float intensity = dot(col.rgb, vec3(0.3098, 0.6078, 0.0823));
-
         intensity = maskIntensity > 0.0 ? float(intensity > thr2) : float(intensity > thr);
-
         return intensity;
       }
 
-       // essentially just stole this from the AngleMask shader but repurposed it to smooth
-      // the threshold because without any sort of smoothing it produces horrible edges
-      float antialias(vec2 fragCoord, float curThreshold, bool useMask) {
+      float intensityPass(vec2 fragCoord, float curThreshold, bool useMask) {
+        vec4 col = texture2D(bitmap, fragCoord);
+        return intensityFromColor(col, fragCoord, curThreshold, useMask);
+      }
+
+      float antialias(vec2 fragCoord, float curThreshold, bool useMask, vec4 baseCol) {
 
         // In GLSL 100, we need to use constant loop bounds
         // Well assume a reasonable maximum for AA_STAGES and use a fixed loop
@@ -146,7 +143,7 @@ class DropShadowScreenspace extends DropShadowShader
         const float AA_JITTER = 0.5;
 
         // Run the shader multiple times with a random subpixel offset each time and average the results
-        float color = intensityPass(fragCoord, curThreshold, useMask);
+        float color = intensityFromColor(baseCol, fragCoord, curThreshold, useMask);
         for (int x = 0; x < MAX_AA; x++) {
           if (float(x) >= AA_STAGES) {
             break;
@@ -165,10 +162,10 @@ class DropShadowScreenspace extends DropShadowShader
         return color / AA_TOTAL_PASSES;
       }
 
-      vec3 createDropShadow(vec3 col, float curThreshold, bool useMask) {
+      vec3 createDropShadow(vec3 col, float curThreshold, bool useMask, vec4 baseCol) {
 
         // essentially a mask so that areas under the threshold dont show the rimlight (mainly the outlines)
-        float intensity = antialias(openfl_TextureCoordv, curThreshold, useMask);
+        float intensity = antialias(openfl_TextureCoordv, curThreshold, useMask, baseCol);
 
         // the distance the dropshadow moves needs to be correctly scaled based on the texture size
         vec2 imageRatio = vec2(1.0/openfl_TextureSize.x, 1.0/openfl_TextureSize.y);
@@ -195,7 +192,7 @@ class DropShadowScreenspace extends DropShadowShader
 
         vec3 outColor = applyHSBCEffect(unpremultipliedColor);
 
-        outColor = createDropShadow(outColor, thr, useMask);
+        outColor = createDropShadow(outColor, thr, useMask, col);
 
         gl_FragColor = vec4(outColor.rgb * col.a, col.a);
       }
