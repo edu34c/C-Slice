@@ -175,7 +175,7 @@ def main() -> int:
     diagnostic_block = lines(
         TAB * 4 + "const char* glVersion = (const char*)glGetString (GL_VERSION);",
         TAB * 4 + "const char* glRenderer = (const char*)glGetString (GL_RENDERER);",
-        TAB * 4 + r'printf (\"[Lime] Android GL_VERSION: %s | GL_RENDERER: %s\\n\",',
+        TAB * 4 + r'printf ("[Lime] Android GL_VERSION: %s | GL_RENDERER: %s\n",',
         TAB * 5 + 'glVersion ? glVersion : "unknown",',
         TAB * 5 + 'glRenderer ? glRenderer : "unknown");',
     )
