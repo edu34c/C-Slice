@@ -59,18 +59,18 @@ class AngleMask extends FlxShader
 
     vec4 antialias(vec2 fragCoord) {
 
-      const float AA_STAGES = 2.0;
+      const int AA_STAGES = 2;
 
-      const float AA_TOTAL_PASSES = AA_STAGES * AA_STAGES + 1.0;
+      const float AA_TOTAL_PASSES = float(AA_STAGES * AA_STAGES + 1);
       const float AA_JITTER = 0.5;
 
       // Run the shader multiple times with a random subpixel offset each time and average the results
       vec4 color = mainPass(fragCoord);
-      for (float x = 0.0; x < AA_STAGES; x++)
+      for (int x = 0; x < AA_STAGES; x++)
       {
-          for (float y = 0.0; y < AA_STAGES; y++)
+          for (int y = 0; y < AA_STAGES; y++)
           {
-              vec2 offset = AA_JITTER * (2.0 * hash22(vec2(x, y)) - 1.0) / openfl_TextureSize.xy;
+              vec2 offset = AA_JITTER * (2.0 * hash22(vec2(float(x), float(y))) - 1.0) / openfl_TextureSize.xy;
               color += mainPass(fragCoord + offset);
           }
       }
