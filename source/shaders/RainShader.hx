@@ -547,10 +547,36 @@ class RainShader extends FlxShader
 		}
 	}*/
 
+	// Avoid allocating and uploading identical uniform arrays every frame.
+	var lastScreenWidth:Float = -1;
+	var lastScreenHeight:Float = -1;
+	var lastViewLeft:Float = Math.NaN;
+	var lastViewTop:Float = Math.NaN;
+	var lastViewRight:Float = Math.NaN;
+	var lastViewBottom:Float = Math.NaN;
+
 	public function updateViewInfo(screenWidth:Float, screenHeight:Float, camera:FlxCamera):Void
 	{
-		uScreenResolution.value = [screenWidth, screenHeight];
-		uCameraBounds.value = [camera.viewLeft, camera.viewTop, camera.viewRight, camera.viewBottom];
+		if (screenWidth != lastScreenWidth || screenHeight != lastScreenHeight)
+		{
+			uScreenResolution.value = [screenWidth, screenHeight];
+			lastScreenWidth = screenWidth;
+			lastScreenHeight = screenHeight;
+		}
+
+		final left = camera.viewLeft;
+		final top = camera.viewTop;
+		final right = camera.viewRight;
+		final bottom = camera.viewBottom;
+
+		if (left != lastViewLeft || top != lastViewTop || right != lastViewRight || bottom != lastViewBottom)
+		{
+			uCameraBounds.value = [left, top, right, bottom];
+			lastViewLeft = left;
+			lastViewTop = top;
+			lastViewRight = right;
+			lastViewBottom = bottom;
+		}
 	}
 
 	public function updateFrameInfo(frame:FlxFrame)
