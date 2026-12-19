@@ -2250,7 +2250,9 @@ class FreeplayState extends MusicBeatSubstate
 		{
 			index += 1;
 
-			capsule.selected = index == curSelected + 1;
+			var shouldBeSelected:Bool = index == curSelected + 1;
+			if (capsule.selected != shouldBeSelected)
+				capsule.selected = shouldBeSelected;
 
 			var capsuleIndex = index - curSelected;
 			var yOffset:Float = 0;
@@ -2337,7 +2339,8 @@ class FreeplayState extends MusicBeatSubstate
 			FlxTimer.wait(FADE_IN_DELAY, playCurSongPreview.bind(daSongCapsule)); // Wait a little before trying to pull a Inst file
 
 			tweenCurSongColor(daSongCapsule);
-			curCapsule.selected = true;
+			if (!curCapsule.selected)
+				curCapsule.selected = true;
 		}
 		else if (prepForNewRank)
 			tweenCurSongColor(daSongCapsule);
