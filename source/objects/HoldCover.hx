@@ -72,7 +72,7 @@ class HoldCover extends FlxSprite
 
 	public function hideCover():Void
 	{
-		// The Lua reference keeps the release animation visible even if the
+		// The Lua -test version of Lua I made before making it native-// reference keeps the release animation visible even if the
 		// key-release/resume callback arrives while that animation is playing.
 		if (animation.curAnim != null && animation.curAnim.name == 'end')
 		{
