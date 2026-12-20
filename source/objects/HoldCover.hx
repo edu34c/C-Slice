@@ -13,6 +13,8 @@ class HoldCover extends FlxSprite
 	private var pixelStage:Bool;
 	private var coverActive:Bool = false;
 	private var fallbackCameras:Array<FlxCamera>;
+	private var gameCamera:FlxCamera;
+	private var otherCamera:FlxCamera;
 	private var emptyCameras:Array<FlxCamera> = [];
 
 	/** Reject null or destroyed cameras without allocating temporary arrays. */
@@ -29,10 +31,29 @@ class HoldCover extends FlxSprite
 		return true;
 	}
 
-	public function new(receptor:StrumNote, hudCamera:FlxCamera)
+	/** Only treat non-engine cameras as custom receptor cameras. */
+	private function hasCustomCamera(cameraList:Array<FlxCamera>):Bool
+	{
+		if (!isCameraListUsable(cameraList))
+			return false;
+
+		for (camera in cameraList)
+		{
+			if (camera != fallbackCamera && camera != gameCamera && camera != otherCamera)
+				return true;
+		}
+		return false;
+	}
+
+	private var fallbackCamera:FlxCamera;
+
+	public function new(receptor:StrumNote, hudCamera:FlxCamera, gameCamera:FlxCamera, otherCamera:FlxCamera)
 	{
 		super();
 		this.receptor = receptor;
+		this.gameCamera = gameCamera;
+		this.otherCamera = otherCamera;
+		this.fallbackCamera = hudCamera;
 		pixelStage = PlayState.isPixelStage;
 
 		frames = Paths.getSparrowAtlas('holdCovers/holdCover-' + ClientPrefs.data.holdSkin);
@@ -66,7 +87,7 @@ class HoldCover extends FlxSprite
 		// Keep the normal HUD camera as a fallback, but follow the receptor's
 		// camera array whenever a mod assigns or replaces it.
 		fallbackCameras = hudCamera != null && hudCamera.exists ? [hudCamera] : null;
-		cameras = receptor != null && isCameraListUsable(receptor.cameras)
+		cameras = receptor != null && hasCustomCamera(receptor.cameras)
 			? receptor.cameras
 			: (isCameraListUsable(fallbackCameras) ? fallbackCameras : emptyCameras);
 
@@ -130,7 +151,7 @@ class HoldCover extends FlxSprite
 		// Mods may move receptors to custom cameras (for example camStrum).
 		// Reuse the receptor's camera array instead of allocating one every frame.
 		var receptorCameras:Array<FlxCamera> = receptor.cameras;
-		var targetCameras:Array<FlxCamera> = isCameraListUsable(receptorCameras)
+		var targetCameras:Array<FlxCamera> = hasCustomCamera(receptorCameras)
 			? receptorCameras
 			: (isCameraListUsable(fallbackCameras) ? fallbackCameras : emptyCameras);
 		if (cameras != targetCameras)
@@ -148,6 +169,9 @@ class HoldCover extends FlxSprite
 		coverActive = false;
 		receptor = null;
 		fallbackCameras = null;
+		fallbackCamera = null;
+		gameCamera = null;
+		otherCamera = null;
 		if (animation != null)
 			animation.finishCallback = null;
 		shader = null;
