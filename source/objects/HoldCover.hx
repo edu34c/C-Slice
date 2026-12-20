@@ -132,7 +132,7 @@ class HoldCover extends FlxSprite
 		var receptorCameras:Array<FlxCamera> = receptor.cameras;
 		var targetCameras:Array<FlxCamera> = isCameraListUsable(receptorCameras)
 			? receptorCameras
-			: (isCameraListUsable(fallbackCameras) ? fallbackCameras : null);
+			: (isCameraListUsable(fallbackCameras) ? fallbackCameras : emptyCameras);
 		if (cameras != targetCameras)
 			cameras = targetCameras;
 
