@@ -4445,8 +4445,8 @@ function initializeHoldCovers():Void
 
 	for (lane in 0...4)
 	{
-		grpHoldCovers.add(new HoldCover(opponentStrums.members[lane], camHUD));
-		grpHoldCovers.add(new HoldCover(playerStrums.members[lane], camHUD));
+		grpHoldCovers.add(new HoldCover(opponentStrums.members[lane], camHUD, camGame, camOther));
+		grpHoldCovers.add(new HoldCover(playerStrums.members[lane], camHUD, camGame, camOther));
 	}
 }
 
