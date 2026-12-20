@@ -16,7 +16,7 @@ class HoldCover extends FlxSprite
 	private var emptyCameras:Array<FlxCamera> = [];
 
 	/** Reject null or destroyed cameras without allocating temporary arrays. */
-	private inline function isCameraListUsable(cameraList:Array<FlxCamera>):Bool
+	private function isCameraListUsable(cameraList:Array<FlxCamera>):Bool
 	{
 		if (cameraList == null || cameraList.length == 0)
 			return false;
