@@ -157,7 +157,7 @@ class PlayState extends MusicBeatState
 	public var opponentStrums:FlxTypedGroup<StrumNote> = new FlxTypedGroup<StrumNote>();
 	public var playerStrums:FlxTypedGroup<StrumNote> = new FlxTypedGroup<StrumNote>();
 	public var grpNoteSplashes:FlxTypedGroup<NoteSplash> = new FlxTypedGroup<NoteSplash>();
-	public var grpHoldSplashes:FlxTypedGroup<SustainSplash> = new FlxTypedGroup<SustainSplash>();
+	public var grpHoldCovers:FlxTypedGroup<HoldCover> = new FlxTypedGroup<HoldCover>();
 
 	public var camZooming:Bool = false;
 	public var camZoomingMult:Float = 1;
@@ -567,7 +567,7 @@ class PlayState extends MusicBeatState
 
 		generateSong();
 
-		noteGroup.add(grpHoldSplashes);
+		noteGroup.add(grpHoldCovers);
 		noteGroup.add(grpNoteSplashes);
 
 		camFollow = new FlxObject();
@@ -1164,6 +1164,7 @@ class PlayState extends MusicBeatState
 			canPause = true;
 			generateStaticArrows(0);
 			generateStaticArrows(1);
+			initializeHoldCovers();
 			for (i in 0...playerStrums.length)
 			{
 				setOnScripts('defaultPlayerStrumX' + i, playerStrums.members[i].x);
@@ -2178,6 +2179,7 @@ override function closeSubState()
 
 		paused = false;
 		callOnScripts('onResume');
+		hidePlayerHoldCovers();
 		resetRPC(startTimer != null && startTimer.finished);
 	}
 
@@ -3962,6 +3964,7 @@ private function keyReleased(key:Int)
 		spr.resetAnim = 0;
 	}
 	callOnScripts('onKeyRelease', [key]);
+	hidePlayerHoldCover(key);
 }
 
 public static function getKeyFromEvent(arr:Array<String>, key:FlxKey):Int
@@ -4296,8 +4299,7 @@ function opponentNoteHit(note:Note):Void
 	if (note != null && !note.isSustainNote)
 		applyNoteCameraMovement(Std.int(Math.abs(note.noteData)), false);
 
-	finishHoldSplashOnNote(note);
-	spawnHoldSplashOnNote(note);
+	updateHoldCoverOnNote(note, true);
 
 	if (!note.isSustainNote)
 		invalidateNote(note);
@@ -4418,8 +4420,7 @@ public function goodNoteHit(note:Note):Void
 	if (note != null && !note.isSustainNote)
 		applyNoteCameraMovement(Std.int(Math.abs(note.noteData)), true);
 
-	finishHoldSplashOnNote(note);
-	spawnHoldSplashOnNote(note);
+	updateHoldCoverOnNote(note, false);
 	if (!note.isSustainNote)
 		invalidateNote(note);
 }
@@ -4431,69 +4432,63 @@ public function invalidateNote(note:Note):Void
 	note.destroy();
 }
 
-public function spawnHoldSplashOnNote(note:Note)
+/** Build the eight lane/side covers once per song. No note-time sprite or shader allocations. */
+function initializeHoldCovers():Void
 {
-	if (ClientPrefs.data.holdSplashAlpha <= 0 || note == null || note.isSustainNote)
+	if (ClientPrefs.data.holdSkin == 'None' || ClientPrefs.data.holdSplashAlpha <= 0 || grpHoldCovers.length > 0)
 		return;
 
-	// V-Slice starts one cover from the hold's head, never from sustain ticks.
-	if (note.tail.length == 0)
-		return;
-
-	var strum:StrumNote = (note.mustPress ? playerStrums : opponentStrums).members[note.noteData];
-	if (strum != null)
-		spawnHoldSplash(note);
-}
-
-/** Create one cover for the complete hold and keep it attached to its tail. */
-public function spawnHoldSplash(note:Note)
-{
-	if (note == null || note.isSustainNote || note.tail.length == 0)
-		return;
-
-	var end:Note = note.tail[note.tail.length - 1];
-	if (end == null)
-		return;
-
-	// Do not replace a live cover if a callback attempts to start the same hold twice.
-	if (end.noteHoldSplash != null)
+	for (lane in 0...4)
 	{
-		if (end.noteHoldSplash.alive && end.noteHoldSplash.exists)
-			return;
-		end.noteHoldSplash.kill();
+		grpHoldCovers.add(new HoldCover(opponentStrums.members[lane], camHUD));
+		grpHoldCovers.add(new HoldCover(playerStrums.members[lane], camHUD));
 	}
-
-	var strum:StrumNote = (note.mustPress ? playerStrums : opponentStrums).members[note.noteData];
-	if (strum == null)
-		return;
-
-	var splash:SustainSplash = grpHoldSplashes.recycle(SustainSplash);
-	splash.setupSusSplash(strum, note, playbackRate);
-	if (!splash.alive || !splash.exists)
-		return;
-
-	splash.ownerNote = end;
-	grpHoldSplashes.add(end.noteHoldSplash = splash);
 }
 
-/** Explicitly finish the cover when the final sustain segment is hit. */
-function finishHoldSplashOnNote(note:Note):Void
+/** Mirror the Lua implementation: BF plays hold/end; DAD hides on its tail end. */
+function updateHoldCoverOnNote(note:Note, opponent:Bool):Void
 {
-	if (note == null || !note.isSustainNote || note.parent == null)
+	if (note == null || !note.isSustainNote || grpHoldCovers.length < 8
+		|| ClientPrefs.data.holdSkin == 'None' || ClientPrefs.data.holdSplashAlpha <= 0)
 		return;
 
-	var tail:Array<Note> = note.parent.tail;
-	if (tail == null || tail.length == 0 || tail[tail.length - 1] != note)
+	var lane:Int = Std.int(Math.abs(note.noteData)) % 4;
+	var cover:HoldCover = grpHoldCovers.members[lane * 2 + (opponent ? 0 : 1)];
+	if (cover == null)
 		return;
 
-	var splash:SustainSplash = note.noteHoldSplash;
-	if (splash == null)
-		return;
+	var animName:String = note.animation != null && note.animation.curAnim != null
+		? note.animation.curAnim.name : '';
+	var isEnd:Bool = animName.endsWith('end');
 
-	if (note.mustPress)
-		splash.playEnd();
+	if (opponent)
+	{
+		if (isEnd)
+			cover.hideCover();
+		else
+			cover.showHold();
+	}
+	else if (isEnd)
+		cover.showEnd();
 	else
-		splash.kill();
+		cover.showHold();
+}
+
+function hidePlayerHoldCover(lane:Int):Void
+{
+	if (lane < 0 || lane >= 4 || grpHoldCovers.length < 8)
+		return;
+
+	grpHoldCovers.members[lane * 2 + 1].hideCover();
+}
+
+function hidePlayerHoldCovers():Void
+{
+	if (grpHoldCovers.length < 8)
+		return;
+
+	for (lane in 0...4)
+		grpHoldCovers.members[lane * 2 + 1].hideCover();
 }
 
 public function spawnNoteSplashOnNote(note:Note)
