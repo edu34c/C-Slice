@@ -9,6 +9,8 @@ class SustainSplash extends FlxSprite
 	// The note that owns this activation. Cleared when the splash is killed so
 	// an old note cannot accidentally affect a later recycled activation.
 	public var ownerNote:Note;
+	// Whether the player's release animation is allowed by the source note settings.
+	var playEndAnimation:Bool = true;
 
 	var timer:FlxTimer;
 	var holdShader:objects.NoteSplash.PixelSplashShaderRef;
@@ -46,6 +48,7 @@ class SustainSplash extends FlxSprite
 
 		ownerNote = null;
 		strumNote = null;
+		playEndAnimation = true;
 		visible = false;
 		alpha = 0;
 		clipRect = null;
@@ -70,15 +73,41 @@ class SustainSplash extends FlxSprite
 	{
 		super.update(elapsed);
 
-		if (strumNote != null)
+		if (strumNote == null || ownerNote == null)
 		{
-			setPosition(strumNote.x, strumNote.y);
-			visible = strumNote.visible;
-			alpha = ClientPrefs.data.holdSplashAlpha - (1 - strumNote.alpha);
-
-			if (animation.curAnim?.name == "hold" && strumNote.animation.curAnim?.name == "static")
-				kill();
+			kill();
+			return;
 		}
+
+		setPosition(strumNote.x, strumNote.y);
+		visible = strumNote.visible;
+		alpha = ClientPrefs.data.holdSplashAlpha - (1 - strumNote.alpha);
+
+		// The final sustain segment, not the receptor animation, owns this
+		// splash's lifetime. Receptors can return to "static" between holds.
+		if (ownerNote.wasGoodHit && animation.curAnim?.name == "hold")
+		{
+			if (ownerNote.mustPress && playEndAnimation)
+			{
+				animation.play('end', true, false, 0);
+				if (animation.curAnim != null)
+				{
+					animation.curAnim.looped = false;
+					animation.curAnim.frameRate = 24;
+				}
+				clipRect = null;
+				return;
+			}
+
+			// Opponent covers end with the tail; they do not use the
+			// player's release/end animation.
+			kill();
+			return;
+		}
+
+		// A missed/removed tail must never leave a cover behind.
+		if (!ownerNote.alive || !ownerNote.exists)
+			kill();
 	}
 
 	public function setupSusSplash(strum:StrumNote, daNote:Note, ?playbackRate:Float = 1):Void
@@ -91,12 +120,10 @@ class SustainSplash extends FlxSprite
 			return;
 		}
 
-		final lengthToGet:Int = !daNote.isSustainNote ? daNote.tail.length : daNote.parent.tail.length;
-		final timeToGet:Float = !daNote.isSustainNote ? daNote.strumTime : daNote.parent.strumTime;
-		final timeThingy:Float = (startCrochet * lengthToGet + (timeToGet - Conductor.songPosition + ClientPrefs.data.ratingOffset)) / playbackRate * .001;
-
 		// Reset all per-activation visual state. In particular, never inherit a
-		// previous note's RGB shader when the next note has no shader.
+		// previous note's RGB shader or owner when this sprite is recycled.
+		ownerNote = null;
+		playEndAnimation = !(daNote.isSustainNote ? daNote.parent.noteSplashData.disabled : daNote.noteSplashData.disabled);
 		visible = true;
 		alpha = 0;
 		shader = null;
@@ -126,27 +153,6 @@ class SustainSplash extends FlxSprite
 		alpha = ClientPrefs.data.holdSplashAlpha - (1 - strumNote.alpha);
 		offset.set(PlayState.isPixelStage ? 112.5 : 106.25, 100);
 
-		if (!daNote.hitByOpponent && ClientPrefs.data.holdSplashAlpha != 0)
-			timer = new FlxTimer().start(timeThingy, (idk:FlxTimer) ->
-			{
-				timer = null;
-				// A killed/recycled splash must not be resurrected by an old timer.
-				if (!alive || !exists || strumNote != strum)
-					return;
 
-				if (!(daNote.isSustainNote ? daNote.parent.noteSplashData.disabled : daNote.noteSplashData.disabled))
-				{
-					alpha = ClientPrefs.data.holdSplashAlpha - (1 - strum.alpha);
-					animation.play('end', true, false, 0);
-					if (animation.curAnim != null)
-					{
-						animation.curAnim.looped = false;
-						animation.curAnim.frameRate = 24;
-					}
-					clipRect = null;
-					return;
-				}
-				kill();
-			});
 	}
 }
