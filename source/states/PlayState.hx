@@ -4296,6 +4296,7 @@ function opponentNoteHit(note:Note):Void
 	if (note != null && !note.isSustainNote)
 		applyNoteCameraMovement(Std.int(Math.abs(note.noteData)), false);
 
+	finishHoldSplashOnNote(note);
 	spawnHoldSplashOnNote(note);
 
 	if (!note.isSustainNote)
@@ -4424,6 +4425,7 @@ public function goodNoteHit(note:Note):Void
 	if (note != null && !note.isSustainNote)
 		applyNoteCameraMovement(Std.int(Math.abs(note.noteData)), true);
 
+	finishHoldSplashOnNote(note);
 	spawnHoldSplashOnNote(note);
 	if (!note.isSustainNote)
 		invalidateNote(note);
@@ -4438,30 +4440,67 @@ public function invalidateNote(note:Note):Void
 
 public function spawnHoldSplashOnNote(note:Note)
 {
-	if (ClientPrefs.data.holdSplashAlpha <= 0)
+	if (ClientPrefs.data.holdSplashAlpha <= 0 || note == null || note.isSustainNote)
 		return;
 
-	if (note != null)
-	{
-		var strum:StrumNote = (note.mustPress ? playerStrums : opponentStrums).members[note.noteData];
-		if (strum != null && note.tail.length > 1)
-			spawnHoldSplash(note);
-	}
+	// V-Slice starts one cover from the hold's head, never from sustain ticks.
+	if (note.tail.length == 0)
+		return;
+
+	var strum:StrumNote = (note.mustPress ? playerStrums : opponentStrums).members[note.noteData];
+	if (strum != null)
+		spawnHoldSplash(note);
 }
 
+/** Create one cover for the complete hold and keep it attached to its tail. */
 public function spawnHoldSplash(note:Note)
 {
-	var end:Note = note.isSustainNote ? note.parent.tail[note.parent.tail.length - 1] : note.tail[note.tail.length - 1];
+	if (note == null || note.isSustainNote || note.tail.length == 0)
+		return;
+
+	var end:Note = note.tail[note.tail.length - 1];
 	if (end == null)
 		return;
 
+	// Do not replace a live cover if a callback attempts to start the same hold twice.
+	if (end.noteHoldSplash != null)
+	{
+		if (end.noteHoldSplash.alive && end.noteHoldSplash.exists)
+			return;
+		end.noteHoldSplash.kill();
+	}
+
+	var strum:StrumNote = (note.mustPress ? playerStrums : opponentStrums).members[note.noteData];
+	if (strum == null)
+		return;
+
 	var splash:SustainSplash = grpHoldSplashes.recycle(SustainSplash);
-	splash.setupSusSplash((note.mustPress ? playerStrums : opponentStrums).members[note.noteData], note, playbackRate);
+	splash.setupSusSplash(strum, note, playbackRate);
 	if (!splash.alive || !splash.exists)
 		return;
 
 	splash.ownerNote = end;
 	grpHoldSplashes.add(end.noteHoldSplash = splash);
+}
+
+/** Explicitly finish the cover when the final sustain segment is hit. */
+function finishHoldSplashOnNote(note:Note):Void
+{
+	if (note == null || !note.isSustainNote || note.parent == null)
+		return;
+
+	var tail:Array<Note> = note.parent.tail;
+	if (tail == null || tail.length == 0 || tail[tail.length - 1] != note)
+		return;
+
+	var splash:SustainSplash = note.noteHoldSplash;
+	if (splash == null)
+		return;
+
+	if (note.mustPress)
+		splash.playEnd();
+	else
+		splash.kill();
 }
 
 public function spawnNoteSplashOnNote(note:Note)

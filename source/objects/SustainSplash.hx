@@ -74,7 +74,7 @@ class SustainSplash extends FlxSprite
 	{
 		super.update(elapsed);
 
-		if (strumNote == null || ownerNote == null)
+		if (strumNote == null)
 		{
 			kill();
 			return;
@@ -84,30 +84,74 @@ class SustainSplash extends FlxSprite
 		visible = strumNote.visible;
 		alpha = ClientPrefs.data.holdSplashAlpha - (1 - strumNote.alpha);
 
-		// The final sustain segment, not the receptor animation, owns this
-		// splash's lifetime. Receptors can return to "static" between holds.
-		if (ownerNote.wasGoodHit && animation.curAnim?.name == "hold")
-		{
-			if (ownerNote.mustPress && playEndAnimation)
-			{
-				animation.play('end', true, false, 0);
-				if (animation.curAnim != null)
-				{
-					animation.curAnim.looped = false;
-					animation.curAnim.frameRate = 24;
-				}
-				clipRect = null;
-				return;
-			}
+		// A still-active cover is cancelled if its owning sustain tail is
+		// removed unexpectedly. Successful completion detaches the owner
+		// before playing the release animation.
+		if (ownerNote != null && (!ownerNote.alive || !ownerNote.exists))
+			kill();
+	}
 
-			// Opponent covers end with the tail; they do not use the
-			// player's release/end animation.
+	/** Begin the cover animation, matching V-Slice's playStart(). */
+	public function playStart():Void
+	{
+		if (animation.exists('start'))
+		{
+			animation.play('start', true, false, 0);
+			if (animation.curAnim != null)
+			{
+				animation.curAnim.frameRate = 24;
+				animation.curAnim.looped = false;
+			}
+		}
+		else
+			playContinue();
+	}
+
+	/** Continue the looping hold animation after the start frame. */
+	public function playContinue():Void
+	{
+		if (!animation.exists('hold'))
+		{
 			kill();
 			return;
 		}
 
-		// A missed/removed tail must never leave a cover behind.
-		if (!ownerNote.alive || !ownerNote.exists)
+		animation.play('hold', true);
+		if (animation.curAnim != null)
+		{
+			animation.curAnim.frameRate = frameRate;
+			animation.curAnim.looped = true;
+		}
+	}
+
+	/** Finish the player's cover, or clean it up when the skin disables the end animation. */
+	public function playEnd():Void
+	{
+		if (ownerNote != null && ownerNote.noteHoldSplash == this)
+			ownerNote.noteHoldSplash = null;
+		ownerNote = null;
+
+		if (!playEndAnimation || !animation.exists('end'))
+		{
+			kill();
+			return;
+		}
+
+		clipRect = null;
+		animation.play('end', true, false, 0);
+		if (animation.curAnim != null)
+		{
+			animation.curAnim.looped = false;
+			animation.curAnim.frameRate = 24;
+		}
+	}
+
+	/** V-Slice-style animation transition handling. */
+	function onAnimationFinished(name:Dynamic):Void
+	{
+		if (name == 'start')
+			playContinue();
+		else if (name == 'end')
 			kill();
 	}
 
@@ -131,29 +175,8 @@ class SustainSplash extends FlxSprite
 		shader = null;
 		clipRect = null;
 		strumNote = strum;
-		animation.finishCallback = (name:Dynamic) -> {
-			if (name == 'start')
-			{
-				animation.play('hold', true);
-				if (animation.curAnim != null)
-				{
-					animation.curAnim.frameRate = frameRate;
-					animation.curAnim.looped = true;
-				}
-			}
-			else
-				kill();
-		};
-
-		if (animation.exists('start'))
-			animation.play('start', true, false, 0);
-		else
-			animation.play('hold', true, false, 0);
-		if (animation.curAnim != null)
-		{
-			animation.curAnim.frameRate = animation.curAnim.name == 'start' ? 24 : frameRate;
-			animation.curAnim.looped = animation.curAnim.name != 'start';
-		}
+		animation.finishCallback = onAnimationFinished;
+		playStart();
 		clipRect = new flixel.math.FlxRect(0, !PlayState.isPixelStage ? 0 : -210, frameWidth, frameHeight);
 
 		if (daNote.shader != null)
