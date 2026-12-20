@@ -1227,16 +1227,21 @@ class PlayState extends MusicBeatState
 
 				if (!skipArrowStartTween)
 				{
-					notes.forEachAlive(function(note:Note)
+					// Avoid allocating a callback on every countdown tick.
+					// Keep the same alive/existing checks and alpha behavior as forEachAlive.
+					var showOpponentNotes:Bool = ClientPrefs.data.opponentStrums;
+					var useMiddleScroll:Bool = ClientPrefs.data.middleScroll;
+					for (note in notes.members)
 					{
-						if (ClientPrefs.data.opponentStrums || note.mustPress)
+						if (note != null && note.exists && note.alive
+							&& (showOpponentNotes || note.mustPress))
 						{
 							note.copyAlpha = false;
 							note.alpha = note.multAlpha;
-							if (ClientPrefs.data.middleScroll && !note.mustPress)
+							if (useMiddleScroll && !note.mustPress)
 								note.alpha *= 0.35;
 						}
-					});
+					}
 				}
 
 				stagesFunc(function(stage:BaseStage) stage.countdownTick(tick, swagCounter));
