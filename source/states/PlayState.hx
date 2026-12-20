@@ -741,10 +741,9 @@ class PlayState extends MusicBeatState
 		grpNoteSplashes.add(splash);
 		splash.alpha = 0.000001; // cant make it invisible or it won't allow precaching
 
-		SustainSplash.startCrochet = Conductor.stepCrochet;
-		SustainSplash.frameRate = Math.floor(24 / 100 * SONG.bpm);
-		var holdSplash:SustainSplash = new SustainSplash();
-		holdSplash.alpha = 0.0001;
+		// Preload the selected atlas without creating a throwaway splash object.
+		if (ClientPrefs.data.holdSkin != 'None' && ClientPrefs.data.holdSplashAlpha > 0)
+			Paths.getSparrowAtlas('holdCovers/holdCover-' + ClientPrefs.data.holdSkin);
 
 		#if (TOUCH_CONTROLS_ALLOWED)
 		addTouchPad('NONE', 'P');
@@ -4113,9 +4112,8 @@ function noteMiss(daNote:Note):Void
 			invalidateNote(note);
 	});
 
-	final end:Note = daNote.isSustainNote ? daNote.parent.tail[daNote.parent.tail.length - 1] : daNote.tail[daNote.tail.length - 1];
-	if (end != null && end.noteHoldSplash != null)
-		end.noteHoldSplash.kill();
+	if (daNote != null && daNote.mustPress && (daNote.isSustainNote || daNote.tail.length > 0))
+		hidePlayerHoldCover(Std.int(Math.abs(daNote.noteData)) % 4);
 
 	noteMissCommon(daNote.noteData, daNote);
 	stagesFunc(function(stage:BaseStage) stage.noteMiss(daNote));
