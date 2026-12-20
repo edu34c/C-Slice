@@ -4111,10 +4111,8 @@ function noteMiss(daNote:Note):Void
 	});
 
 	final end:Note = daNote.isSustainNote ? daNote.parent.tail[daNote.parent.tail.length - 1] : daNote.tail[daNote.tail.length - 1];
-	if (end != null && end.extraData['holdSplash'] != null)
-	{
-		end.extraData['holdSplash'].visible = false;
-	}
+	if (end != null && end.noteHoldSplash != null)
+		end.noteHoldSplash.kill();
 
 	noteMissCommon(daNote.noteData, daNote);
 	stagesFunc(function(stage:BaseStage) stage.noteMiss(daNote));
@@ -4454,8 +4452,15 @@ public function spawnHoldSplashOnNote(note:Note)
 public function spawnHoldSplash(note:Note)
 {
 	var end:Note = note.isSustainNote ? note.parent.tail[note.parent.tail.length - 1] : note.tail[note.tail.length - 1];
+	if (end == null)
+		return;
+
 	var splash:SustainSplash = grpHoldSplashes.recycle(SustainSplash);
 	splash.setupSusSplash((note.mustPress ? playerStrums : opponentStrums).members[note.noteData], note, playbackRate);
+	if (!splash.alive || !splash.exists)
+		return;
+
+	splash.ownerNote = end;
 	grpHoldSplashes.add(end.noteHoldSplash = splash);
 }
 
