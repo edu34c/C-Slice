@@ -567,8 +567,8 @@ class PlayState extends MusicBeatState
 
 		generateSong();
 
-		noteGroup.add(grpHoldCovers);
 		noteGroup.add(grpNoteSplashes);
+		noteGroup.add(grpHoldCovers);
 
 		camFollow = new FlxObject();
 		camFollow.setPosition(camPos.x, camPos.y);
