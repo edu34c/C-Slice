@@ -6,6 +6,9 @@ class SustainSplash extends FlxSprite
 	public static var frameRate:Int;
 
 	public var strumNote:StrumNote;
+	// The note that owns this activation. Cleared when the splash is killed so
+	// an old note cannot accidentally affect a later recycled activation.
+	public var ownerNote:Note;
 
 	var timer:FlxTimer;
 	var holdShader:objects.NoteSplash.PixelSplashShaderRef;
@@ -15,6 +18,7 @@ class SustainSplash extends FlxSprite
 		super();
 
 		x = -50000;
+		visible = false;
 
 		frames = Paths.getSparrowAtlas('holdCovers/holdCover-' + ClientPrefs.data.holdSkin);
 
@@ -23,7 +27,46 @@ class SustainSplash extends FlxSprite
 		if(!animation.getNameList().contains("hold")) trace("Hold splash is missing 'hold' anim!");
 	}
 
-	override function update(elapsed)
+	/** Cancel delayed work and detach references before this instance is reused. */
+	function cancelTimer():Void
+	{
+		if (timer != null)
+		{
+			timer.cancel();
+			timer = null;
+		}
+	}
+
+	override function kill():Void
+	{
+		cancelTimer();
+
+		if (ownerNote != null && ownerNote.noteHoldSplash == this)
+			ownerNote.noteHoldSplash = null;
+
+		ownerNote = null;
+		strumNote = null;
+		visible = false;
+		alpha = 0;
+		clipRect = null;
+		shader = null;
+		if (animation != null)
+			animation.finishCallback = null;
+
+		super.kill();
+	}
+
+	override function destroy():Void
+	{
+		cancelTimer();
+		if (ownerNote != null && ownerNote.noteHoldSplash == this)
+			ownerNote.noteHoldSplash = null;
+		ownerNote = null;
+		strumNote = null;
+		super.destroy();
+	}
+
+	override function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
 
@@ -34,18 +77,32 @@ class SustainSplash extends FlxSprite
 			alpha = ClientPrefs.data.holdSplashAlpha - (1 - strumNote.alpha);
 
 			if (animation.curAnim?.name == "hold" && strumNote.animation.curAnim?.name == "static")
-			{
-				x = -50000;
 				kill();
-			}
 		}
 	}
 
 	public function setupSusSplash(strum:StrumNote, daNote:Note, ?playbackRate:Float = 1):Void
 	{
+		cancelTimer();
+
+		if (strum == null || daNote == null)
+		{
+			kill();
+			return;
+		}
+
 		final lengthToGet:Int = !daNote.isSustainNote ? daNote.tail.length : daNote.parent.tail.length;
 		final timeToGet:Float = !daNote.isSustainNote ? daNote.strumTime : daNote.parent.strumTime;
 		final timeThingy:Float = (startCrochet * lengthToGet + (timeToGet - Conductor.songPosition + ClientPrefs.data.ratingOffset)) / playbackRate * .001;
+
+		// Reset all per-activation visual state. In particular, never inherit a
+		// previous note's RGB shader when the next note has no shader.
+		visible = true;
+		alpha = 0;
+		shader = null;
+		clipRect = null;
+		strumNote = strum;
+		animation.finishCallback = (name:Dynamic) -> kill();
 
 		animation.play('hold', true, false, 0);
 		if (animation.curAnim != null)
@@ -57,7 +114,7 @@ class SustainSplash extends FlxSprite
 
 		if (daNote.shader != null)
 		{
-			// Each SustainSplash owns its shader; reuse it across recycled splash activations.
+			// Each SustainSplash owns its shader; reuse it without retaining stale values.
 			if (holdShader == null) holdShader = new objects.NoteSplash.PixelSplashShaderRef();
 			shader = holdShader.shader;
 			shader.data.r.value = daNote.shader.data.r.value;
@@ -66,19 +123,20 @@ class SustainSplash extends FlxSprite
 			shader.data.mult.value = daNote.shader.data.mult.value;
 		}
 
-		strumNote = strum;
 		alpha = ClientPrefs.data.holdSplashAlpha - (1 - strumNote.alpha);
 		offset.set(PlayState.isPixelStage ? 112.5 : 106.25, 100);
-
-		if (timer != null)
-			timer.cancel();
 
 		if (!daNote.hitByOpponent && ClientPrefs.data.holdSplashAlpha != 0)
 			timer = new FlxTimer().start(timeThingy, (idk:FlxTimer) ->
 			{
-				if (!(daNote.isSustainNote ? daNote.parent.noteSplashData.disabled : daNote.noteSplashData.disabled) && animation != null)
+				timer = null;
+				// A killed/recycled splash must not be resurrected by an old timer.
+				if (!alive || !exists || strumNote != strum)
+					return;
+
+				if (!(daNote.isSustainNote ? daNote.parent.noteSplashData.disabled : daNote.noteSplashData.disabled))
 				{
-					alpha = ClientPrefs.data.holdSplashAlpha - (1 - strumNote.alpha);
+					alpha = ClientPrefs.data.holdSplashAlpha - (1 - strum.alpha);
 					animation.play('end', true, false, 0);
 					if (animation.curAnim != null)
 					{
@@ -86,10 +144,6 @@ class SustainSplash extends FlxSprite
 						animation.curAnim.frameRate = 24;
 					}
 					clipRect = null;
-					animation.finishCallback = (idkEither:Dynamic) ->
-					{
-						kill();
-					}
 					return;
 				}
 				kill();
