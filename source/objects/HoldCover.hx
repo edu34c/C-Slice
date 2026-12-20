@@ -13,6 +13,7 @@ class HoldCover extends FlxSprite
 	private var pixelStage:Bool;
 	private var coverActive:Bool = false;
 	private var fallbackCameras:Array<FlxCamera>;
+	private var emptyCameras:Array<FlxCamera> = [];
 
 	/** Reject null or destroyed cameras without allocating temporary arrays. */
 	private inline function isCameraListUsable(cameraList:Array<FlxCamera>):Bool
@@ -67,7 +68,7 @@ class HoldCover extends FlxSprite
 		fallbackCameras = hudCamera != null && hudCamera.exists ? [hudCamera] : null;
 		cameras = receptor != null && isCameraListUsable(receptor.cameras)
 			? receptor.cameras
-			: (isCameraListUsable(fallbackCameras) ? fallbackCameras : null);
+			: (isCameraListUsable(fallbackCameras) ? fallbackCameras : emptyCameras);
 
 		visible = false;
 		scrollFactor.set();
