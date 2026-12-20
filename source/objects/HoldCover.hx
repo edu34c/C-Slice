@@ -12,6 +12,7 @@ class HoldCover extends FlxSprite
 	private var palette:RGBPalette;
 	private var pixelStage:Bool;
 	private var coverActive:Bool = false;
+	private var fallbackCameras:Array<FlxCamera>;
 
 	public function new(receptor:StrumNote, hudCamera:FlxCamera)
 	{
@@ -47,8 +48,10 @@ class HoldCover extends FlxSprite
 
 		offset.set(pixelStage ? 112.5 : 106.25, 100);
 
-		if (hudCamera != null)
-			cameras = [hudCamera];
+		// Keep the normal HUD camera as a fallback, but follow the receptor's
+		// camera array whenever a mod assigns or replaces it.
+		fallbackCameras = hudCamera != null ? [hudCamera] : null;
+		cameras = receptor != null && receptor.cameras != null ? receptor.cameras : fallbackCameras;
 
 		visible = false;
 		scrollFactor.set();
@@ -107,6 +110,13 @@ class HoldCover extends FlxSprite
 			return;
 		}
 
+		// Mods may move receptors to custom cameras (for example camStrum).
+		// Reuse the receptor's camera array instead of allocating one every frame.
+		var receptorCameras:Array<FlxCamera> = receptor.cameras;
+		var targetCameras:Array<FlxCamera> = receptorCameras != null ? receptorCameras : fallbackCameras;
+		if (cameras != targetCameras)
+			cameras = targetCameras;
+
 		setPosition(receptor.x, receptor.y);
 		var opacity:Float = ClientPrefs.data.holdSplashAlpha * receptor.alpha;
 		alpha = opacity;
@@ -118,6 +128,7 @@ class HoldCover extends FlxSprite
 	{
 		coverActive = false;
 		receptor = null;
+		fallbackCameras = null;
 		if (animation != null)
 			animation.finishCallback = null;
 		shader = null;
