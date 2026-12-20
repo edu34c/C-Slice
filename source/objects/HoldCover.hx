@@ -21,8 +21,8 @@ class HoldCover extends FlxSprite
 
 		frames = Paths.getSparrowAtlas('holdCovers/holdCover-' + ClientPrefs.data.holdSkin);
 		var fps:Int = pixelStage ? 33 : 24;
-		animation.addByPrefix('hold', 'holdCover', fps, true);
-		animation.addByPrefix('end', 'holdCoverEnd', fps, false);
+		animation.addByPrefix('hold', 'holdCover0', fps, true);
+		animation.addByPrefix('end', 'holdCoverEnd0', fps, false);
 		animation.finishCallback = onAnimationFinished;
 		animation.play('hold');
 
