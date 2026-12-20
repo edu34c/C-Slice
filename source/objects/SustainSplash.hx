@@ -24,6 +24,7 @@ class SustainSplash extends FlxSprite
 
 		frames = Paths.getSparrowAtlas('holdCovers/holdCover-' + ClientPrefs.data.holdSkin);
 
+		animation.addByPrefix('start', 'holdCoverStart', 24, false);
 		animation.addByPrefix('hold', 'holdCover0', 24, true);
 		animation.addByPrefix('end', 'holdCoverEnd0', 24, false);
 		if(!animation.getNameList().contains("hold")) trace("Hold splash is missing 'hold' anim!");
@@ -130,13 +131,28 @@ class SustainSplash extends FlxSprite
 		shader = null;
 		clipRect = null;
 		strumNote = strum;
-		animation.finishCallback = (name:Dynamic) -> kill();
+		animation.finishCallback = (name:Dynamic) -> {
+			if (name == 'start')
+			{
+				animation.play('hold', true);
+				if (animation.curAnim != null)
+				{
+					animation.curAnim.frameRate = frameRate;
+					animation.curAnim.looped = true;
+				}
+			}
+			else
+				kill();
+		};
 
-		animation.play('hold', true, false, 0);
+		if (animation.exists('start'))
+			animation.play('start', true, false, 0);
+		else
+			animation.play('hold', true, false, 0);
 		if (animation.curAnim != null)
 		{
-			animation.curAnim.frameRate = frameRate;
-			animation.curAnim.looped = true;
+			animation.curAnim.frameRate = animation.curAnim.name == 'start' ? 24 : frameRate;
+			animation.curAnim.looped = animation.curAnim.name != 'start';
 		}
 		clipRect = new flixel.math.FlxRect(0, !PlayState.isPixelStage ? 0 : -210, frameWidth, frameHeight);
 
