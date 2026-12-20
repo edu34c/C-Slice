@@ -753,6 +753,11 @@ class PlayState extends MusicBeatState
 
 		super.create();
 
+		// Load optional lyrics before the countdown finishes, not on the first gameplay frame.
+		// This keeps filesystem access and JSON parsing away from the song-start transition.
+		var lyricsDisplay = objects.LyricsDisplay.create(SONG.song, camHUD);
+		if (lyricsDisplay != null) add(lyricsDisplay);
+
 		cacheCountdown();
 		cachePopUpScore();
 
@@ -1114,6 +1119,7 @@ class PlayState extends MusicBeatState
 
 	var startTimer:FlxTimer;
 	var finishTimer:FlxTimer = null;
+	private var countdownIntroImages:Array<String> = null;
 
 	// For being able to mess with the sprites on Lua
 	public var countdownReady:FlxSprite;
@@ -1124,16 +1130,13 @@ class PlayState extends MusicBeatState
 
 	function cacheCountdown()
 	{
-		var introAssets:Map<String, Array<String>> = new Map<String, Array<String>>();
-		var introImagesArray:Array<String> = switch (stageUI)
+		countdownIntroImages = switch (stageUI)
 		{
 			case "pixel": ['${stageUI}UI/ready-pixel', '${stageUI}UI/set-pixel', '${stageUI}UI/date-pixel'];
 			case "normal": ["ready", "set", "go"];
 			default: ['${stageUI}UI/ready', '${stageUI}UI/set', '${stageUI}UI/go'];
 		}
-		introAssets.set(stageUI, introImagesArray);
-		var introAlts:Array<String> = introAssets.get(stageUI);
-		for (asset in introAlts)
+		for (asset in countdownIntroImages)
 			Paths.image(asset);
 
 		Paths.sound('intro3' + introSoundsSuffix);
@@ -1196,16 +1199,8 @@ class PlayState extends MusicBeatState
 			{
 				characterBopper(tmr.loopsLeft);
 
-				var introAssets:Map<String, Array<String>> = new Map<String, Array<String>>();
-				var introImagesArray:Array<String> = switch (stageUI)
-				{
-					case "pixel": ['${stageUI}UI/ready-pixel', '${stageUI}UI/set-pixel', '${stageUI}UI/date-pixel'];
-					case "normal": ["ready", "set", "go"];
-					default: ['${stageUI}UI/ready', '${stageUI}UI/set', '${stageUI}UI/go'];
-				}
-				introAssets.set(stageUI, introImagesArray);
-
-				var introAlts:Array<String> = introAssets.get(stageUI);
+				// Reuse the images resolved and precached during PlayState creation.
+				var introAlts:Array<String> = countdownIntroImages;
 				var antialias:Bool = (ClientPrefs.data.antialiasing && !isPixelStage);
 				var tick:Countdown = THREE;
 
@@ -1721,10 +1716,6 @@ class PlayState extends MusicBeatState
 
 		setSongTime(Math.max(0, startOnTime - 500) + Conductor.offset);
 		startOnTime = 0;
-
-		// Load optional per-song lyrics once; songs without lyrics add no per-frame object.
-		var lyricsDisplay = objects.LyricsDisplay.create(SONG.song, camHUD);
-		if (lyricsDisplay != null) add(lyricsDisplay);
 
 		if (paused)
 		{
