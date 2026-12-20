@@ -123,7 +123,8 @@ class SustainSplash extends FlxSprite
 		// Reset all per-activation visual state. In particular, never inherit a
 		// previous note's RGB shader or owner when this sprite is recycled.
 		ownerNote = null;
-		playEndAnimation = !(daNote.isSustainNote ? daNote.parent.noteSplashData.disabled : daNote.noteSplashData.disabled);
+		final sourceNote:Note = daNote.isSustainNote && daNote.parent != null ? daNote.parent : daNote;
+		playEndAnimation = sourceNote.noteSplashData == null || !sourceNote.noteSplashData.disabled;
 		visible = true;
 		alpha = 0;
 		shader = null;
