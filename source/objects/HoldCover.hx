@@ -37,11 +37,15 @@ class HoldCover extends FlxSprite
 
 		if (pixelStage)
 		{
-			scale.set(6, 6);
+			// Match the original P-Slice Pixel Stage treatment: keep the atlas at
+			// its native size and use the original clipping/offset values.
 			antialiasing = false;
+			clipRect = new flixel.math.FlxRect(0, -210, frameWidth, frameHeight);
 		}
 		else
 			antialiasing = ClientPrefs.data.antialiasing;
+
+		offset.set(pixelStage ? 112.5 : 106.25, 100);
 
 		if (hudCamera != null)
 			cameras = [hudCamera];
@@ -103,7 +107,7 @@ class HoldCover extends FlxSprite
 			return;
 		}
 
-		setPosition(receptor.x - (pixelStage ? 385 : 105), receptor.y - (pixelStage ? 125 : 100));
+		setPosition(receptor.x, receptor.y);
 		var opacity:Float = ClientPrefs.data.holdSplashAlpha * receptor.alpha;
 		alpha = opacity;
 		visible = coverActive && receptor.visible && opacity > 0;
