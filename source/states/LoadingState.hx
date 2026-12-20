@@ -463,6 +463,11 @@ class LoadingState extends MusicBeatState
 
 	static function _startPool()
 	{
+		// FixedThreadPool workers stay alive until shutdown() is called.
+		// Finish queued work on the previous pool before replacing it.
+		if (threadPool != null)
+			threadPool.shutdown();
+
 		threadPool = new FixedThreadPool(ClientPrefs.data.cacheOnCPU ? #if cpp getCPUThreadsCount() #else 4 #end : 1);
 	}
 
@@ -809,7 +814,8 @@ class LoadingState extends MusicBeatState
 
 	static function _threadFunc()
 	{
-		_startPool();
+		// Reuse the pool created for this preload cycle. Replacing it here
+		// would leave its worker threads alive without an owner.
 		for (sound in soundsToPrepare)
 			initThread(() -> preloadSound('sounds/$sound'), 'sound $sound');
 		for (music in musicToPrepare)
