@@ -707,23 +707,33 @@ class LoadingState extends MusicBeatState
 		clearInvalidFrom(musicToPrepare, 'music', '.${Paths.SOUND_EXT}', SOUND);
 		clearInvalidFrom(songsToPrepare, 'songs', '.${Paths.SOUND_EXT}', SOUND, 'songs');
 
-		for (arr in [imagesToPrepare, soundsToPrepare, musicToPrepare, songsToPrepare])
+		// Keep only the first request for each exact asset key. Repeated preload
+		// entries otherwise schedule redundant disk reads and decoding work.
+		removeDuplicateAssets(imagesToPrepare);
+		removeDuplicateAssets(soundsToPrepare);
+		removeDuplicateAssets(musicToPrepare);
+		removeDuplicateAssets(songsToPrepare);
+	}
+
+	static function removeDuplicateAssets(assets:Array<String>):Void
+	{
+		var seen:Map<String, Bool> = [];
+		var writeIndex:Int = 0;
+		var originalLength:Int = assets.length;
+
+		for (readIndex in 0...originalLength)
 		{
-			// Compact null entries in place, preserving order and avoiding repeated searches/removals.
-			var writeIndex:Int = 0;
-			var originalLength:Int = arr.length;
-			for (readIndex in 0...originalLength)
+			var asset:String = assets[readIndex];
+			if (asset != null && !seen.exists(asset))
 			{
-				var asset:String = arr[readIndex];
-				if (asset != null)
-				{
-					arr[writeIndex] = asset;
-					writeIndex++;
-				}
+				seen.set(asset, true);
+				assets[writeIndex] = asset;
+				writeIndex++;
 			}
-			if (writeIndex < originalLength)
-				arr.splice(writeIndex, originalLength - writeIndex);
 		}
+
+		if (writeIndex < originalLength)
+			assets.splice(writeIndex, originalLength - writeIndex);
 	}
 
 	static function clearInvalidFrom(arr:Array<String>, prefix:String, ext:String, type:AssetType, ?parentFolder:String = null)
