@@ -11,7 +11,7 @@ class HoldCover extends FlxSprite
 	private var receptor:StrumNote;
 	private var palette:RGBPalette;
 	private var pixelStage:Bool;
-	private var active:Bool = false;
+	private var coverActive:Bool = false;
 
 	public function new(receptor:StrumNote, hudCamera:FlxCamera)
 	{
@@ -52,7 +52,7 @@ class HoldCover extends FlxSprite
 
 	public function showHold():Void
 	{
-		active = true;
+		coverActive = true;
 		visible = true;
 		if (animation.curAnim == null || animation.curAnim.name != 'hold')
 			animation.play('hold', true);
@@ -60,7 +60,7 @@ class HoldCover extends FlxSprite
 
 	public function showEnd():Void
 	{
-		active = true;
+		coverActive = true;
 		visible = true;
 		if (animation.curAnim == null || animation.curAnim.name != 'end')
 			animation.play('end', true);
@@ -72,12 +72,12 @@ class HoldCover extends FlxSprite
 		// key-release/resume callback arrives while that animation is playing.
 		if (animation.curAnim != null && animation.curAnim.name == 'end')
 		{
-			active = true;
+			coverActive = true;
 			visible = true;
 			return;
 		}
 
-		active = false;
+		coverActive = false;
 		visible = false;
 		if (animation.curAnim == null || animation.curAnim.name != 'hold')
 			animation.play('hold', true);
@@ -87,7 +87,7 @@ class HoldCover extends FlxSprite
 	{
 		if (name == 'end')
 		{
-			active = false;
+			coverActive = false;
 			visible = false;
 			animation.play('hold', true);
 		}
@@ -97,7 +97,7 @@ class HoldCover extends FlxSprite
 	{
 		if (receptor == null || !receptor.exists)
 		{
-			active = false;
+			coverActive = false;
 			visible = false;
 			super.update(elapsed);
 			return;
@@ -106,13 +106,13 @@ class HoldCover extends FlxSprite
 		setPosition(receptor.x - (pixelStage ? 385 : 105), receptor.y - (pixelStage ? 125 : 100));
 		var opacity:Float = ClientPrefs.data.holdSplashAlpha * receptor.alpha;
 		alpha = opacity;
-		visible = active && receptor.visible && opacity > 0;
+		visible = coverActive && receptor.visible && opacity > 0;
 		super.update(elapsed);
 	}
 
 	override public function destroy():Void
 	{
-		active = false;
+		coverActive = false;
 		receptor = null;
 		if (animation != null)
 			animation.finishCallback = null;
