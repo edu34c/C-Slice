@@ -1716,9 +1716,9 @@ class PlayState extends MusicBeatState
 		FlxG.sound.playMusic(inst._sound, 1, false);
 		#if FLX_PITCH FlxG.sound.music.pitch = playbackRate; #end
 		FlxG.sound.music.onComplete = finishSong.bind();
+		vocals.play();
+		opponentVocals.play();
 
-		// setSongTime() seeks and starts both vocal tracks, so starting them here
-		// would immediately play and then pause them again.
 		setSongTime(Math.max(0, startOnTime - 500) + Conductor.offset);
 		startOnTime = 0;
 
