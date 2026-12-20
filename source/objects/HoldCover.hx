@@ -14,6 +14,20 @@ class HoldCover extends FlxSprite
 	private var coverActive:Bool = false;
 	private var fallbackCameras:Array<FlxCamera>;
 
+	/** Reject null or destroyed cameras without allocating temporary arrays. */
+	private inline function isCameraListUsable(cameraList:Array<FlxCamera>):Bool
+	{
+		if (cameraList == null || cameraList.length == 0)
+			return false;
+
+		for (camera in cameraList)
+		{
+			if (camera == null || !camera.exists)
+				return false;
+		}
+		return true;
+	}
+
 	public function new(receptor:StrumNote, hudCamera:FlxCamera)
 	{
 		super();
@@ -50,8 +64,10 @@ class HoldCover extends FlxSprite
 
 		// Keep the normal HUD camera as a fallback, but follow the receptor's
 		// camera array whenever a mod assigns or replaces it.
-		fallbackCameras = hudCamera != null ? [hudCamera] : null;
-		cameras = receptor != null && receptor.cameras != null ? receptor.cameras : fallbackCameras;
+		fallbackCameras = hudCamera != null && hudCamera.exists ? [hudCamera] : null;
+		cameras = receptor != null && isCameraListUsable(receptor.cameras)
+			? receptor.cameras
+			: (isCameraListUsable(fallbackCameras) ? fallbackCameras : null);
 
 		visible = false;
 		scrollFactor.set();
@@ -113,7 +129,9 @@ class HoldCover extends FlxSprite
 		// Mods may move receptors to custom cameras (for example camStrum).
 		// Reuse the receptor's camera array instead of allocating one every frame.
 		var receptorCameras:Array<FlxCamera> = receptor.cameras;
-		var targetCameras:Array<FlxCamera> = receptorCameras != null ? receptorCameras : fallbackCameras;
+		var targetCameras:Array<FlxCamera> = isCameraListUsable(receptorCameras)
+			? receptorCameras
+			: (isCameraListUsable(fallbackCameras) ? fallbackCameras : null);
 		if (cameras != targetCameras)
 			cameras = targetCameras;
 
