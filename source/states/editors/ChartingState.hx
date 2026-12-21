@@ -669,6 +669,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 		// SONG TAB
 		songNameInputText.text = PlayState.SONG.song;
+		artistInputText.text = PlayState.SONG.artist != null ? PlayState.SONG.artist : '';
 		allowVocalsCheckBox.checked = (PlayState.SONG.needsVoices != false); //If the song for some reason does not have this value, it will be set to true
 
 		bpmStepper.value = PlayState.SONG.bpm;
@@ -3528,6 +3529,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	}
 
 	var songNameInputText:PsychUIInputText;
+	var artistInputText:PsychUIInputText;
 	var allowVocalsCheckBox:PsychUICheckBox;
 
 	var bpmStepper:PsychUINumericStepper;
@@ -3547,6 +3549,15 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 		songNameInputText = new PsychUIInputText(objX, objY, 100, 'None', 8);
 		songNameInputText.onChange = function(old:String, cur:String) PlayState.SONG.song = cur;
+
+		artistInputText = new PsychUIInputText(objX, objY + 40, 180, '');
+		artistInputText.onChange = function(old:String, cur:String)
+		{
+			if (StringTools.trim(cur).length > 0)
+				PlayState.SONG.artist = cur;
+			else
+				Reflect.deleteField(PlayState.SONG, 'artist');
+		};
 
 		allowVocalsCheckBox = new PsychUICheckBox(objX, objY + 20, 'Allow Vocals', 80, function()
 		{
@@ -3611,6 +3622,8 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 		tab_group.add(new FlxText(songNameInputText.x, songNameInputText.y - 15, 80, 'Song Name:'));
 		tab_group.add(songNameInputText);
+		tab_group.add(new FlxText(artistInputText.x, artistInputText.y - 15, 80, 'Artist:'));
+		tab_group.add(artistInputText);
 		tab_group.add(allowVocalsCheckBox);
 		tab_group.add(reloadAudioButton);
 		#if (mac || mobile)
