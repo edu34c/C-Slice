@@ -62,15 +62,12 @@ jobs:
 
       - name: Restore existing build cache for faster compilation
         id: load-cache
-        if: inputs.skipBuildCacheRestore != true
         uses: actions/cache@v5
         with:
           key: ${{ inputs.cachePath }}
           path: |
             export/release/${{ inputs.exportPath }}/haxe/
             export/release/${{ inputs.exportPath }}/obj/
-          restore-keys: |
-            C-Slice.1.0.build-
 
       - name: Configure Android
         if: inputs.exportPath == 'android'
@@ -203,32 +200,3 @@ jobs:
           path: ${{ inputs.artifactPath }}
           if-no-files-found: error
 
-      - name: Clearing already existing cache
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const caches = await github.rest.actions.getActionsCacheList({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-            })
-            for (const cache of caches.data.actions_caches) {
-              if (cache.key == "${{ inputs.cachePath }}") {
-                console.log('Clearing ' + cache.key + '...')
-                await github.rest.actions.deleteActionsCacheById({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  cache_id: cache.id,
-                })
-                console.log("Cache cleared.")
-              }
-            }
-
-      - name: Uploading new cache
-        uses: actions/cache@v5
-        with:
-          key: ${{ inputs.cachePath }}
-          path: |
-            export/release/${{ inputs.exportPath }}/haxe/
-            export/release/${{ inputs.exportPath }}/obj/
-          restore-keys: |
-            ${{ inputs.cachePath }} 
