@@ -325,6 +325,11 @@
 		<haxedef name="HXCPP_STACK_TRACE" />
 	</section>
 
+	<!-- Enable HXCPP pointer checks on mobile Release builds, matching P-Slice -->
+	<section if="cpp mobile">
+		<haxedef name="HXCPP_CHECK_POINTER" />
+	</section>
+
 	<!-- Keep native segmentation-fault handling enabled for C++ builds -->
 	<section if="cpp">
 		<haxedef name="HXCPP_CATCH_SEGV" />
