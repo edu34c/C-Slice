@@ -3550,7 +3550,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		songNameInputText = new PsychUIInputText(objX, objY, 100, 'None', 8);
 		songNameInputText.onChange = function(old:String, cur:String) PlayState.SONG.song = cur;
 
-		artistInputText = new PsychUIInputText(objX, objY + 40, 180, '');
+		artistInputText = new PsychUIInputText(objX + 90, objY + 40, 180, '');
 		artistInputText.onChange = function(old:String, cur:String)
 		{
 			if (StringTools.trim(cur).length > 0)
