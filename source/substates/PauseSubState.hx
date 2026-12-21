@@ -139,7 +139,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		var rawArtist:Dynamic = PlayState.SONG != null ? Reflect.field(PlayState.SONG, 'artist') : null;
 		var artist:String = Std.isOfType(rawArtist, String) ? cast rawArtist : '';
-		var hasArtist:Bool = StringTools.trim(artist).length > 0;
+		var hasArtist:Bool = !~/^\s*$/.match(artist);
 		var difficultyY:Float = 15 + 32 + (hasArtist ? 32 : 0);
 		var ballsY:Float = 15 + 64 + (hasArtist ? 32 : 0);
 
