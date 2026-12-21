@@ -670,6 +670,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		// SONG TAB
 		songNameInputText.text = PlayState.SONG.song;
 		artistInputText.text = PlayState.SONG.artist != null ? PlayState.SONG.artist : '';
+		charterInputText.text = PlayState.SONG.charter != null ? PlayState.SONG.charter : '';
 		allowVocalsCheckBox.checked = (PlayState.SONG.needsVoices != false); //If the song for some reason does not have this value, it will be set to true
 
 		bpmStepper.value = PlayState.SONG.bpm;
@@ -3530,6 +3531,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 	var songNameInputText:PsychUIInputText;
 	var artistInputText:PsychUIInputText;
+	var charterInputText:PsychUIInputText;
 	var allowVocalsCheckBox:PsychUICheckBox;
 
 	var bpmStepper:PsychUINumericStepper;
@@ -3559,15 +3561,24 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				Reflect.deleteField(PlayState.SONG, 'artist');
 		};
 
-		allowVocalsCheckBox = new PsychUICheckBox(objX, objY + 20, 'Allow Vocals', 80, function()
+		charterInputText = new PsychUIInputText(objX + 110, objY + 20, 170, '');
+		charterInputText.onChange = function(old:String, cur:String)
+		{
+			if (!~/^\s*$/.match(cur))
+				PlayState.SONG.charter = cur;
+			else
+				Reflect.deleteField(PlayState.SONG, 'charter');
+		};
+
+		allowVocalsCheckBox = new PsychUICheckBox(objX, objY + 40, 'Allow Vocals', 80, function()
 		{
 			PlayState.SONG.needsVoices = allowVocalsCheckBox.checked;
 			loadMusic();
 		});
-		var reloadAudioButton:PsychUIButton = new PsychUIButton(objX + 112.5, objY + 30, 'Reload Audio', function() loadMusic(true), 80);
+		var reloadAudioButton:PsychUIButton = new PsychUIButton(objX + 112.5, objY + 50, 'Reload Audio', function() loadMusic(true), 80);
 
 		#if (mac || mobile)
-		var reloadJsonButton:PsychUIButton = new PsychUIButton(objX + 197.5, objY + 30, 'Reload JSON', function()
+		var reloadJsonButton:PsychUIButton = new PsychUIButton(objX + 197.5, objY + 50, 'Reload JSON', function()
 		{
 			var cur = Paths.formatToSongPath(songNameInputText.text);
 			var curdiff = Highscore.formatSong(cur, PlayState.storyDifficulty);
@@ -3624,6 +3635,8 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		tab_group.add(songNameInputText);
 		tab_group.add(new FlxText(artistInputText.x, artistInputText.y - 15, 80, 'Artist:'));
 		tab_group.add(artistInputText);
+		tab_group.add(new FlxText(charterInputText.x, charterInputText.y - 15, 80, 'Charter:'));
+		tab_group.add(charterInputText);
 		tab_group.add(allowVocalsCheckBox);
 		tab_group.add(reloadAudioButton);
 		#if (mac || mobile)
@@ -3634,7 +3647,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		var characters:Array<String> = [];
 		//
 		
-		objY += 40;
+		objY += 60;
 		playerDropDown = new PsychUIDropDownMenu(objX, objY, [''], function(id:Int, character:String)
 		{
 			PlayState.SONG.player1 = character;
