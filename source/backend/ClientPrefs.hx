@@ -11,8 +11,8 @@ import states.InitState;
 	// Mobile and Mobile Controls Releated
 	public var extraHints:String = "NONE"; // hitbox extra hint option
 	public var hitbox2:Bool = true; // hitbox extra button position option
-	public var dynamicColors:Bool = true; // yes cause its cool -Karim
-	public var controlsAlpha:Float = 0.6;
+	public var dynamicColors:Bool = false; // yes cause its cool -Karim
+	public var controlsAlpha:Float = 0.5;
 	public var pauseButtonBgAlpha:Float = 0.2;
 	public var pauseButtonIconAlpha:Float = 1;
 	public var screensaver:Bool = false;
@@ -33,17 +33,17 @@ import states.InitState;
 	public var middleScroll:Bool = false;
 	public var opponentStrums:Bool = true;
 	public var showFPS:Bool = true;
-	public var showFPSOpacity:Float = 0.6;
+	public var showFPSOpacity:Float = 0.5;
 	public var fpsRework:Bool = false;
 	public var flashing:Bool = true;
 	public var autoPause:Bool = true;
 	public var antialiasing:Bool = true;
 	public var fontStyle:String = "VCR";
 	public var noteSkin:String = 'Default';
-	public var splashSkin:String = 'Psych';
+	public var splashSkin:String = 'Vanilla';
 	public var holdSkin:String = 'Vanilla';
-	public var splashAlpha:Float = 0.6;
-	public var holdSplashAlpha:Float = 0.6;
+	public var splashAlpha:Float = 0.8;
+	public var holdSplashAlpha:Float = 0.8;
 	public var lowQuality:Bool = false;
 	public var shaders:Bool = true;
 	public var cacheOnGPU:Bool = #if !switch false #else true #end; //From Stilic (I think he hates us actually)
@@ -54,18 +54,18 @@ import states.InitState;
 	public var cameraMovement:Bool = false;
 	public var cameraMovementStrength:Float = 25;
 	public var cameraMovementVelocity:Float = 1.5;
-	public var cameraMovementReturnSpeed:Float = 2.2;
+	public var cameraMovementReturnSpeed:Float = 2.5;
 	public var cameraMovementReturnDelay:Float = 0.25;
 	public var hideHud:Bool = false;
-	public var iconBopStyle:String = 'Psych';
+	public var iconBopStyle:String = 'V-Slice';
 
 	public var vsliceMobileControls:Bool = false;
-	public var vsliceFreeplayColors:Bool = true;
+	public var vsliceFreeplayColors:Bool = false;
 	public var vsliceResults:Bool = true;
 	public var vsliceSpecialCards:Bool = true;
 	public var vsliceSmoothBar:Bool = true;
 	public var loggingType:String = "None";
-	public var vsliceLegacyBar:Bool = false;
+	public var vsliceLegacyBar:Bool = true;
 	public var useCharacterHealthColors:Bool = false;
 	public var vsliceNaughtyness:Bool = #if mobile false #else true #end;
 	public var vsliceForceNewTag:Bool = false;
@@ -83,8 +83,8 @@ import states.InitState;
 		[0xFFFF884E, 0xFFFFFAF5, 0xFF6C0000]];
 
 	public var ghostTapping:Bool = true;
-	public var timeBarType:String = 'Time Left';
-	public var scoreZoom:Bool = true;
+	public var timeBarType:String = 'Disabled';
+	public var scoreZoom:Bool = false;
 	public var noReset:Bool = false;
 	public var healthBarAlpha:Float = 1;
 	public var hitsoundVolume:Float = 0;
