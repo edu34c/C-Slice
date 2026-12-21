@@ -29,7 +29,7 @@ jobs:
             buildArgs: "android -release"
             cacheLibrariesPath: C-Slice.1.0.mobile-cache
             artifactName: C-Slice-Engine-Android
-            cachePath: C-Slice.1.0.build-android-diag1
+            cachePath: C-Slice.1.0.build-android-release-v1
             artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
     uses: ./.github/workflows/build.yml
     secrets: inherit
@@ -42,4 +42,3 @@ jobs:
       cacheLibrariesPath: ${{ matrix.cacheLibrariesPath }}
       artifactPath: ${{ matrix.artifactPath }}
       cachePath: ${{matrix.cachePath}}
-      skipBuildCacheRestore: true
