@@ -9,6 +9,7 @@ typedef SwagSong =
 {
 	var song:String;
 	@:optional var artist:String;
+	@:optional var charter:String;
 	var notes:Array<SwagSection>;
 	var events:Array<Dynamic>;
 	var bpm:Float;
