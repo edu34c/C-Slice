@@ -8,6 +8,7 @@ import objects.Note;
 typedef SwagSong =
 {
 	var song:String;
+	@:optional var artist:String;
 	var notes:Array<SwagSection>;
 	var events:Array<Dynamic>;
 	var bpm:Float;
