@@ -4457,6 +4457,10 @@ function updateHoldCoverOnNote(note:Note, opponent:Bool):Void
 		|| ClientPrefs.data.holdSkin == 'None' || ClientPrefs.data.holdSplashAlpha <= 0)
 		return;
 
+	// Match P-Slice: don't show hold/end effects for sustains with only one tail segment.
+	if (note.parent == null || note.parent.tail == null || note.parent.tail.length <= 1)
+		return;
+
 	var lane:Int = Std.int(Math.abs(note.noteData)) % 4;
 	var cover:HoldCover = grpHoldCovers.members[lane * 2 + (opponent ? 0 : 1)];
 	if (cover == null)
