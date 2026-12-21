@@ -138,22 +138,22 @@ class PauseSubState extends MusicBeatSubstate
 		add(levelInfo);
 
 		var rawArtist:Dynamic = PlayState.SONG != null ? Reflect.field(PlayState.SONG, 'artist') : null;
+		var rawCharter:Dynamic = PlayState.SONG != null ? Reflect.field(PlayState.SONG, 'charter') : null;
 		var artist:String = Std.isOfType(rawArtist, String) ? cast rawArtist : '';
+		var charter:String = Std.isOfType(rawCharter, String) ? cast rawCharter : '';
 		var hasArtist:Bool = !~/^\s*$/.match(artist);
-		var difficultyY:Float = 15 + 32 + (hasArtist ? 32 : 0);
-		var ballsY:Float = 15 + 64 + (hasArtist ? 32 : 0);
-
-		if (hasArtist)
-		{
-			var artistText:FlxText = new FlxText(20, 15 + 32, 0, 'Artist: $artist', 32);
-			artistText.scrollFactor.set();
-			artistText.setFormat(Paths.font('vcr.ttf'), 32);
-			artistText.updateHitbox();
-			artistText.alpha = 0;
-			artistText.x = FlxG.width - (artistText.width + 20);
-			add(artistText);
-			FlxTween.tween(artistText, {alpha: 1, y: artistText.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.45});
-		}
+		var hasCharter:Bool = !~/^\s*$/.match(charter);
+		var difficultyY:Float = 15 + 32 + 32;
+		var ballsY:Float = 15 + 64 + 32;
+		var metadataText:FlxText = new FlxText(20, 15 + 32, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 32);
+		metadataText.scrollFactor.set();
+		metadataText.setFormat(Paths.font('vcr.ttf'), 32);
+		metadataText.updateHitbox();
+		metadataText.alpha = 0;
+		metadataText.x = FlxG.width - (metadataText.width + 20);
+		add(metadataText);
+		FlxTween.tween(metadataText, {alpha: 1, y: metadataText.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.45});
+		startMetadataRotation(metadataText, hasArtist ? artist : 'Unknown', hasCharter ? charter : 'Unknown', true);
 
 		var levelDifficulty:FlxText = new FlxText(20, difficultyY, 0,
 			Language.getPhrase("pause_difficulty", "Difficulty: {1}", [CoolUtil.FUL(Difficulty.getString())]), 32);
@@ -239,6 +239,31 @@ class PauseSubState extends MusicBeatSubstate
 		#end
 
 		super.create();
+	}
+
+	var metadataRotationTween:FlxTween;
+
+	function startMetadataRotation(metadataText:FlxText, artist:String, charter:String, showArtist:Bool):Void
+	{
+		metadataRotationTween = FlxTween.tween(metadataText, {alpha: 0}, 0.75, {
+			ease: FlxEase.quartOut,
+			startDelay: 15.0,
+			onComplete: function(tween:FlxTween)
+			{
+				if (metadataText == null || metadataText.destroyed) return;
+				var nextArtist:Bool = !showArtist;
+				metadataText.text = (nextArtist ? 'Artist: ' + artist : 'Charter: ' + charter);
+				metadataText.updateHitbox();
+				metadataText.x = FlxG.width - (metadataText.width + 20);
+				metadataRotationTween = FlxTween.tween(metadataText, {alpha: 1}, 0.75, {
+					ease: FlxEase.quartOut,
+					onComplete: function(fadeIn:FlxTween)
+					{
+						startMetadataRotation(metadataText, artist, charter, nextArtist);
+					}
+				});
+			}
+		});
 	}
 
 	function getPauseSong()
@@ -553,6 +578,8 @@ class PauseSubState extends MusicBeatSubstate
 
 	override function destroy()
 	{
+		if (metadataRotationTween != null)
+			metadataRotationTween.cancel();
 		controls.isInSubstate = false;
 		pauseMusic.destroy();
 		super.destroy();
