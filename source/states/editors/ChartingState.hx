@@ -3561,7 +3561,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				Reflect.deleteField(PlayState.SONG, 'artist');
 		};
 
-		charterInputText = new PsychUIInputText(objX + 110, objY + 20, 170, '');
+		charterInputText = new PsychUIInputText(objX + 110, objY + 35, 170, '');
 		charterInputText.onChange = function(old:String, cur:String)
 		{
 			if (!~/^\s*$/.match(cur))
@@ -3570,15 +3570,15 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				Reflect.deleteField(PlayState.SONG, 'charter');
 		};
 
-		allowVocalsCheckBox = new PsychUICheckBox(objX, objY + 40, 'Allow Vocals', 80, function()
+		allowVocalsCheckBox = new PsychUICheckBox(objX, objY + 65, 'Allow Vocals', 80, function()
 		{
 			PlayState.SONG.needsVoices = allowVocalsCheckBox.checked;
 			loadMusic();
 		});
-		var reloadAudioButton:PsychUIButton = new PsychUIButton(objX + 112.5, objY + 50, 'Reload Audio', function() loadMusic(true), 80);
+		var reloadAudioButton:PsychUIButton = new PsychUIButton(objX + 112.5, objY + 65, 'Reload Audio', function() loadMusic(true), 80);
 
 		#if (mac || mobile)
-		var reloadJsonButton:PsychUIButton = new PsychUIButton(objX + 197.5, objY + 50, 'Reload JSON', function()
+		var reloadJsonButton:PsychUIButton = new PsychUIButton(objX + 197.5, objY + 65, 'Reload JSON', function()
 		{
 			var cur = Paths.formatToSongPath(songNameInputText.text);
 			var curdiff = Highscore.formatSong(cur, PlayState.storyDifficulty);
@@ -3610,7 +3610,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}, 80);
 		#end
 
-		objY += 75;
+		objY += 100;
 		//(x:Float = 0, y:Float = 0, step:Float = 1, defValue:Float = 0, min:Float = -999, max:Float = 999, decimals:Int = 0, ?wid:Int = 60, ?isPercent:Bool = false)
 		bpmStepper = new PsychUINumericStepper(objX, objY, 1, 1, 1, 400, 3);
 		bpmStepper.onValueChange = function()
