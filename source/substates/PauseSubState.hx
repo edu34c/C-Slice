@@ -137,7 +137,25 @@ class PauseSubState extends MusicBeatSubstate
 		levelInfo.updateHitbox();
 		add(levelInfo);
 
-		var levelDifficulty:FlxText = new FlxText(20, 15 + 32, 0,
+		var rawArtist:Dynamic = PlayState.SONG != null ? Reflect.field(PlayState.SONG, 'artist') : null;
+		var artist:String = Std.isOfType(rawArtist, String) ? cast rawArtist : '';
+		var hasArtist:Bool = StringTools.trim(artist).length > 0;
+		var difficultyY:Float = 15 + 32 + (hasArtist ? 32 : 0);
+		var ballsY:Float = 15 + 64 + (hasArtist ? 32 : 0);
+
+		if (hasArtist)
+		{
+			var artistText:FlxText = new FlxText(20, 15 + 32, 0, 'Artist: $artist', 32);
+			artistText.scrollFactor.set();
+			artistText.setFormat(Paths.font('vcr.ttf'), 32);
+			artistText.updateHitbox();
+			artistText.alpha = 0;
+			artistText.x = FlxG.width - (artistText.width + 20);
+			add(artistText);
+			FlxTween.tween(artistText, {alpha: 1, y: artistText.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.45});
+		}
+
+		var levelDifficulty:FlxText = new FlxText(20, difficultyY, 0,
 			Language.getPhrase("pause_difficulty", "Difficulty: {1}", [CoolUtil.FUL(Difficulty.getString())]), 32);
 		levelDifficulty.scrollFactor.set();
 		levelDifficulty.setFormat(Paths.font('vcr.ttf'), 32);
@@ -146,13 +164,13 @@ class PauseSubState extends MusicBeatSubstate
 
 		var ballsTxt = inVid ? Language.getPhrase("pause_branding", '{1} Paused',
 			[cutscene_branding]) : Language.getPhrase("blueballed", "{1} Blue Balls", [PlayState.deathCounter]);
-		var blueballedTxt:FlxText = new FlxText(20, 15 + 64, 0, ballsTxt, 32);
+		var blueballedTxt:FlxText = new FlxText(20, ballsY, 0, ballsTxt, 32);
 		blueballedTxt.scrollFactor.set();
 		blueballedTxt.setFormat(Paths.font('vcr.ttf'), 32);
 		blueballedTxt.updateHitbox();
 		add(blueballedTxt);
 
-		practiceText = new FlxText(20, 15 + 101, 0, Language.getPhrase("Practice Mode").toUpperCase(), 32);
+		practiceText = new FlxText(20, 15 + 101 + (hasArtist ? 32 : 0), 0, Language.getPhrase("Practice Mode").toUpperCase(), 32);
 		practiceText.scrollFactor.set();
 		practiceText.setFormat(Paths.font('vcr.ttf'), 32);
 		practiceText.x = FlxG.width - (practiceText.width + 20);
@@ -179,8 +197,8 @@ class PauseSubState extends MusicBeatSubstate
 
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
 		FlxTween.tween(levelInfo, {alpha: 1, y: 20}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
-		FlxTween.tween(levelDifficulty, {alpha: 1, y: levelDifficulty.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.5});
-		FlxTween.tween(blueballedTxt, {alpha: 1, y: blueballedTxt.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.7});
+		FlxTween.tween(levelDifficulty, {alpha: 1, y: levelDifficulty.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: hasArtist ? 0.6 : 0.5});
+		FlxTween.tween(blueballedTxt, {alpha: 1, y: blueballedTxt.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: hasArtist ? 0.75 : 0.7});
 
 		grpMenuShit = new FlxTypedGroup<Alphabet>();
 		add(grpMenuShit);
