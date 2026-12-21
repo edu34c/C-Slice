@@ -26,10 +26,6 @@ on:
       exportPath:
         required: true
         type: string
-      skipBuildCacheRestore:
-        required: false
-        type: boolean
-        default: false
 
 env:
   HAXE_VERSION: 4.3.6
