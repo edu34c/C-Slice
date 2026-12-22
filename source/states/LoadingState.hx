@@ -848,13 +848,13 @@ class LoadingState extends MusicBeatState
 		// trace('scheduled $func in threadPool');
 		#if debug
 		var threadSchedule = Sys.time();
-		#endif
+		#end
 		threadPool.run(() ->
 		{
 			#if debug
 			var threadStart = Sys.time();
 			trace('$traceData took ${threadStart - threadSchedule}s to start preloading');
-			#endif
+			#end
 
 			try
 			{
@@ -863,7 +863,7 @@ class LoadingState extends MusicBeatState
 					#if debug
 					var diff = Sys.time() - threadStart;
 					trace('finished preloading $traceData in ${diff}s');
-					#endif
+					#end
 				}
 				else
 					trace('ERROR! fail on preloading $traceData ');
