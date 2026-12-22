@@ -1,0 +1,25 @@
+name: Android diagnostic symbols
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  BuildAndroidDiagnostics:
+    name: Build optimized Android with native symbols
+    permissions: write-all
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+    with:
+      name: Android Diagnostics
+      os: ubuntu-24.04
+      buildArgs: "android -release"
+      exportPath: android
+      artifactName: C-Slice-Android-Diagnostic-APK
+      artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
+      cacheLibrariesPath: C-Slice.1.0.mobile-cache
+      cachePath: C-Slice.1.0.build-android-diagnostic-symbols-v1
+      diagnosticSymbols: true
