@@ -473,6 +473,13 @@ class LoadingState extends MusicBeatState
 
 	public static function prepareToSong()
 	{
+		// Prevent a second caller from replacing an active song-preload cycle.
+		if (mutex != null || !initialThreadCompleted)
+		{
+			trace("Song preload already active; ignoring duplicate prepareToSong() call.");
+			return;
+		}
+
 		if (PlayState.SONG == null)
 		{
 			imagesToPrepare.clear();
@@ -821,25 +828,25 @@ class LoadingState extends MusicBeatState
 		for (music in musicToPrepare)
 			initThread(() -> preloadSound('music/$music'), 'music $music');
 		for (song in songsToPrepare)
-			initThread(() -> preloadSound(song, 'songs', true, false), 'song $song');
-
-		// for images, they get to have their own thread
-		for (image in imagesToPrepare)
-			initThread(() -> preloadGraphic(image), 'image $image');
-	}
-
-	static function initThread(func:Void->Dynamic, traceData:String)
+		static function initThread(func:Void->Dynamic, traceData:String)
 	{
-		// trace('scheduled $func in threadPool');
+		// Keep this task's mutex alive even if _loaded() clears the global reference.
+		var taskMutex:Mutex = mutex;
+		if (taskMutex == null)
+		{
+			trace('ERROR! cannot schedule $traceData: preload mutex is unavailable.');
+			return;
+		}
+
 		#if debug
 		var threadSchedule = Sys.time();
-		#end
+		#endif
 		threadPool.run(() ->
 		{
 			#if debug
 			var threadStart = Sys.time();
 			trace('$traceData took ${threadStart - threadSchedule}s to start preloading');
-			#end
+			#endif
 
 			try
 			{
@@ -848,10 +855,31 @@ class LoadingState extends MusicBeatState
 					#if debug
 					var diff = Sys.time() - threadStart;
 					trace('finished preloading $traceData in ${diff}s');
-					#end
+					#endif
 				}
 				else
 					trace('ERROR! fail on preloading $traceData ');
+			}
+			catch (e:Dynamic)
+			{
+				trace('ERROR! fail on preloading $traceData: $e');
+			}
+
+			// Never dereference the mutable global mutex from a worker.
+			try
+			{
+				taskMutex.acquire();
+				loaded++;
+				trace('$loaded/$loadMax assets loaded');
+				taskMutex.release();
+			}
+			catch (e:Dynamic)
+			{
+				trace('ERROR! fail while finalizing $traceData: $e');
+			}
+		});
+	}
+n preloading $traceData ');
 			}
 			catch (e:Dynamic)
 			{
