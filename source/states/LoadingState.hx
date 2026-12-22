@@ -828,7 +828,14 @@ class LoadingState extends MusicBeatState
 		for (music in musicToPrepare)
 			initThread(() -> preloadSound('music/$music'), 'music $music');
 		for (song in songsToPrepare)
-		static function initThread(func:Void->Dynamic, traceData:String)
+			initThread(() -> preloadSound(song, 'songs', true, false), 'song $song');
+
+		// for images, they get to have their own thread
+		for (image in imagesToPrepare)
+			initThread(() -> preloadGraphic(image), 'image $image');
+	}
+
+	static function initThread(func:Void->Dynamic, traceData:String)
 	{
 		// Keep this task's mutex alive even if _loaded() clears the global reference.
 		var taskMutex:Mutex = mutex;
@@ -838,6 +845,7 @@ class LoadingState extends MusicBeatState
 			return;
 		}
 
+		// trace('scheduled $func in threadPool');
 		#if debug
 		var threadSchedule = Sys.time();
 		#endif
@@ -879,19 +887,6 @@ class LoadingState extends MusicBeatState
 			}
 		});
 	}
-n preloading $traceData ');
-			}
-			catch (e:Dynamic)
-			{
-				trace('ERROR! fail on preloading $traceData: $e');
-			}
-			mutex.acquire();
-			loaded++;
-			trace('$loaded/$loadMax assets loaded');
-			mutex.release();
-		});
-	}
-
 	inline private static function preloadCharacter(char:String, ?prefixVocals:String)
 	{
 		try
