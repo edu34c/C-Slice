@@ -40,7 +40,7 @@ import states.InitState;
 	public var antialiasing:Bool = true;
 	public var fontStyle:String = "VCR";
 	public var noteSkin:String = 'Default';
-	public var splashSkin:String = 'Vanilla';
+	public var splashSkin:String = 'Psych';
 	public var holdSkin:String = 'Vanilla';
 	public var splashAlpha:Float = 0.8;
 	public var holdSplashAlpha:Float = 0.8;
@@ -83,7 +83,7 @@ import states.InitState;
 		[0xFFFF884E, 0xFFFFFAF5, 0xFF6C0000]];
 
 	public var ghostTapping:Bool = true;
-	public var timeBarType:String = 'Disabled';
+	public var timeBarType:String = 'Time Left';
 	public var scoreZoom:Bool = false;
 	public var noReset:Bool = false;
 	public var healthBarAlpha:Float = 1;
