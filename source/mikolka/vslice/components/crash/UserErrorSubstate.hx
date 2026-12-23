@@ -231,9 +231,7 @@ class UserErrorSubstate extends MusicBeatSubstate
 			printToTrace('MOD:${error.activeMod.rpad(" ", 10)} PE:${MainMenuState.psychEngineVersion.rpad(" ", 5)} SYS:${error.systemName}');
 			printSpaceToTrace();
             printToTrace(getLogger());
-			if (isCritical)
-				
-			else
+			if (!isCritical)
 				printToTrace('');
 			if (isCritical)
 			{
