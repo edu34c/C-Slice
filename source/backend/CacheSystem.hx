@@ -288,7 +288,6 @@ class CacheSystem
 					{
 						checkForGraphics(member);
 					}
-					return;
 				}
 			}
 
@@ -317,7 +316,7 @@ class CacheSystem
 			if (!dumpExclusions.contains(key))
 			{
 				var graphic:FlxGraphic = currentTrackedAssets.get(key);
-				if (!protectedGfx.contains(graphic))
+				if (!protectedGfx.contains(graphic) && (graphic == null || graphic.useCount <= 0))
 				{
 					trace('[CACHE-FREE] Destroying graphic: ' + key);
 					destroyGraphic(graphic); // get rid of the graphic
