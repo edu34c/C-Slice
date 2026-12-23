@@ -318,7 +318,6 @@ class CacheSystem
 				var graphic:FlxGraphic = currentTrackedAssets.get(key);
 				if (!protectedGfx.contains(graphic) && (graphic == null || graphic.useCount <= 0))
 				{
-					trace('[CACHE-FREE] Destroying graphic: ' + key);
 					destroyGraphic(graphic); // get rid of the graphic
 					currentTrackedAssets.remove(key); // and remove the key from local cache map
 					// trace('deleted $key');
