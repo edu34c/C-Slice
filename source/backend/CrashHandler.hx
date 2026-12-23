@@ -56,7 +56,7 @@ class CrashHandler
 		log.push(haxe.CallStack.toString(haxe.CallStack.exceptionStack(true)));
 		var logMsg = log.join('\n');
 		#if sys
-		var path = './crash/' + 'PSlice_' + Date.now().toString() + '.txt';
+		var path = './crash/' + 'CSlice_' + Date.now().toString() + '.txt';
         File.saveContent(path, logMsg + '\n');
 		#end
 		trace(logMsg);
