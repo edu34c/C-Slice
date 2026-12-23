@@ -186,7 +186,7 @@ class UserErrorSubstate extends MusicBeatSubstate
 	{
 		//43
 		var star = #if (CHECK_FOR_UPDATES || debug) "" #else "*" #end;
-		printToTrace('P-SLICE ${MainMenuState.cSliceVersion}$star  (${error.message})');
+		printToTrace('C-SLICE ${MainMenuState.cSliceVersion}$star  (${error.message})');
 		textNextY += 35;
 		FlxTimer.wait(1 / 24, () ->
 		{
@@ -232,7 +232,7 @@ class UserErrorSubstate extends MusicBeatSubstate
 			printSpaceToTrace();
             printToTrace(getLogger());
 			if (isCritical)
-				printToTrace('REPORT TO GITHUB.COM/MIKOLKA9144/P-SLICE');
+				
 			else
 				printToTrace('');
 			if (isCritical)
