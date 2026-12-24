@@ -643,8 +643,8 @@ class PauseSubState extends MusicBeatSubstate
 		}
 		var cutoutSize = MobileScaleMode.gameCutoutSize.x / 2;
 		#if TOUCH_CONTROLS_ALLOWED
-		var menuAreaHeight:Float = FlxG.height * 0.60;
-		pauseMenuSpacing = Math.min(100, Math.max(54, menuAreaHeight / Math.max(menuItems.length - 1, 1)));
+		var menuAreaHeight:Float = FlxG.height * 0.66;
+		pauseMenuSpacing = Math.min(100, Math.max(42, menuAreaHeight / Math.max(menuItems.length - 1, 1)));
 		var menuStartX:Float = 150;
 		var menuStartY:Float = Math.max(75, (menuAreaHeight - ((menuItems.length - 1) * pauseMenuSpacing)) * 0.5 + 55);
 		#else
@@ -658,6 +658,8 @@ class PauseSubState extends MusicBeatSubstate
 			item.isMenuItem = true;
 			#if TOUCH_CONTROLS_ALLOWED
 			item.distancePerItem.y = pauseMenuSpacing / 1.3;
+			if (menuItems.length > 8)
+				item.setScale(0.75);
 			#end
 			#if TOUCH_CONTROLS_ALLOWED
 			item.changeX = false;
