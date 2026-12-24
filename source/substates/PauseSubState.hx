@@ -773,10 +773,11 @@ class PauseSubState extends MusicBeatSubstate
 		var cutoutSize = MobileScaleMode.gameCutoutSize.x / 2;
 		#if TOUCH_CONTROLS_ALLOWED
 		var menuAreaHeight:Float = FlxG.height * 0.66;
-		pauseMenuSpacing = Math.min(105, Math.max(42, menuAreaHeight / Math.max(menuItems.length - 1, 1)));
+		pauseMenuSpacing = 105;
 		var pauseMenuXOffset:Float = (FlxG.width / FlxG.height <= 1.9) ? 12 : 0;
 		var menuStartX:Float = 150 - pauseMenuXOffset;
-		var menuStartY:Float = Math.max(165, (menuAreaHeight - ((menuItems.length - 1) * pauseMenuSpacing)) * 0.5 + 115);
+		var menuBottomAnchor:Float = menuAreaHeight + 115;
+		var menuStartY:Float = menuBottomAnchor - ((menuItems.length - 1) * pauseMenuSpacing);
 		#else
 		pauseMenuSpacing = 120;
 		var menuStartX:Float = Math.max(90, cutoutSize + 90);
