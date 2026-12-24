@@ -19,6 +19,8 @@ class PauseSubState extends MusicBeatSubstate
 	var grpMenuShit:FlxTypedGroup<Alphabet>;
 
 	var menuItems:Array<String> = [];
+	var chartingMenuItems:Array<String> = [];
+	var inChartingMenu:Bool = false;
 	var menuItemsOG:Array<String> = [
 		'Resume',
 		'Restart Song',
@@ -78,17 +80,14 @@ class PauseSubState extends MusicBeatSubstate
 
 		if (PlayState.chartingMode)
 		{
-			menuItemsOG.insert(2, 'Leave Charting Mode');
-
-			var num:Int = 0;
+			menuItemsOG.insert(3, 'Charting Options');
+			chartingMenuItems.push('Leave Charting Mode');
 			if (!PlayState.instance.startingSong)
-			{
-				num = 1;
-				menuItemsOG.insert(3, 'Skip Time');
-			}
-			menuItemsOG.insert(3 + num, 'End Song');
-			menuItemsOG.insert(4 + num, 'Toggle Practice Mode');
-			menuItemsOG.insert(5 + num, 'Toggle Botplay');
+				chartingMenuItems.push('Skip Time');
+			chartingMenuItems.push('End Song');
+			chartingMenuItems.push('Toggle Practice Mode');
+			chartingMenuItems.push('Toggle Botplay');
+			chartingMenuItems.push('BACK');
 		}
 		else if (PlayState.instance.practiceMode && !PlayState.instance.startingSong)
 			menuItemsOG.insert(3, 'Skip Time');
@@ -144,14 +143,17 @@ class PauseSubState extends MusicBeatSubstate
 		var charter:String = Std.isOfType(rawCharter, String) ? cast rawCharter : '';
 		var hasArtist:Bool = !~/^\s*$/.match(artist);
 		var hasCharter:Bool = !~/^\s*$/.match(charter);
-		var difficultyY:Float = FlxG.height - 64;
-		var ballsY:Float = 15 + 64 + 32;
-		var metadataText:FlxText = new FlxText(20, FlxG.height - 32, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 24);
+		var metadataLineSpacing:Float = 29;
+		var metadataBottom:Float = 24;
+		var metadataSongY:Float = FlxG.height - metadataBottom - metadataLineSpacing * 4;
+		var difficultyY:Float = metadataSongY + metadataLineSpacing * 2;
+		var ballsY:Float = metadataSongY + metadataLineSpacing * 3;
+		var metadataText:FlxText = new FlxText(20, metadataSongY + metadataLineSpacing, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 24);
 		metadataText.scrollFactor.set();
 		metadataText.setFormat(Paths.font('vcr.ttf'), 24);
 		metadataText.updateHitbox();
 		metadataText.alpha = 0;
-		metadataText.x = FlxG.width - (metadataText.width + 20);
+		metadataText.x = FlxG.width - (metadataText.width + 32);
 		add(metadataText);
 		FlxTween.tween(metadataText, {alpha: 1, y: metadataText.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.45});
 		startMetadataRotation(metadataText, hasArtist ? artist : 'Unknown', hasCharter ? charter : 'Unknown', true);
@@ -171,17 +173,17 @@ class PauseSubState extends MusicBeatSubstate
 		blueballedTxt.updateHitbox();
 		add(blueballedTxt);
 
-		practiceText = new FlxText(20, 15 + 101 + 32, 0, Language.getPhrase("Practice Mode").toUpperCase(), 32);
+		practiceText = new FlxText(20, metadataSongY - metadataLineSpacing, 0, Language.getPhrase("Practice Mode").toUpperCase(), 24);
 		practiceText.scrollFactor.set();
-		practiceText.setFormat(Paths.font('vcr.ttf'), 32);
+		practiceText.setFormat(Paths.font('vcr.ttf'), 24);
 		practiceText.x = FlxG.width - (practiceText.width + 20);
 		practiceText.updateHitbox();
 		practiceText.visible = PlayState.instance.practiceMode;
 		add(practiceText);
 
-		var chartingText:FlxText = new FlxText(20, 15 + 101, 0, Language.getPhrase("Charting Mode").toUpperCase(), 32);
+		var chartingText:FlxText = new FlxText(20, 15 + 101, 0, Language.getPhrase("Charting Mode").toUpperCase(), 24);
 		chartingText.scrollFactor.set();
-		chartingText.setFormat(Paths.font('vcr.ttf'), 32);
+		chartingText.setFormat(Paths.font('vcr.ttf'), 24);
 		chartingText.x = FlxG.width - (chartingText.width + 20);
 		chartingText.y = 20;
 		chartingText.updateHitbox();
@@ -193,8 +195,11 @@ class PauseSubState extends MusicBeatSubstate
 		levelInfo.alpha = 0;
 
 		levelInfo.x = FlxG.width - (levelInfo.width + 20);
-		levelDifficulty.x = FlxG.width - (levelDifficulty.width + 20);
-		blueballedTxt.x = FlxG.width - (blueballedTxt.width + 20);
+		var metadataRightMargin:Float = 32;
+		levelInfo.x = FlxG.width - (levelInfo.width + metadataRightMargin);
+		metadataText.x = FlxG.width - (metadataText.width + metadataRightMargin);
+		levelDifficulty.x = FlxG.width - (levelDifficulty.width + metadataRightMargin);
+		blueballedTxt.x = FlxG.width - (blueballedTxt.width + metadataRightMargin);
 
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
 		FlxTween.tween(levelInfo, {alpha: 1, y: levelInfo.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
@@ -363,6 +368,25 @@ class PauseSubState extends MusicBeatSubstate
 
 	function onAccept(selectedOption:String)
 	{
+		if (cantUnpause <= 0)
+		{
+			if (selectedOption == 'Charting Options' && PlayState.chartingMode)
+			{
+				inChartingMenu = true;
+				menuItems = chartingMenuItems;
+				deleteSkipTimeText();
+				regenMenu();
+				return;
+			}
+			if (inChartingMenu && selectedOption == 'BACK')
+			{
+				inChartingMenu = false;
+				menuItems = menuItemsOG;
+				deleteSkipTimeText();
+				regenMenu();
+				return;
+			}
+		}
 		if (cantUnpause <= 0)
 		{
 			if (menuItems == difficultyChoices)
@@ -602,12 +626,15 @@ class PauseSubState extends MusicBeatSubstate
 		else
 		{
 			curSelectedPartial = FlxMath.bound(curSelectedPartial + delta, 0, menuItems.length - 1);
-			if(curSelected != Math.round(curSelectedPartial)) FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
-			curSelected = Math.round(curSelectedPartial);
+			var nextSelection:Int = Math.round(curSelectedPartial);
+			if (curSelected != nextSelection)
+				FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
+			curSelected = nextSelection;
+			curSelectedPartial = curSelected;
 		}
 		for (num => item in grpMenuShit.members)
 		{
-			item.targetY = num - curSelectedPartial;
+			item.targetY = num;
 			item.alpha = 0.6;
 			#if TOUCH_CONTROLS_ALLOWED
 			if (num == curSelected && curSelected != previousSelection)
