@@ -1835,6 +1835,23 @@ class PlayState extends MusicBeatState
 		var oldNote:Note = null;
 		var sectionsData:Array<SwagSection> = PlayState.SONG.notes;
 		var ghostNotesCaught:Int = 0;
+		var ghostNoteLookup:Map<String, Array<Note>> = new Map();
+		var getGhostNoteKey = function(noteColumn:Int, mustPress:Bool, noteType:String, strumTime:Float):String
+		{
+			var typeKey:String = noteType == null ? "-1:" : noteType.length + ":" + noteType;
+			return noteColumn + "|" + (mustPress ? "1" : "0") + "|" + typeKey + "|" + Std.string(strumTime);
+		};
+		var addGhostNoteToLookup = function(note:Note)
+		{
+			var key:String = getGhostNoteKey(note.noteData, note.mustPress, note.noteType, note.strumTime);
+			var matches:Array<Note> = ghostNoteLookup.get(key);
+			if (matches == null)
+			{
+				matches = [];
+				ghostNoteLookup.set(key, matches);
+			}
+			matches.push(note);
+		};
 		var daBpm:Float = Conductor.bpm;
 
 		for (section in sectionsData)
@@ -1857,16 +1874,19 @@ class PlayState extends MusicBeatState
 				if (i != 0)
 				{
 					// CLEAR ANY POSSIBLE GHOST NOTES
-					for (evilNote in unspawnNotes)
+					var ghostKey:String = getGhostNoteKey(noteColumn, gottaHitNote, noteType, spawnTime);
+					var ghostMatches:Array<Note> = ghostNoteLookup.get(ghostKey);
+					if (ghostMatches != null)
 					{
-						var matches:Bool = (noteColumn == evilNote.noteData && gottaHitNote == evilNote.mustPress && evilNote.noteType == noteType);
-						if (matches && Math.abs(spawnTime - evilNote.strumTime) == 0.0)
+						for (evilNote in ghostMatches)
 						{
-							evilNote.destroy();
-							unspawnNotes.remove(evilNote);
-							ghostNotesCaught++;
-							// continue;
+							if (unspawnNotes.remove(evilNote))
+							{
+								evilNote.destroy();
+								ghostNotesCaught++;
+							}
 						}
+						ghostNoteLookup.remove(ghostKey);
 					}
 				}
 
@@ -1880,6 +1900,7 @@ class PlayState extends MusicBeatState
 
 				swagNote.scrollFactor.set();
 				unspawnNotes.push(swagNote);
+				addGhostNoteToLookup(swagNote);
 
 				var curStepCrochet:Float = 60 / daBpm * 1000 / 4.0;
 				final roundSus:Int = Math.round(swagNote.sustainLength / curStepCrochet);
@@ -1897,6 +1918,7 @@ class PlayState extends MusicBeatState
 						sustainNote.scrollFactor.set();
 						sustainNote.parent = swagNote;
 						unspawnNotes.push(sustainNote);
+						addGhostNoteToLookup(sustainNote);
 						swagNote.tail.push(sustainNote);
 
 						sustainNote.correctionOffset = swagNote.height / 2;
@@ -2395,7 +2417,7 @@ override public function update(elapsed:Float)
 			dunceNote.spawned = true;
 
 			callOnLuas('onSpawnNote', [
-				notes.members.indexOf(dunceNote),
+				0,
 				dunceNote.noteData,
 				dunceNote.noteType,
 				dunceNote.isSustainNote,
@@ -2403,8 +2425,10 @@ override public function update(elapsed:Float)
 			]);
 			callOnHScript('onSpawnNote', [dunceNote]);
 
-			var index:Int = unspawnNotes.indexOf(dunceNote);
-			unspawnNotes.splice(index, 1);
+			if (unspawnNotes.length > 0 && unspawnNotes[0] == dunceNote)
+				unspawnNotes.shift();
+			else
+				unspawnNotes.remove(dunceNote);
 		}
 	}
 
