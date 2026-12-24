@@ -132,9 +132,9 @@ class PauseSubState extends MusicBeatSubstate
 		bg.scrollFactor.set();
 		add(bg);
 
-		var levelInfo:FlxText = new FlxText(20, FlxG.height - 128, 0, PlayState.SONG.song, 32);
+		var levelInfo:FlxText = new FlxText(20, FlxG.height - 96, 0, PlayState.SONG.song, 24);
 		levelInfo.scrollFactor.set();
-		levelInfo.setFormat(Paths.font("vcr.ttf"), 32);
+		levelInfo.setFormat(Paths.font("vcr.ttf"), 24);
 		levelInfo.updateHitbox();
 		add(levelInfo);
 
@@ -144,11 +144,11 @@ class PauseSubState extends MusicBeatSubstate
 		var charter:String = Std.isOfType(rawCharter, String) ? cast rawCharter : '';
 		var hasArtist:Bool = !~/^\s*$/.match(artist);
 		var hasCharter:Bool = !~/^\s*$/.match(charter);
-		var difficultyY:Float = FlxG.height - 92;
+		var difficultyY:Float = FlxG.height - 64;
 		var ballsY:Float = 15 + 64 + 32;
-		var metadataText:FlxText = new FlxText(20, FlxG.height - 56, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 32);
+		var metadataText:FlxText = new FlxText(20, FlxG.height - 32, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 24);
 		metadataText.scrollFactor.set();
-		metadataText.setFormat(Paths.font('vcr.ttf'), 32);
+		metadataText.setFormat(Paths.font('vcr.ttf'), 24);
 		metadataText.updateHitbox();
 		metadataText.alpha = 0;
 		metadataText.x = FlxG.width - (metadataText.width + 20);
@@ -159,7 +159,7 @@ class PauseSubState extends MusicBeatSubstate
 		var levelDifficulty:FlxText = new FlxText(20, difficultyY, 0,
 			Language.getPhrase("pause_difficulty", "Difficulty: {1}", [CoolUtil.FUL(Difficulty.getString())]), 32);
 		levelDifficulty.scrollFactor.set();
-		levelDifficulty.setFormat(Paths.font('vcr.ttf'), 32);
+		levelDifficulty.setFormat(Paths.font('vcr.ttf'), 24);
 		levelDifficulty.updateHitbox();
 		add(levelDifficulty);
 
@@ -183,7 +183,7 @@ class PauseSubState extends MusicBeatSubstate
 		chartingText.scrollFactor.set();
 		chartingText.setFormat(Paths.font('vcr.ttf'), 32);
 		chartingText.x = FlxG.width - (chartingText.width + 20);
-		chartingText.y = FlxG.height - (chartingText.height + 20);
+		chartingText.y = 20;
 		chartingText.updateHitbox();
 		chartingText.visible = PlayState.chartingMode;
 		add(chartingText);
@@ -643,7 +643,7 @@ class PauseSubState extends MusicBeatSubstate
 		}
 		var cutoutSize = MobileScaleMode.gameCutoutSize.x / 2;
 		#if TOUCH_CONTROLS_ALLOWED
-		var menuAreaHeight:Float = FlxG.height * 0.68;
+		var menuAreaHeight:Float = FlxG.height * 0.60;
 		pauseMenuSpacing = Math.min(100, Math.max(54, menuAreaHeight / Math.max(menuItems.length - 1, 1)));
 		var menuStartX:Float = 150;
 		var menuStartY:Float = Math.max(75, (menuAreaHeight - ((menuItems.length - 1) * pauseMenuSpacing)) * 0.5 + 55);
