@@ -156,6 +156,10 @@ jobs:
         if: inputs.exportPath == 'android'
         run: python3 setup/patch_android_gles.py
 
+      - name: Install temporary Flixel camera-removal diagnostics
+        if: inputs.exportPath == 'android'
+        run: python3 setup/patch_flixel_camera_trace.py
+
       - name: Compile
         run: haxelib run lime build ${{ inputs.buildArgs }}
 
