@@ -42,3 +42,5 @@ jobs:
       cacheLibrariesPath: ${{ matrix.cacheLibrariesPath }}
       artifactPath: ${{ matrix.artifactPath }}
       cachePath: ${{matrix.cachePath}}
+
+# Trigger exhaustive camera callsite diagnostics build.
