@@ -247,6 +247,19 @@ class PauseSubState extends MusicBeatSubstate
 		touchPad.buttonDown2.active = false;
 	}
 
+	function isTouchOverMenuItem(touch:FlxTouch, item:Alphabet):Bool
+	{
+		if (item == null || !item.exists || !item.visible)
+			return false;
+
+		for (letter in item.letters)
+		{
+			if (letter != null && letter.exists && letter.visible && touch.overlaps(letter, letter.camera))
+				return true;
+		}
+		return false;
+	}
+
 	function handlePauseTouch():Void
 	{
 		#if TOUCH_CONTROLS_ALLOWED
@@ -257,8 +270,7 @@ class PauseSubState extends MusicBeatSubstate
 				touchPressedIndex = -1;
 				for (i in 0...grpMenuShit.members.length)
 				{
-					var item = grpMenuShit.members[i];
-					if (item != null && item.exists && item.visible && touch.overlaps(item, item.camera))
+					if (isTouchOverMenuItem(touch, grpMenuShit.members[i]))
 					{
 						touchPressedIndex = i;
 						break;
@@ -270,8 +282,7 @@ class PauseSubState extends MusicBeatSubstate
 				if (touchPressedIndex >= 0 && touchPressedIndex < grpMenuShit.members.length)
 				{
 					var index = touchPressedIndex;
-					var item = grpMenuShit.members[index];
-					if (item != null && item.exists && item.visible && touch.overlaps(item, item.camera))
+					if (isTouchOverMenuItem(touch, grpMenuShit.members[index]))
 					{
 						if (curSelected == index)
 							onAccept(menuItems[index]);
