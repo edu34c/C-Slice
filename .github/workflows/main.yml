@@ -43,6 +43,3 @@ jobs:
       artifactPath: ${{ matrix.artifactPath }}
       cachePath: ${{matrix.cachePath}}
 
-# Trigger exhaustive camera callsite diagnostics build.
-
-# Re-run with corrected callsite tracer escaping.
