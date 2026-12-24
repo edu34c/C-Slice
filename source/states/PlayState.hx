@@ -144,8 +144,6 @@ class PlayState extends MusicBeatState
 	public var boyfriend:Character = null;
 
 	public var notes:FlxTypedGroup<Note>;
-	// Reused scratch storage for keyPressed note candidates.
-	private var inputNoteCandidates:Array<Note> = [];
 	public var unspawnNotes:Array<Note> = [];
 	public var eventNotes:Array<EventNote> = [];
 
@@ -3868,22 +3866,25 @@ private function keyPressed(key:Int)
 	if (Conductor.songPosition >= 0)
 		Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
 
-	// obtain notes that the player can hit
-	inputNoteCandidates.resize(0);
+	// Find the two best hit candidates in one pass instead of sorting the full list.
+	var inputNoteCount:Int = 0;
+	var funnyNote:Note = null;
+	var doubleNote:Note = null;
 	for (n in notes.members)
 	{
 		var canHit:Bool = n != null && !strumsBlocked[n.noteData] && n.canBeHit && n.mustPress && !n.tooLate && !n.wasGoodHit && !n.blockHit;
-		if (canHit && !n.isSustainNote && n.noteData == key)
-			inputNoteCandidates.push(n);
-	}
-	inputNoteCandidates.sort(sortHitNotes);
+		if (!canHit || n.isSustainNote || n.noteData != key)
+			continue;
 
-	// Keep local references before clearing the reusable buffer. Note-hit callbacks
-	// can re-enter input handling, so the shared buffer must be empty before them.
-	var inputNoteCount:Int = inputNoteCandidates.length;
-	var funnyNote:Note = inputNoteCount > 0 ? inputNoteCandidates[0] : null;
-	var doubleNote:Note = inputNoteCount > 1 ? inputNoteCandidates[1] : null;
-	inputNoteCandidates.resize(0);
+		inputNoteCount++;
+		if (funnyNote == null || sortHitNotes(n, funnyNote) < 0)
+		{
+			doubleNote = funnyNote;
+			funnyNote = n;
+		}
+		else if (doubleNote == null || sortHitNotes(n, doubleNote) < 0)
+			doubleNote = n;
+	}
 
 	if (inputNoteCount != 0)
 	{ // slightly faster than doing `> 0` lol
