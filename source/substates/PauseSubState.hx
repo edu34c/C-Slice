@@ -33,6 +33,9 @@ class PauseSubState extends MusicBeatSubstate
 
 	var pauseMusic:FlxSound;
 	var practiceText:FlxText;
+	var botplayText:FlxText;
+	var pauseMetadataSongY:Float = 0;
+	var pauseMetadataLineSpacing:Float = 29;
 	var skipTimeText:FlxText;
 	var skipTimeTracker:Alphabet;
 	var curTime:Float = Math.max(0, Conductor.songPosition);
@@ -171,13 +174,23 @@ class PauseSubState extends MusicBeatSubstate
 		blueballedTxt.updateHitbox();
 		add(blueballedTxt);
 
+		pauseMetadataSongY = metadataSongY;
+		pauseMetadataLineSpacing = metadataLineSpacing;
+
 		practiceText = new FlxText(20, metadataSongY - metadataLineSpacing, 0, Language.getPhrase("Practice Mode").toUpperCase(), 24);
 		practiceText.scrollFactor.set();
 		practiceText.setFormat(Paths.font('vcr.ttf'), 24);
-		practiceText.x = FlxG.width - (practiceText.width + 20);
 		practiceText.updateHitbox();
 		practiceText.visible = PlayState.instance.practiceMode;
 		add(practiceText);
+
+		botplayText = new FlxText(20, metadataSongY - metadataLineSpacing, 0, Language.getPhrase("Botplay").toUpperCase(), 24);
+		botplayText.scrollFactor.set();
+		botplayText.setFormat(Paths.font('vcr.ttf'), 24);
+		botplayText.updateHitbox();
+		botplayText.visible = PlayState.instance.cpuControlled;
+		add(botplayText);
+		updatePauseModeIndicators();
 
 		var chartingText:FlxText = new FlxText(20, 15 + 101, 0, Language.getPhrase("Charting Mode").toUpperCase(), 24);
 		chartingText.scrollFactor.set();
@@ -198,6 +211,7 @@ class PauseSubState extends MusicBeatSubstate
 		levelDifficulty.x = FlxG.width - (levelDifficulty.width + metadataRightMargin);
 		blueballedTxt.x = FlxG.width - (blueballedTxt.width + metadataRightMargin);
 		practiceText.x = FlxG.width - (practiceText.width + metadataRightMargin);
+		botplayText.x = FlxG.width - (botplayText.width + metadataRightMargin);
 
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
 		FlxTween.tween(levelInfo, {alpha: 1, y: levelInfo.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
@@ -239,6 +253,12 @@ class PauseSubState extends MusicBeatSubstate
 		if (touchPad == null)
 			return;
 
+		var lowerBy:Float = Math.min(70, Math.max(0,
+			FlxG.height - 12 - Math.max(touchPad.buttonLeft.y + touchPad.buttonLeft.height,
+				touchPad.buttonRight.y + touchPad.buttonRight.height)));
+		lowerPauseTouchButton(touchPad.buttonLeft, lowerBy);
+		lowerPauseTouchButton(touchPad.buttonRight, lowerBy);
+
 		touchPad.buttonUp.visible = false;
 		touchPad.buttonDown.visible = false;
 		touchPad.buttonUp.active = false;
@@ -247,6 +267,50 @@ class PauseSubState extends MusicBeatSubstate
 		touchPad.buttonDown2.visible = false;
 		touchPad.buttonUp2.active = false;
 		touchPad.buttonDown2.active = false;
+	}
+
+	function lowerPauseTouchButton(button:mobile.objects.TouchButton, offset:Float):Void
+	{
+		if (button == null || !button.exists || offset <= 0)
+			return;
+
+		button.y += offset;
+		if (button.label != null)
+			button.label.y += offset;
+		if (button.bounds != null)
+			button.bounds.y += offset;
+	}
+
+	function updatePauseModeIndicators():Void
+	{
+		if (practiceText == null || botplayText == null || PlayState.instance == null)
+			return;
+
+		var practiceActive:Bool = PlayState.instance.practiceMode;
+		var botplayActive:Bool = PlayState.instance.cpuControlled;
+		practiceText.visible = practiceActive;
+		botplayText.visible = botplayActive;
+
+		var firstIndicatorY:Float = pauseMetadataSongY - pauseMetadataLineSpacing;
+		if (practiceActive && botplayActive)
+		{
+			botplayText.y = firstIndicatorY - pauseMetadataLineSpacing;
+			practiceText.y = firstIndicatorY;
+		}
+		else if (botplayActive)
+		{
+			botplayText.y = firstIndicatorY;
+			practiceText.y = firstIndicatorY;
+		}
+		else
+		{
+			practiceText.y = firstIndicatorY;
+			botplayText.y = firstIndicatorY;
+		}
+
+		var rightMargin:Float = 32;
+		practiceText.x = FlxG.width - (practiceText.width + rightMargin);
+		botplayText.x = FlxG.width - (botplayText.width + rightMargin);
 	}
 
 	function isTouchOverMenuItem(touch:FlxTouch, item:Alphabet):Bool
@@ -512,7 +576,7 @@ class PauseSubState extends MusicBeatSubstate
 				case 'Toggle Practice Mode':
 					PlayState.instance.practiceMode = !PlayState.instance.practiceMode;
 					PlayState.changedDifficulty = true;
-					practiceText.visible = PlayState.instance.practiceMode;
+					updatePauseModeIndicators();
 				case "Restart Song":
 					restartSong();
 				case 'Chart Editor':
@@ -546,6 +610,7 @@ class PauseSubState extends MusicBeatSubstate
 					PlayState.instance.botplayTxt.visible = false;
 					PlayState.instance.botplayTxt.alpha = 1;
 					PlayState.instance.botplaySine = 0;
+					updatePauseModeIndicators();
 				case "Exit to menu":
 					#if DISCORD_ALLOWED DiscordClient.resetClientID(); #end
 					PlayState.deathCounter = 0;
@@ -733,7 +798,9 @@ class PauseSubState extends MusicBeatSubstate
 			#if TOUCH_CONTROLS_ALLOWED
 			item.distancePerItem.y = pauseMenuSpacing / 1.3;
 			if (menuItems.length > 8)
-				item.setScale(0.75);
+				item.setScale(0.9, 1.05);
+			else
+				item.setScale(1.2, 1.4);
 			#end
 			#if TOUCH_CONTROLS_ALLOWED
 			item.changeX = false;
