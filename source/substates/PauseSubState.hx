@@ -134,7 +134,7 @@ class PauseSubState extends MusicBeatSubstate
 		var levelInfo:FlxText = new FlxText(20, FlxG.height - 140, 0, PlayState.SONG.song, 24);
 		levelInfo.scrollFactor.set();
 		levelInfo.setFormat(Paths.font("vcr.ttf"), 24);
-		levelInfo.scale.set(1.2, 1.4);
+		levelInfo.scale.set(1.2, 1.2);
 		levelInfo.updateHitbox();
 		add(levelInfo);
 
@@ -153,7 +153,7 @@ class PauseSubState extends MusicBeatSubstate
 		var metadataText:FlxText = new FlxText(20, metadataSongY + metadataLineSpacing, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 24);
 		metadataText.scrollFactor.set();
 		metadataText.setFormat(Paths.font('vcr.ttf'), 24);
-		metadataText.scale.set(1.2, 1.4);
+		metadataText.scale.set(1.2, 1.2);
 		metadataText.updateHitbox();
 		metadataText.alpha = 0;
 		metadataText.x = FlxG.width - (metadataText.width + 32);
@@ -165,7 +165,7 @@ class PauseSubState extends MusicBeatSubstate
 			Language.getPhrase("pause_difficulty", "Difficulty: {1}", [CoolUtil.FUL(Difficulty.getString())]), 32);
 		levelDifficulty.scrollFactor.set();
 		levelDifficulty.setFormat(Paths.font('vcr.ttf'), 24);
-		levelDifficulty.scale.set(1.2, 1.4);
+		levelDifficulty.scale.set(1.2, 1.2);
 		levelDifficulty.updateHitbox();
 		add(levelDifficulty);
 
@@ -174,7 +174,7 @@ class PauseSubState extends MusicBeatSubstate
 		var blueballedTxt:FlxText = new FlxText(20, ballsY, 0, ballsTxt, 32);
 		blueballedTxt.scrollFactor.set();
 		blueballedTxt.setFormat(Paths.font('vcr.ttf'), 24);
-		blueballedTxt.scale.set(1.2, 1.4);
+		blueballedTxt.scale.set(1.2, 1.2);
 		blueballedTxt.updateHitbox();
 		add(blueballedTxt);
 
@@ -184,7 +184,7 @@ class PauseSubState extends MusicBeatSubstate
 		practiceText = new FlxText(20, metadataSongY - metadataLineSpacing, 0, Language.getPhrase("Practice Mode").toUpperCase(), 24);
 		practiceText.scrollFactor.set();
 		practiceText.setFormat(Paths.font('vcr.ttf'), 24);
-		practiceText.scale.set(1.2, 1.4);
+		practiceText.scale.set(1.2, 1.2);
 		practiceText.updateHitbox();
 		practiceText.visible = PlayState.instance.practiceMode;
 		add(practiceText);
@@ -192,7 +192,7 @@ class PauseSubState extends MusicBeatSubstate
 		botplayText = new FlxText(20, metadataSongY - metadataLineSpacing, 0, Language.getPhrase("Botplay").toUpperCase(), 24);
 		botplayText.scrollFactor.set();
 		botplayText.setFormat(Paths.font('vcr.ttf'), 24);
-		botplayText.scale.set(1.2, 1.4);
+		botplayText.scale.set(1.2, 1.2);
 		botplayText.updateHitbox();
 		botplayText.visible = PlayState.instance.cpuControlled;
 		add(botplayText);
