@@ -131,7 +131,7 @@ class PauseSubState extends MusicBeatSubstate
 		bg.scrollFactor.set();
 		add(bg);
 
-		var levelInfo:FlxText = new FlxText(20, FlxG.height - 96, 0, PlayState.SONG.song, 24);
+		var levelInfo:FlxText = new FlxText(20, FlxG.height - 140, 0, PlayState.SONG.song, 24);
 		levelInfo.scrollFactor.set();
 		levelInfo.setFormat(Paths.font("vcr.ttf"), 24);
 		levelInfo.updateHitbox();
@@ -146,6 +146,7 @@ class PauseSubState extends MusicBeatSubstate
 		var metadataLineSpacing:Float = 29;
 		var metadataBottom:Float = 24;
 		var metadataSongY:Float = FlxG.height - metadataBottom - metadataLineSpacing * 4;
+		levelInfo.y = metadataSongY;
 		var difficultyY:Float = metadataSongY + metadataLineSpacing * 2;
 		var ballsY:Float = metadataSongY + metadataLineSpacing * 3;
 		var metadataText:FlxText = new FlxText(20, metadataSongY + metadataLineSpacing, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 24);
@@ -169,7 +170,7 @@ class PauseSubState extends MusicBeatSubstate
 			[cutscene_branding]) : Language.getPhrase("blueballed", "{1} Blue Balls", [PlayState.deathCounter]);
 		var blueballedTxt:FlxText = new FlxText(20, ballsY, 0, ballsTxt, 32);
 		blueballedTxt.scrollFactor.set();
-		blueballedTxt.setFormat(Paths.font('vcr.ttf'), 32);
+		blueballedTxt.setFormat(Paths.font('vcr.ttf'), 24);
 		blueballedTxt.updateHitbox();
 		add(blueballedTxt);
 
@@ -200,6 +201,7 @@ class PauseSubState extends MusicBeatSubstate
 		metadataText.x = FlxG.width - (metadataText.width + metadataRightMargin);
 		levelDifficulty.x = FlxG.width - (levelDifficulty.width + metadataRightMargin);
 		blueballedTxt.x = FlxG.width - (blueballedTxt.width + metadataRightMargin);
+		practiceText.x = FlxG.width - (practiceText.width + metadataRightMargin);
 
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
 		FlxTween.tween(levelInfo, {alpha: 1, y: levelInfo.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
