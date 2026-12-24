@@ -156,7 +156,7 @@ jobs:
         if: inputs.exportPath == 'android'
         run: python3 setup/patch_android_gles.py
 
-      - name: Install temporary Flixel camera-removal diagnostics
+      - name: Install precise Flixel camera caller diagnostics
         if: inputs.exportPath == 'android'
         run: python3 setup/patch_flixel_camera_trace.py
 
