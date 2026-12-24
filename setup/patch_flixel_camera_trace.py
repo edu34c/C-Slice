@@ -121,11 +121,11 @@ for path in Path("source").rglob("*.hx"):
     patched_lines = []
     changed = False
     for line_number, line in enumerate(lines, 1):
-        match = re.match(r"^(?P<indent>[ \\t]*)FlxG\\.cameras\\.remove\\([^;\\n]*\\);", line)
+        match = re.match(r"^(?P<indent>[ \t]*)FlxG\.cameras\.remove\([^;\n]*\);", line)
         if match:
             indent = match.group("indent")
             patched_lines.append(
-                f'{indent}FlxG.log.warn("[CAMERA-CALLSITE] {path.as_posix()}:{line_number} camerasBefore=" + FlxG.cameras.list.length);\\n'
+                f'{indent}FlxG.log.warn("[CAMERA-CALLSITE] {path.as_posix()}:{line_number} camerasBefore=" + FlxG.cameras.list.length);\n'
             )
             callsite_count += 1
             changed = True
