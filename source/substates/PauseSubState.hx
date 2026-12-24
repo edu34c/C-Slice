@@ -195,7 +195,6 @@ class PauseSubState extends MusicBeatSubstate
 		levelDifficulty.alpha = 0;
 		levelInfo.alpha = 0;
 
-		levelInfo.x = FlxG.width - (levelInfo.width + 20);
 		var metadataRightMargin:Float = 32;
 		levelInfo.x = FlxG.width - (levelInfo.width + metadataRightMargin);
 		metadataText.x = FlxG.width - (metadataText.width + metadataRightMargin);
