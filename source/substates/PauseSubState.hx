@@ -40,7 +40,7 @@ class PauseSubState extends MusicBeatSubstate
 	var practiceText:FlxText;
 	var botplayText:FlxText;
 	var pauseMetadataSongY:Float = 0;
-	var pauseMetadataLineSpacing:Float = 29;
+	var pauseMetadataLineSpacing:Float = 32;
 	var skipTimeText:FlxText;
 	var skipTimeTracker:Alphabet;
 	var curTime:Float = Math.max(0, Conductor.songPosition);
@@ -136,7 +136,9 @@ class PauseSubState extends MusicBeatSubstate
 		bg.scrollFactor.set();
 		add(bg);
 
-		var metadataWidth:Float = FlxG.width - Math.max(40, MobileScaleMode.gameCutoutSize.x);
+		var isWidePauseLayout:Bool = (FlxG.width / FlxG.height) > 1.9;
+		var metadataRightInset:Float = isWidePauseLayout ? Math.max(12, MobileScaleMode.gameCutoutSize.x) : Math.max(40, MobileScaleMode.gameCutoutSize.x);
+		var metadataWidth:Float = FlxG.width - metadataRightInset;
 		var levelInfo:FlxText = new FlxText(20, FlxG.height - 140, metadataWidth, PlayState.SONG.song, 32);
 		levelInfo.scrollFactor.set();
 		levelInfo.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -152,6 +154,7 @@ class PauseSubState extends MusicBeatSubstate
 		var metadataLineSpacing:Float = 32;
 		var metadataBottom:Float = 24;
 		var metadataSongY:Float = FlxG.height - metadataBottom - metadataLineSpacing * 4;
+		// Keep the four metadata rows anchored to the same bottom edge; mode indicators stack above them.
 		levelInfo.y = metadataSongY;
 		var difficultyY:Float = metadataSongY + metadataLineSpacing * 2;
 		var ballsY:Float = metadataSongY + metadataLineSpacing * 3;
@@ -317,7 +320,9 @@ class PauseSubState extends MusicBeatSubstate
 						var dragX:Float = touch.viewX - skipTimeTouchStartX;
 						if (Math.abs(dragX) > 24)
 						{
-							curTime = FlxMath.bound(curTime + dragX * (1000 / 30), 0, FlxG.sound.music.length);
+							var dragSteps:Int = Std.int(Math.round(Math.abs(dragX) / 40));
+							if (dragSteps < 1) dragSteps = 1;
+							curTime = FlxMath.bound(curTime + (dragX < 0 ? -1 : 1) * dragSteps * 1000, 0, FlxG.sound.music.length);
 							updateSkipTimeText();
 							skipTimeTapPending = false;
 							FlxG.sound.play(Paths.sound('scrollMenu'), 0.25);
@@ -736,8 +741,9 @@ class PauseSubState extends MusicBeatSubstate
 			if (num == curSelected && curSelected != previousSelection)
 			{
 				FlxTween.cancelTweensOf(item);
-				item.x = 165;
-				FlxTween.tween(item, {x: 150}, 0.2, {ease: FlxEase.backInOut});
+				var pauseMenuXOffset:Float = (FlxG.width / FlxG.height <= 1.9) ? 12 : 0;
+				item.x = 165 - pauseMenuXOffset;
+				FlxTween.tween(item, {x: 150 - pauseMenuXOffset}, 0.2, {ease: FlxEase.backInOut});
 			}
 			#end
 			if (num == curSelected)
@@ -768,7 +774,8 @@ class PauseSubState extends MusicBeatSubstate
 		#if TOUCH_CONTROLS_ALLOWED
 		var menuAreaHeight:Float = FlxG.height * 0.66;
 		pauseMenuSpacing = Math.min(105, Math.max(42, menuAreaHeight / Math.max(menuItems.length - 1, 1)));
-		var menuStartX:Float = 150;
+		var pauseMenuXOffset:Float = (FlxG.width / FlxG.height <= 1.9) ? 12 : 0;
+		var menuStartX:Float = 150 - pauseMenuXOffset;
 		var menuStartY:Float = Math.max(165, (menuAreaHeight - ((menuItems.length - 1) * pauseMenuSpacing)) * 0.5 + 115);
 		#else
 		pauseMenuSpacing = 120;
@@ -785,9 +792,9 @@ class PauseSubState extends MusicBeatSubstate
 			#end
 			#if TOUCH_CONTROLS_ALLOWED
 			item.changeX = false;
-			item.x = 110;
+			item.x = 110 - pauseMenuXOffset;
 			item.alpha = 0;
-			FlxTween.tween(item, {x: 150, alpha: num == 0 ? 1 : 0.6}, 0.32, {ease: FlxEase.expoOut, startDelay: num * 0.035});
+			FlxTween.tween(item, {x: 150 - pauseMenuXOffset, alpha: num == 0 ? 1 : 0.6}, 0.32, {ease: FlxEase.expoOut, startDelay: num * 0.035});
 			#end
 			item.targetY = num;
 			grpMenuShit.add(item);
