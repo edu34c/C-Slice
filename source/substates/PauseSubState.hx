@@ -2,8 +2,7 @@ package substates;
 
 import mikolka.funkin.custom.mobile.MobileScaleMode;
 #if TOUCH_CONTROLS_ALLOWED
-import mobile.objects.TouchZone;
-import mobile.objects.ScrollableObject;
+import mobile.objects.TouchButton;
 #end
 import mikolka.vslice.freeplay.FreeplayState;
 import backend.WeekData;
@@ -31,6 +30,7 @@ class PauseSubState extends MusicBeatSubstate
 	var curSelected:Int = 0;
 	var curSelectedPartial:Float = 0;
 	var pauseMenuSpacing:Float = 105;
+	var touchPressedIndex:Int = -1;
 
 	var pauseMusic:FlxSound;
 	var practiceText:FlxText;
@@ -225,10 +225,12 @@ class PauseSubState extends MusicBeatSubstate
 		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 
 		#if TOUCH_CONTROLS_ALLOWED
-		addTouchPad((menuItems.contains('Skip Time') || PlayState.chartingMode) ? 'LEFT_FULL' : 'UP_DOWN', 'A');
+		addTouchPad('LEFT_FULL', 'NONE');
+		addTouchPadCamera();
+		configurePauseTouchPad();
 		addTouchPadCamera();
 
-		var button = new TouchZone(100, 0, FlxG.width - 200, FlxG.height, FlxColor.PURPLE);
+
 		button.cameras = cameras;
 		var scroll = new ScrollableObject(-0.008, 100, 0, FlxG.width - 200, FlxG.height, button);
 		scroll.cameras = cameras;
@@ -240,6 +242,59 @@ class PauseSubState extends MusicBeatSubstate
 		#end
 
 		super.create();
+	}
+
+	function configurePauseTouchPad():Void
+	{
+		if (touchPad == null)
+			return;
+
+		touchPad.buttonUp.visible = false;
+		touchPad.buttonDown.visible = false;
+		touchPad.buttonUp.active = false;
+		touchPad.buttonDown.active = false;
+		touchPad.buttonUp2.visible = false;
+		touchPad.buttonDown2.visible = false;
+		touchPad.buttonUp2.active = false;
+		touchPad.buttonDown2.active = false;
+	}
+
+	function handlePauseTouch():Void
+	{
+		#if TOUCH_CONTROLS_ALLOWED
+		for (touch in FlxG.touches.list)
+		{
+			if (touch.justPressed)
+			{
+				touchPressedIndex = -1;
+				for (i in 0...grpMenuShit.members.length)
+				{
+					var item = grpMenuShit.members[i];
+					if (item != null && item.exists && item.visible && touch.overlaps(item, item.camera))
+					{
+						touchPressedIndex = i;
+						break;
+					}
+				}
+			}
+			else if (touch.justReleased)
+			{
+				if (touchPressedIndex >= 0 && touchPressedIndex < grpMenuShit.members.length)
+				{
+					var index = touchPressedIndex;
+					var item = grpMenuShit.members[index];
+					if (item != null && item.exists && item.visible && touch.overlaps(item, item.camera))
+					{
+						if (curSelected == index)
+							onAccept(menuItems[index]);
+						else
+							changeSelection(index - curSelected, true);
+					}
+				}
+				touchPressedIndex = -1;
+			}
+		}
+		#end
 	}
 
 	var metadataRotationTween:FlxTween;
@@ -306,6 +361,7 @@ class PauseSubState extends MusicBeatSubstate
 		}
 
 		updateSkipTextStuff();
+		handlePauseTouch();
 		if (controls.UI_UP_P)
 		{
 			FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
@@ -357,10 +413,11 @@ class PauseSubState extends MusicBeatSubstate
 		}
 
 		#if TOUCH_CONTROLS_ALLOWED
-		if (touchPad == null) // sometimes it dosent add the tpad, hopefully this fixes it
+		if (touchPad == null)
 		{
-			addTouchPad(PlayState.chartingMode ? 'LEFT_FULL' : 'UP_DOWN', 'A');
+			addTouchPad('LEFT_FULL', 'NONE');
 			addTouchPadCamera();
+			configurePauseTouchPad();
 		}
 		#end
 	}
