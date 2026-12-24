@@ -2,7 +2,6 @@ package substates;
 
 import mikolka.funkin.custom.mobile.MobileScaleMode;
 #if TOUCH_CONTROLS_ALLOWED
-import mobile.objects.TouchButton;
 #end
 import mikolka.vslice.freeplay.FreeplayState;
 import backend.WeekData;
