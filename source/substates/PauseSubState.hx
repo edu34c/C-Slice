@@ -29,6 +29,7 @@ class PauseSubState extends MusicBeatSubstate
 	var curSelectedPartial:Float = 0;
 	var pauseMenuSpacing:Float = 105;
 	var touchPressedIndex:Int = -1;
+	var touchPressedID:Int = -1;
 
 	var pauseMusic:FlxSound;
 	var practiceText:FlxText;
@@ -250,15 +251,13 @@ class PauseSubState extends MusicBeatSubstate
 
 	function isTouchOverMenuItem(touch:FlxTouch, item:Alphabet):Bool
 	{
-		if (item == null || !item.exists || !item.visible)
+		if (item == null || !item.exists || !item.visible || item.alpha <= 0.05)
 			return false;
 
-		for (letter in item.letters)
-		{
-			if (letter != null && letter.exists && letter.visible && touch.overlaps(letter, letter.camera))
-				return true;
-		}
-		return false;
+		// Alphabet is a FlxSpriteGroup. Flixel's pointer overlap handles its
+		// members and camera transforms, so test the complete menu entry.
+		var menuCamera:FlxCamera = (cameras != null && cameras.length > 0) ? cameras[0] : FlxG.camera;
+		return touch.overlaps(item, menuCamera);
 	}
 
 	function handlePauseTouch():Void
@@ -266,9 +265,11 @@ class PauseSubState extends MusicBeatSubstate
 		#if TOUCH_CONTROLS_ALLOWED
 		for (touch in FlxG.touches.list)
 		{
-			if (touch.justPressed)
+			if (touch.justPressed && touchPressedID == -1)
 			{
+				touchPressedID = touch.touchPointID;
 				touchPressedIndex = -1;
+
 				for (i in 0...grpMenuShit.members.length)
 				{
 					if (isTouchOverMenuItem(touch, grpMenuShit.members[i]))
@@ -278,11 +279,11 @@ class PauseSubState extends MusicBeatSubstate
 					}
 				}
 			}
-			else if (touch.justReleased)
+			else if (touch.justReleased && touch.touchPointID == touchPressedID)
 			{
 				if (touchPressedIndex >= 0 && touchPressedIndex < grpMenuShit.members.length)
 				{
-					var index = touchPressedIndex;
+					var index:Int = touchPressedIndex;
 					if (isTouchOverMenuItem(touch, grpMenuShit.members[index]))
 					{
 						if (curSelected == index)
@@ -291,7 +292,9 @@ class PauseSubState extends MusicBeatSubstate
 							changeSelection(index - curSelected, true);
 					}
 				}
+
 				touchPressedIndex = -1;
+				touchPressedID = -1;
 			}
 		}
 		#end
