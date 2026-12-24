@@ -8,6 +8,7 @@ import backend.Song;
 import flixel.util.FlxStringUtil;
 import flixel.addons.transition.FlxTransitionableState;
 import mikolka.vslice.StickerSubState;
+import flixel.input.touch.FlxTouch;
 
 class PauseSubState extends MusicBeatSubstate
 {
