@@ -111,32 +111,25 @@ else:
     print(f"Caller-level camera tracing already exists in {source_path}.")
 
 
-# Trace every direct camera-removal callsite in the engine source. The stack trace
-# may be empty in release builds, so source path + line number is recorded here.
+# Trace every direct camera-removal callsite in engine source. Release builds
+# may not retain Haxe call stacks, so report source path and line number instead.
 callsite_count = 0
 for path in Path("source").rglob("*.hx"):
     if path == source_path:
         continue
-    text = path.read_text(encoding="utf-8")
-    lines = text.splitlines(keepends=True)
-    offset = 0
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     patched_lines = []
     changed = False
     for line_number, line in enumerate(lines, 1):
-        match = re.match(r"^(?P<indent>[ \\t]*)(?P<call>FlxG\\.cameras\\.remove\\((?P<arg>[^;\\n]*)\\);)", line)
+        match = re.match(r"^(?P<indent>[ \\t]*)FlxG\\.cameras\\.remove\\([^;\\n]*\\);", line)
         if match:
             indent = match.group("indent")
-            call = match.group("call")
-            arg = match.group("arg").strip()
             patched_lines.append(
-                indent + 'FlxG.log.warn("[CAMERA-CALLSITE] ' + str(path).replace("\\\\", "/")
-                + ':' + str(line_number) + ' arg=' + arg.replace('"', '\\\\"')
-                + ' camerasBefore=" + FlxG.cameras.list.length);\\n'
+                f'{indent}FlxG.log.warn("[CAMERA-CALLSITE] {path.as_posix()}:{line_number} camerasBefore=" + FlxG.cameras.list.length);\\n'
             )
             callsite_count += 1
             changed = True
         patched_lines.append(line)
-        offset += len(line)
     if changed:
         path.write_text("".join(patched_lines), encoding="utf-8")
 
