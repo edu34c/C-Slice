@@ -224,7 +224,7 @@ class PauseSubState extends MusicBeatSubstate
 		addTouchPad(menuItems.contains('Skip Time') ? 'LEFT_FULL' : 'UP_DOWN', 'A');
 		addTouchPadCamera();
 
-		var button = new TouchZone(85, 300, 1000, 100, FlxColor.PURPLE);
+		var button = new TouchZone(100, 0, FlxG.width - 200, FlxG.height, FlxColor.PURPLE);
 		button.cameras = cameras;
 		var scroll = new ScrollableObject(-0.008, 100, 0, FlxG.width - 200, FlxG.height, button);
 		scroll.cameras = cameras;
@@ -248,8 +248,7 @@ class PauseSubState extends MusicBeatSubstate
 					}
 				}
 			}
-			// Preserve the existing scroll-area tap behavior when no entry was hit.
-			onAccept(menuItems[curSelected]);
+
 		});
 		add(scroll);
 		add(button);
