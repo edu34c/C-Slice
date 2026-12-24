@@ -1,8 +1,6 @@
 package substates;
 
 import mikolka.funkin.custom.mobile.MobileScaleMode;
-#if TOUCH_CONTROLS_ALLOWED
-#end
 import mikolka.vslice.freeplay.FreeplayState;
 import backend.WeekData;
 import backend.Highscore;
@@ -227,17 +225,8 @@ class PauseSubState extends MusicBeatSubstate
 		addTouchPad('LEFT_FULL', 'NONE');
 		addTouchPadCamera();
 		configurePauseTouchPad();
-		addTouchPadCamera();
 
 
-		button.cameras = cameras;
-		var scroll = new ScrollableObject(-0.008, 100, 0, FlxG.width - 200, FlxG.height, button);
-		scroll.cameras = cameras;
-		scroll.onPartialScroll.add(delta -> changeSelection(delta, false));
-		scroll.onFullScrollSnap.add(() -> changeSelection(0, true));
-		scroll.onTap.add(() -> onAccept(menuItems[curSelected]));
-		add(scroll);
-		add(button);
 		#end
 
 		super.create();
