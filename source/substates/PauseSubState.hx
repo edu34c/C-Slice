@@ -132,7 +132,7 @@ class PauseSubState extends MusicBeatSubstate
 		bg.scrollFactor.set();
 		add(bg);
 
-		var levelInfo:FlxText = new FlxText(20, 15, 0, PlayState.SONG.song, 32);
+		var levelInfo:FlxText = new FlxText(20, FlxG.height - 128, 0, PlayState.SONG.song, 32);
 		levelInfo.scrollFactor.set();
 		levelInfo.setFormat(Paths.font("vcr.ttf"), 32);
 		levelInfo.updateHitbox();
@@ -144,9 +144,9 @@ class PauseSubState extends MusicBeatSubstate
 		var charter:String = Std.isOfType(rawCharter, String) ? cast rawCharter : '';
 		var hasArtist:Bool = !~/^\s*$/.match(artist);
 		var hasCharter:Bool = !~/^\s*$/.match(charter);
-		var difficultyY:Float = 15 + 32 + 32;
+		var difficultyY:Float = FlxG.height - 92;
 		var ballsY:Float = 15 + 64 + 32;
-		var metadataText:FlxText = new FlxText(20, 15 + 32, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 32);
+		var metadataText:FlxText = new FlxText(20, FlxG.height - 56, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 32);
 		metadataText.scrollFactor.set();
 		metadataText.setFormat(Paths.font('vcr.ttf'), 32);
 		metadataText.updateHitbox();
@@ -197,7 +197,7 @@ class PauseSubState extends MusicBeatSubstate
 		blueballedTxt.x = FlxG.width - (blueballedTxt.width + 20);
 
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
-		FlxTween.tween(levelInfo, {alpha: 1, y: 20}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
+		FlxTween.tween(levelInfo, {alpha: 1, y: levelInfo.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
 		FlxTween.tween(levelDifficulty, {alpha: 1, y: levelDifficulty.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.6});
 		FlxTween.tween(blueballedTxt, {alpha: 1, y: blueballedTxt.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.75});
 
@@ -230,26 +230,7 @@ class PauseSubState extends MusicBeatSubstate
 		scroll.cameras = cameras;
 		scroll.onPartialScroll.add(delta -> changeSelection(delta, false));
 		scroll.onFullScrollSnap.add(() -> changeSelection(0, true));
-		scroll.onTap.add(() ->
-		{
-			var touch = FlxG.touches.getFirst();
-			if (touch != null)
-			{
-				for (i in 0...grpMenuShit.members.length)
-				{
-					var entry = grpMenuShit.members[i];
-					if (touch.overlaps(entry, entry.camera))
-					{
-						if (i == curSelected)
-							onAccept(menuItems[curSelected]);
-						else
-							changeSelection(i - curSelected, true);
-						return;
-					}
-				}
-			}
-
-		});
+		scroll.onTap.add(() -> onAccept(menuItems[curSelected]));
 		add(scroll);
 		add(button);
 		#end
@@ -655,25 +636,29 @@ class PauseSubState extends MusicBeatSubstate
 		for (i in 0...grpMenuShit.members.length)
 		{
 			var obj:Alphabet = grpMenuShit.members[0];
+			FlxTween.cancelTweensOf(obj);
 			obj.kill();
 			grpMenuShit.remove(obj, true);
 			obj.destroy();
 		}
 		var cutoutSize = MobileScaleMode.gameCutoutSize.x / 2;
 		#if TOUCH_CONTROLS_ALLOWED
-		pauseMenuSpacing = Math.min(105, Math.max(54, (FlxG.height - 190) / Math.max(menuItems.length - 1, 1)));
+		var menuAreaHeight:Float = FlxG.height * 0.68;
+		pauseMenuSpacing = Math.min(100, Math.max(54, menuAreaHeight / Math.max(menuItems.length - 1, 1)));
 		var menuStartX:Float = 150;
-		var menuStartY:Float = 140;
+		var menuStartY:Float = Math.max(75, (menuAreaHeight - ((menuItems.length - 1) * pauseMenuSpacing)) * 0.5 + 55);
 		#else
-		pauseMenuSpacing = 70;
+		pauseMenuSpacing = 120;
 		var menuStartX:Float = Math.max(90, cutoutSize + 90);
-		var menuStartY:Float = FlxG.height * 0.48;
+		var menuStartY:Float = 320;
 		#end
 		for (num => str in menuItems)
 		{
 			var item = new Alphabet(menuStartX, menuStartY, Language.getPhrase('pause_$str', str), true);
 			item.isMenuItem = true;
-			item.distancePerItem.y = pauseMenuSpacing / (1.3 * 120);
+			#if TOUCH_CONTROLS_ALLOWED
+			item.distancePerItem.y = pauseMenuSpacing / 1.3;
+			#end
 			#if TOUCH_CONTROLS_ALLOWED
 			item.changeX = false;
 			item.x = 110;
