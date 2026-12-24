@@ -611,6 +611,7 @@ class PauseSubState extends MusicBeatSubstate
 
 	function changeSelection(delta:Float, usePrecision:Bool = false)
 	{
+		var previousSelection:Int = curSelected;
 		if (usePrecision)
 		{
 			if(delta != 0) FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
@@ -628,7 +629,7 @@ class PauseSubState extends MusicBeatSubstate
 			item.targetY = num - curSelectedPartial;
 			item.alpha = 0.6;
 			#if TOUCH_CONTROLS_ALLOWED
-			if (num == curSelected)
+			if (num == curSelected && curSelected != previousSelection)
 			{
 				FlxTween.cancelTweensOf(item);
 				item.x = 165;
