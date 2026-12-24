@@ -225,7 +225,7 @@ class PauseSubState extends MusicBeatSubstate
 		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 
 		#if TOUCH_CONTROLS_ALLOWED
-		addTouchPad(menuItems.contains('Skip Time') ? 'LEFT_FULL' : 'UP_DOWN', 'A');
+		addTouchPad((menuItems.contains('Skip Time') || PlayState.chartingMode) ? 'LEFT_FULL' : 'UP_DOWN', 'A');
 		addTouchPadCamera();
 
 		var button = new TouchZone(100, 0, FlxG.width - 200, FlxG.height, FlxColor.PURPLE);
