@@ -9,6 +9,7 @@ import flixel.util.FlxStringUtil;
 import flixel.addons.transition.FlxTransitionableState;
 import mikolka.vslice.StickerSubState;
 import flixel.input.touch.FlxTouch;
+import flixel.text.FlxTextAlign;
 
 class PauseSubState extends MusicBeatSubstate
 {
@@ -135,10 +136,10 @@ class PauseSubState extends MusicBeatSubstate
 		bg.scrollFactor.set();
 		add(bg);
 
-		var levelInfo:FlxText = new FlxText(20, FlxG.height - 140, 0, PlayState.SONG.song, 32);
+		var metadataWidth:Float = FlxG.width - Math.max(40, MobileScaleMode.gameCutoutSize.x);
+		var levelInfo:FlxText = new FlxText(20, FlxG.height - 140, metadataWidth, PlayState.SONG.song, 32);
 		levelInfo.scrollFactor.set();
-		levelInfo.setFormat(Paths.font("vcr.ttf"), 24);
-		levelInfo.scale.set(1, 1);
+		levelInfo.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
 		levelInfo.updateHitbox();
 		add(levelInfo);
 
@@ -154,59 +155,52 @@ class PauseSubState extends MusicBeatSubstate
 		levelInfo.y = metadataSongY;
 		var difficultyY:Float = metadataSongY + metadataLineSpacing * 2;
 		var ballsY:Float = metadataSongY + metadataLineSpacing * 3;
-		var metadataText:FlxText = new FlxText(20, metadataSongY + metadataLineSpacing, 0, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 32);
+		var metadataText:FlxText = new FlxText(20, metadataSongY + metadataLineSpacing, metadataWidth, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 32);
 		metadataText.scrollFactor.set();
-		metadataText.setFormat(Paths.font('vcr.ttf'), 32);
-		metadataText.scale.set(1.2, 1.2);
+		metadataText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
 		metadataText.updateHitbox();
 		metadataText.alpha = 0;
-		metadataText.x = FlxG.width - (metadataText.width + 32);
+		metadataText.x = 20;
 		add(metadataText);
 		FlxTween.tween(metadataText, {alpha: 1, y: metadataText.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.45});
 		startMetadataRotation(metadataText, hasArtist ? artist : 'Unknown', hasCharter ? charter : 'Unknown', true);
 
-		var levelDifficulty:FlxText = new FlxText(20, difficultyY, 0,
+		var levelDifficulty:FlxText = new FlxText(20, difficultyY, metadataWidth,
 			Language.getPhrase("pause_difficulty", "Difficulty: {1}", [CoolUtil.FUL(Difficulty.getString())]), 32);
 		levelDifficulty.scrollFactor.set();
-		levelDifficulty.setFormat(Paths.font('vcr.ttf'), 32);
-		levelDifficulty.scale.set(1.2, 1.2);
+		levelDifficulty.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
 		levelDifficulty.updateHitbox();
 		add(levelDifficulty);
 
 		var ballsTxt = inVid ? Language.getPhrase("pause_branding", '{1} Paused',
 			[cutscene_branding]) : Language.getPhrase("blueballed", "{1} Blue Balls", [PlayState.deathCounter]);
-		var blueballedTxt:FlxText = new FlxText(20, ballsY, 0, ballsTxt, 32);
+		var blueballedTxt:FlxText = new FlxText(20, ballsY, metadataWidth, ballsTxt, 32);
 		blueballedTxt.scrollFactor.set();
-		blueballedTxt.setFormat(Paths.font('vcr.ttf'), 32);
-		blueballedTxt.scale.set(1.2, 1.2);
+		blueballedTxt.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
 		blueballedTxt.updateHitbox();
 		add(blueballedTxt);
 
 		pauseMetadataSongY = metadataSongY;
 		pauseMetadataLineSpacing = metadataLineSpacing;
 
-		practiceText = new FlxText(20, metadataSongY - metadataLineSpacing, 0, Language.getPhrase("Practice Mode").toUpperCase(), 32);
+		practiceText = new FlxText(20, metadataSongY - metadataLineSpacing, metadataWidth, Language.getPhrase("Practice Mode").toUpperCase(), 32);
 		practiceText.scrollFactor.set();
-		practiceText.setFormat(Paths.font('vcr.ttf'), 32);
-		practiceText.scale.set(1.2, 1.2);
+		practiceText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
 		practiceText.updateHitbox();
 		practiceText.visible = PlayState.instance.practiceMode;
 		add(practiceText);
 
-		botplayText = new FlxText(20, metadataSongY - metadataLineSpacing, 0, Language.getPhrase("Botplay").toUpperCase(), 32);
+		botplayText = new FlxText(20, metadataSongY - metadataLineSpacing, metadataWidth, Language.getPhrase("Botplay").toUpperCase(), 32);
 		botplayText.scrollFactor.set();
-		botplayText.setFormat(Paths.font('vcr.ttf'), 24);
-		botplayText.scale.set(1.2, 1.2);
+		botplayText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
 		botplayText.updateHitbox();
 		botplayText.visible = PlayState.instance.cpuControlled;
 		add(botplayText);
 		updatePauseModeIndicators();
 
-		var chartingText:FlxText = new FlxText(20, 15 + 101, 0, Language.getPhrase("Charting Mode").toUpperCase(), 24);
+		var chartingText:FlxText = new FlxText(20, 20, metadataWidth, Language.getPhrase("Charting Mode").toUpperCase(), 32);
 		chartingText.scrollFactor.set();
-		chartingText.setFormat(Paths.font('vcr.ttf'), 24);
-		chartingText.x = FlxG.width - (chartingText.width + 20);
-		chartingText.y = 20;
+		chartingText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
 		chartingText.updateHitbox();
 		chartingText.visible = PlayState.chartingMode;
 		add(chartingText);
@@ -215,13 +209,7 @@ class PauseSubState extends MusicBeatSubstate
 		levelDifficulty.alpha = 0;
 		levelInfo.alpha = 0;
 
-		var metadataRightMargin:Float = 32;
-		levelInfo.x = FlxG.width - (levelInfo.width + metadataRightMargin);
-		metadataText.x = FlxG.width - (metadataText.width + metadataRightMargin);
-		levelDifficulty.x = FlxG.width - (levelDifficulty.width + metadataRightMargin);
-		blueballedTxt.x = FlxG.width - (blueballedTxt.width + metadataRightMargin);
-		practiceText.x = FlxG.width - (practiceText.width + metadataRightMargin);
-		botplayText.x = FlxG.width - (botplayText.width + metadataRightMargin);
+		levelInfo.x = metadataText.x = levelDifficulty.x = blueballedTxt.x = practiceText.x = botplayText.x = 20;
 
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
 		FlxTween.tween(levelInfo, {alpha: 1, y: levelInfo.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
@@ -247,50 +235,7 @@ class PauseSubState extends MusicBeatSubstate
 		regenMenu();
 		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 
-		#if TOUCH_CONTROLS_ALLOWED
-		addTouchPad('LEFT_FULL', 'NONE');
-		addTouchPadCamera();
-		configurePauseTouchPad();
-
-
-		#end
-
 		super.create();
-	}
-
-	function configurePauseTouchPad():Void
-	{
-		if (touchPad == null)
-			return;
-
-		var lowerBy:Float = Math.min(70, Math.max(0,
-			FlxG.height - 12 - Math.max(touchPad.buttonLeft.y + touchPad.buttonLeft.height,
-				touchPad.buttonRight.y + touchPad.buttonRight.height)));
-		lowerPauseTouchButton(touchPad.buttonLeft, lowerBy);
-		lowerPauseTouchButton(touchPad.buttonRight, lowerBy);
-		touchPad.buttonLeft.visible = false;
-		touchPad.buttonRight.visible = false;
-		touchPad.buttonLeft.active = false;
-		touchPad.buttonRight.active = false;
-
-		touchPad.buttonUp.visible = false;
-		touchPad.buttonDown.visible = false;
-		touchPad.buttonUp.active = false;
-		touchPad.buttonDown.active = false;
-		touchPad.buttonUp2.visible = false;
-		touchPad.buttonDown2.visible = false;
-		touchPad.buttonUp2.active = false;
-		touchPad.buttonDown2.active = false;
-	}
-
-	function lowerPauseTouchButton(button:mobile.objects.TouchButton, offset:Float):Void
-	{
-		if (button == null || !button.exists || offset <= 0)
-			return;
-
-		button.y += offset;
-		if (button.bounds != null)
-			button.bounds.y += offset;
 	}
 
 	function updatePauseModeIndicators():Void
@@ -320,9 +265,7 @@ class PauseSubState extends MusicBeatSubstate
 			botplayText.y = firstIndicatorY;
 		}
 
-		var rightMargin:Float = 32;
-		practiceText.x = FlxG.width - (practiceText.width + rightMargin);
-		botplayText.x = FlxG.width - (botplayText.width + rightMargin);
+		practiceText.x = botplayText.x = 20;
 	}
 
 	function isTouchOverMenuItem(touch:FlxTouch, item:Alphabet):Bool
@@ -420,7 +363,7 @@ class PauseSubState extends MusicBeatSubstate
 				var nextArtist:Bool = !showArtist;
 				metadataText.text = (nextArtist ? 'Artist: ' + artist : 'Charter: ' + charter);
 				metadataText.updateHitbox();
-				metadataText.x = FlxG.width - (metadataText.width + 20);
+				metadataText.x = 20;
 				metadataRotationTween = FlxTween.tween(metadataText, {alpha: 1}, 0.75, {
 					ease: FlxEase.quartOut,
 					onComplete: function(fadeIn:FlxTween)
@@ -528,14 +471,6 @@ class PauseSubState extends MusicBeatSubstate
 					onAccept(daSelected);
 		}
 
-		#if TOUCH_CONTROLS_ALLOWED
-		if (touchPad == null)
-		{
-			addTouchPad('LEFT_FULL', 'NONE');
-			addTouchPadCamera();
-			configurePauseTouchPad();
-		}
-		#end
 	}
 
 	function onAccept(selectedOption:String)
@@ -834,7 +769,7 @@ class PauseSubState extends MusicBeatSubstate
 		var menuAreaHeight:Float = FlxG.height * 0.66;
 		pauseMenuSpacing = Math.min(105, Math.max(42, menuAreaHeight / Math.max(menuItems.length - 1, 1)));
 		var menuStartX:Float = 150;
-		var menuStartY:Float = Math.max(150, (menuAreaHeight - ((menuItems.length - 1) * pauseMenuSpacing)) * 0.5 + 100);
+		var menuStartY:Float = Math.max(165, (menuAreaHeight - ((menuItems.length - 1) * pauseMenuSpacing)) * 0.5 + 115);
 		#else
 		pauseMenuSpacing = 120;
 		var menuStartX:Float = Math.max(90, cutoutSize + 90);
