@@ -45,10 +45,11 @@ class MusicBeatState extends FlxState
 			touchPad = FlxDestroyUtil.destroy(touchPad);
 		}
 
-		if(tpadCam != null)
+		if (tpadCam != null)
 		{
-			FlxG.cameras.remove(tpadCam);
-			tpadCam = FlxDestroyUtil.destroy(tpadCam);
+			if (FlxG.cameras.list.contains(tpadCam))
+				FlxG.cameras.remove(tpadCam);
+			tpadCam = null;
 		}
 	}
 
@@ -76,10 +77,11 @@ class MusicBeatState extends FlxState
 			hitbox = null;
 		}
 
-		if(camControls != null)
+		if (camControls != null)
 		{
-			FlxG.cameras.remove(camControls);
-			camControls = FlxDestroyUtil.destroy(camControls);
+			if (FlxG.cameras.list.contains(camControls))
+				FlxG.cameras.remove(camControls);
+			camControls = null;
 		}
 	}
 
