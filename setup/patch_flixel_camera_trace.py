@@ -110,4 +110,36 @@ if source_marker not in source:
 else:
     print(f"Caller-level camera tracing already exists in {source_path}.")
 
+
+# Trace every direct camera-removal callsite in the engine source. The stack trace
+# may be empty in release builds, so source path + line number is recorded here.
+callsite_count = 0
+for path in Path("source").rglob("*.hx"):
+    if path == source_path:
+        continue
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    offset = 0
+    patched_lines = []
+    changed = False
+    for line_number, line in enumerate(lines, 1):
+        match = re.match(r"^(?P<indent>[ \\t]*)(?P<call>FlxG\\.cameras\\.remove\\((?P<arg>[^;\\n]*)\\);)", line)
+        if match:
+            indent = match.group("indent")
+            call = match.group("call")
+            arg = match.group("arg").strip()
+            patched_lines.append(
+                indent + 'FlxG.log.warn("[CAMERA-CALLSITE] ' + str(path).replace("\\\\", "/")
+                + ':' + str(line_number) + ' arg=' + arg.replace('"', '\\\\"')
+                + ' camerasBefore=" + FlxG.cameras.list.length);\\n'
+            )
+            callsite_count += 1
+            changed = True
+        patched_lines.append(line)
+        offset += len(line)
+    if changed:
+        path.write_text("".join(patched_lines), encoding="utf-8")
+
+print(f"Installed source callsite tracing for {callsite_count} camera-removal calls.")
+
 print("Precise camera-removal diagnostics installed successfully.")
