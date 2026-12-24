@@ -693,7 +693,7 @@ class PauseSubState extends MusicBeatSubstate
 			item.changeX = false;
 			item.x = 110;
 			item.alpha = 0;
-			FlxTween.tween(item, {x: 150, alpha: 0.6}, 0.32, {ease: FlxEase.expoOut, startDelay: num * 0.035});
+			FlxTween.tween(item, {x: 150, alpha: num == 0 ? 1 : 0.6}, 0.32, {ease: FlxEase.expoOut, startDelay: num * 0.035});
 			#end
 			item.targetY = num;
 			grpMenuShit.add(item);
