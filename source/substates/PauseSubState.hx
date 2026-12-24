@@ -30,6 +30,7 @@ class PauseSubState extends MusicBeatSubstate
 	var difficultyChoices = [];
 	var curSelected:Int = 0;
 	var curSelectedPartial:Float = 0;
+	var pauseMenuSpacing:Float = 105;
 
 	var pauseMusic:FlxSound;
 	var practiceText:FlxText;
@@ -231,8 +232,24 @@ class PauseSubState extends MusicBeatSubstate
 		scroll.onFullScrollSnap.add(() -> changeSelection(0, true));
 		scroll.onTap.add(() ->
 		{
-			var daSelected:String = menuItems[curSelected];
-			onAccept(daSelected);
+			var touch = FlxG.touches.getFirst();
+			if (touch != null)
+			{
+				for (i in 0...grpMenuShit.members.length)
+				{
+					var entry = grpMenuShit.members[i];
+					if (touch.overlaps(entry, entry.camera))
+					{
+						if (i == curSelected)
+							onAccept(menuItems[curSelected]);
+						else
+							changeSelection(i - curSelected, true);
+						return;
+					}
+				}
+			}
+			// Preserve the existing scroll-area tap behavior when no entry was hit.
+			onAccept(menuItems[curSelected]);
 		});
 		add(scroll);
 		add(button);
@@ -534,6 +551,14 @@ class PauseSubState extends MusicBeatSubstate
 		}
 
 		FlxTween.cancelTweensOf(pauseBackground);
+		if (grpMenuShit != null)
+		{
+			for (item in grpMenuShit.members)
+			{
+				FlxTween.cancelTweensOf(item);
+				FlxTween.tween(item, {alpha: 0, x: item.x - 20}, 0.22, {ease: FlxEase.quartInOut});
+			}
+		}
 		FlxTween.tween(pauseBackground, {alpha: 0}, 0.3, {
 			ease: FlxEase.quartInOut,
 			onComplete: function(tween:FlxTween)
@@ -603,6 +628,14 @@ class PauseSubState extends MusicBeatSubstate
 		{
 			item.targetY = num - curSelectedPartial;
 			item.alpha = 0.6;
+			#if TOUCH_CONTROLS_ALLOWED
+			if (num == curSelected)
+			{
+				FlxTween.cancelTweensOf(item);
+				item.x = 165;
+				FlxTween.tween(item, {x: 150}, 0.2, {ease: FlxEase.backInOut});
+			}
+			#end
 			if (num == curSelected)
 			{
 				item.alpha = 1;
@@ -627,10 +660,26 @@ class PauseSubState extends MusicBeatSubstate
 			obj.destroy();
 		}
 		var cutoutSize = MobileScaleMode.gameCutoutSize.x / 2;
+		#if TOUCH_CONTROLS_ALLOWED
+		pauseMenuSpacing = Math.min(105, Math.max(54, (FlxG.height - 190) / Math.max(menuItems.length - 1, 1)));
+		var menuStartX:Float = 150;
+		var menuStartY:Float = 140;
+		#else
+		pauseMenuSpacing = 70;
+		var menuStartX:Float = Math.max(90, cutoutSize + 90);
+		var menuStartY:Float = FlxG.height * 0.48;
+		#end
 		for (num => str in menuItems)
 		{
-			var item = new Alphabet(cutoutSize+90, 320, Language.getPhrase('pause_$str', str), true);
+			var item = new Alphabet(menuStartX, menuStartY, Language.getPhrase('pause_$str', str), true);
 			item.isMenuItem = true;
+			item.distancePerItem.y = pauseMenuSpacing / (1.3 * 120);
+			#if TOUCH_CONTROLS_ALLOWED
+			item.changeX = false;
+			item.x = 110;
+			item.alpha = 0;
+			FlxTween.tween(item, {x: 150, alpha: 0.6}, 0.32, {ease: FlxEase.expoOut, startDelay: num * 0.035});
+			#end
 			item.targetY = num;
 			grpMenuShit.add(item);
 
