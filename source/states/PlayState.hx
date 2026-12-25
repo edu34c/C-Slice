@@ -1718,6 +1718,7 @@ class PlayState extends MusicBeatState
 		FlxG.sound.music.onComplete = finishSong.bind();
 		vocals.play();
 		opponentVocals.play();
+		tracePauseAudioState('song-start-after-play');
 
 		setSongTime(Math.max(0, startOnTime - 500) + Conductor.offset);
 		startOnTime = 0;
@@ -2195,6 +2196,15 @@ var resumeAudioFadeActive:Bool = false;
 static inline var PAUSE_AUDIO_FADE_DURATION:Float = 0.40;
 static inline var RESUME_AUDIO_FADE_DURATION:Float = 0.45;
 
+
+function tracePauseAudioState(stage:String):Void
+{
+	var musicInfo:String = FlxG.sound.music == null ? 'null' : 'vol=' + FlxG.sound.music.volume + ', time=' + FlxG.sound.music.time + ', length=' + FlxG.sound.music.length + ', playing=' + FlxG.sound.music.playing;
+	var vocalsInfo:String = vocals == null ? 'null' : 'vol=' + vocals.volume + ', time=' + vocals.time + ', length=' + vocals.length + ', playing=' + vocals.playing;
+	var opponentInfo:String = opponentVocals == null ? 'null' : 'vol=' + opponentVocals.volume + ', time=' + opponentVocals.time + ', length=' + opponentVocals.length + ', playing=' + opponentVocals.playing;
+	trace('[FadeAudio][' + stage + '] INST {' + musicInfo + '} | BF {' + vocalsInfo + '} | OPP {' + opponentInfo + '}');
+}
+
 public function updatePauseAudioFade(elapsed:Float):Void
 {
 	if (!pauseAudioFadeActive || !paused || FlxG.sound.music == null)
@@ -2213,6 +2223,7 @@ public function updatePauseAudioFade(elapsed:Float):Void
 		FlxG.sound.music.pause();
 		if (vocals != null) vocals.pause();
 		if (opponentVocals != null) opponentVocals.pause();
+		tracePauseAudioState('pause-fade-complete');
 	}
 }
 
@@ -2223,6 +2234,7 @@ public function finishPauseAudioFade():Void
 	if (FlxG.sound.music != null) { FlxG.sound.music.volume = 0; FlxG.sound.music.pause(); }
 	if (vocals != null) { vocals.volume = 0; vocals.pause(); }
 	if (opponentVocals != null) { opponentVocals.volume = 0; opponentVocals.pause(); }
+	tracePauseAudioState('pause-fade-forced-finish');
 }
 
 
@@ -2244,7 +2256,9 @@ override function closeSubState()
 				if (vocals != null) vocals.volume = 0;
 				if (opponentVocals != null) opponentVocals.volume = 0;
 			}
+			tracePauseAudioState('resume-before-resync');
 			resyncVocals();
+			tracePauseAudioState('resume-after-resync');
 			resumeAudioFadeElapsed = 0;
 			resumeAudioFadeActive = ClientPrefs.data.fadeAudio;
 		}
@@ -2378,7 +2392,12 @@ override public function update(elapsed:Float)
 		FlxG.sound.music.volume = pauseMusicTargetVolume * easedProgress;
 		if (vocals != null) vocals.volume = pauseVocalsTargetVolume * easedProgress;
 		if (opponentVocals != null) opponentVocals.volume = pauseOpponentVocalsTargetVolume * easedProgress;
-		if (fadeProgress >= 1) resumeAudioFadeActive = false;
+		if (fadeProgress >= 1)
+		{
+			resumeAudioFadeActive = false;
+			tracePauseAudioState('resume-fade-complete');
+			trace('[FadeAudio][resume-targets] INST=' + pauseMusicTargetVolume + ' | BF=' + pauseVocalsTargetVolume + ' | OPP=' + pauseOpponentVocalsTargetVolume);
+		}
 	}
 
 	if (hasScripts())
@@ -2703,6 +2722,7 @@ function openPauseMenu()
 
 	if (FlxG.sound.music != null)
 	{
+		tracePauseAudioState('pause-before-capture');
 		if (!resumeAudioFadeActive)
 		{
 			pauseMusicTargetVolume = FlxG.sound.music.volume;
@@ -2712,6 +2732,7 @@ function openPauseMenu()
 		pauseMusicStartVolume = FlxG.sound.music.volume;
 		pauseVocalsStartVolume = vocals != null ? vocals.volume : 0;
 		pauseOpponentVocalsStartVolume = opponentVocals != null ? opponentVocals.volume : 0;
+		trace('[FadeAudio][pause-captured-targets] INST=' + pauseMusicTargetVolume + ' | BF=' + pauseVocalsTargetVolume + ' | OPP=' + pauseOpponentVocalsTargetVolume);
 		resumeAudioFadeActive = false;
 		pauseAudioFadeElapsed = 0;
 		pauseAudioFadeActive = ClientPrefs.data.fadeAudio;
