@@ -13,6 +13,7 @@ class OptionsState extends MusicBeatState
 		'Customize Font',
 		'Visuals',
 		'Extras',
+		'Audio Options',
 		'Gameplay',
 		'P-Slice Options',
 		'V-Slice Options',
@@ -46,6 +47,8 @@ class OptionsState extends MusicBeatState
 				openSubState(new options.VisualsSettingsSubState());
 			case 'Extras':
 				openSubState(new options.ExtrasSettingsSubState());
+			case 'Audio Options':
+				openSubState(new options.AudioOptionsSubState());
 			case 'Gameplay':
 				openSubState(new options.GameplaySettingsSubState());
 			case 'Adjust Delay and Combo':
