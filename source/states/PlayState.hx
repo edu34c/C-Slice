@@ -2254,7 +2254,6 @@ override function closeSubState()
 		paused = false;
 
 		callOnScripts('onResume');
-		hidePlayerHoldCovers();
 		resetRPC(startTimer != null && startTimer.finished);
 	}
 
@@ -4559,8 +4558,8 @@ function initializeHoldCovers():Void
 
 	for (lane in 0...4)
 	{
-		grpHoldCovers.add(new HoldCover(opponentStrums.members[lane], camHUD, camGame, camOther));
-		grpHoldCovers.add(new HoldCover(playerStrums.members[lane], camHUD, camGame, camOther));
+		grpHoldCovers.add(new HoldCover(opponentStrums.members[lane], camHUD, camGame, camOther, false));
+		grpHoldCovers.add(new HoldCover(playerStrums.members[lane], camHUD, camGame, camOther, true));
 	}
 }
 
@@ -4580,6 +4579,8 @@ function updateHoldCoverOnNote(note:Note, opponent:Bool):Void
 	if (cover == null)
 		return;
 
+	var sustainHead:Note = note.parent != null ? note.parent : note;
+	var sustainEndTime:Float = sustainHead.strumTime + sustainHead.sustainLength;
 	var animName:String = note.animation != null && note.animation.curAnim != null
 		? note.animation.curAnim.name : '';
 	var isEnd:Bool = animName.endsWith('end');
@@ -4589,12 +4590,12 @@ function updateHoldCoverOnNote(note:Note, opponent:Bool):Void
 		if (isEnd)
 			cover.hideCover();
 		else
-			cover.showHold();
+			cover.showHold(sustainEndTime);
 	}
 	else if (isEnd)
 		cover.showEnd();
 	else
-		cover.showHold();
+		cover.showHold(sustainEndTime);
 }
 
 function hidePlayerHoldCover(lane:Int):Void
