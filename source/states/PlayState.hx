@@ -2322,9 +2322,9 @@ function resyncVocals():Void
 		if (voc == null)
 			continue;
 
-		if (FlxG.sound.music.time < vocals.length)
+		if (FlxG.sound.music.time < voc.length)
 		{
-			voc.time = FlxG.sound.music.time;
+			voc.time = FlxG.sound.music;
 			#if FLX_PITCH voc.pitch = playbackRate; #end
 			voc.play();
 		}
