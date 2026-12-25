@@ -56,6 +56,7 @@ import states.InitState;
 	public var cameraMovementVelocity:Float = 1.5;
 	public var cameraMovementReturnSpeed:Float = 2.5;
 	public var cameraMovementReturnDelay:Float = 0.25;
+	public var fadeAudio:Bool = true;
 	public var hideHud:Bool = false;
 	public var iconBopStyle:String = 'V-Slice';
 
