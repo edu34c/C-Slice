@@ -14,6 +14,9 @@ class HoldCover extends FlxSprite
 	private var coverActive:Bool = false;
 	private var playerSide:Bool;
 	private var trackedSustainEndTime:Float = -1;
+	private var pendingEndTimes:Array<Float> = [];
+	private var pendingEndHeads:Array<Note> = [];
+	private var queuedEndCount:Int = 0;
 	private var fallbackCameras:Array<FlxCamera>;
 	private var gameCamera:FlxCamera;
 	private var otherCamera:FlxCamera;
@@ -109,6 +112,62 @@ class HoldCover extends FlxSprite
 			animation.play('hold', true);
 	}
 
+	/** Queue the release of a sustain without interrupting the active hold loop. */
+	public function queueEnd(sustainEndTime:Float, sustainHead:Note):Void
+	{
+		if (sustainHead == null)
+			return;
+
+		// The same sustain is reported once for each generated tail note.
+		// Track its head so only one release is queued for that sustain.
+		for (head in pendingEndHeads)
+			if (head == sustainHead)
+				return;
+
+		pendingEndHeads.push(sustainHead);
+		pendingEndTimes.push(sustainEndTime);
+	}
+
+	/** Cancel future releases when the player drops the lane early. */
+	public function cancelPendingEnds():Void
+	{
+		var songPosition:Float = Conductor.songPosition;
+		var i:Int = pendingEndTimes.length - 1;
+		while (i >= 0)
+		{
+			// Preserve releases that are already due this frame.
+			if (songPosition < pendingEndTimes[i])
+			{
+				pendingEndTimes.splice(i, 1);
+				pendingEndHeads.splice(i, 1);
+			}
+			i--;
+		}
+	}
+
+	private function updatePendingEnds():Void
+	{
+		var songPosition:Float = Conductor.songPosition;
+		var i:Int = 0;
+		while (i < pendingEndTimes.length)
+		{
+			if (songPosition >= pendingEndTimes[i])
+			{
+				pendingEndTimes.splice(i, 1);
+				pendingEndHeads.splice(i, 1);
+
+				// If two releases are very close, finish the current
+				// animation first instead of silently losing the next one.
+				if (animation.curAnim != null && animation.curAnim.name == 'end')
+					queuedEndCount++;
+				else
+					showEnd();
+			}
+			else
+				i++;
+		}
+	}
+
 	public function showEnd():Void
 	{
 		trackedSustainEndTime = -1;
@@ -140,6 +199,15 @@ class HoldCover extends FlxSprite
 	{
 		if (name == 'end')
 		{
+			if (queuedEndCount > 0)
+			{
+				queuedEndCount--;
+				coverActive = true;
+				visible = true;
+				animation.play('end', true);
+				return;
+			}
+
 			trackedSustainEndTime = -1;
 			coverActive = false;
 			visible = false;
@@ -166,15 +234,15 @@ class HoldCover extends FlxSprite
 		if (cameras != targetCameras)
 			cameras = targetCameras;
 
+		// Release effects have their own persistent sprite. Process them
+		// independently so a later sustain can keep its hold loop visible.
+		updatePendingEnds();
+
 		// Recover a missed final sustain callback using its chart end time.
-		// This keeps active long holds visible and only expires genuinely stale covers.
+		// The main cover simply hides at the real endpoint; the separate
+		// release cover handles the BF "end" animation.
 		if (coverActive && trackedSustainEndTime >= 0 && Conductor.songPosition >= trackedSustainEndTime)
-		{
-			if (playerSide)
-				showEnd();
-			else
-				hideCover();
-		}
+			hideCover();
 
 		setPosition(receptor.x, receptor.y);
 		var opacity:Float = ClientPrefs.data.holdSplashAlpha * receptor.alpha;
@@ -187,6 +255,9 @@ class HoldCover extends FlxSprite
 	{
 		coverActive = false;
 		trackedSustainEndTime = -1;
+		pendingEndTimes = [];
+		pendingEndHeads = [];
+		queuedEndCount = 0;
 		receptor = null;
 		fallbackCameras = null;
 		fallbackCamera = null;
