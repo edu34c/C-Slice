@@ -341,7 +341,7 @@ class PauseSubState extends MusicBeatSubstate
 				var nextArtist:Bool = !showArtist;
 				metadataText.text = (nextArtist ? 'Artist: ' + artist : 'Charter: ' + charter);
 				metadataText.updateHitbox();
-				metadataText.x = 20;
+				metadataText.x = 0;
 				metadataRotationTween = FlxTween.tween(metadataText, {alpha: 1}, 0.75, {
 					ease: FlxEase.quartOut,
 					onComplete: function(fadeIn:FlxTween)
