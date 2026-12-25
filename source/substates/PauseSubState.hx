@@ -240,7 +240,7 @@ class PauseSubState extends MusicBeatSubstate
 		addTouchPad('LEFT_RIGHT', 'NONE');
 		addTouchPadCamera();
 		touchPad.visible = false;
-		touchPad.alpha = Math.max(0.65, ClientPrefs.data.controlsAlpha);
+		touchPad.alpha = FlxMath.bound(ClientPrefs.data.controlsAlpha, 0.65, 1);
 		touchPad.buttonLeft.setPosition(FlxG.width * 0.5 - touchPad.buttonLeft.width - 12, FlxG.height - touchPad.buttonLeft.height - 24);
 		touchPad.buttonRight.setPosition(FlxG.width * 0.5 + 12, FlxG.height - touchPad.buttonRight.height - 24);
 		#end
