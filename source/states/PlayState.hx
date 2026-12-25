@@ -2178,6 +2178,7 @@ override function openSubState(SubState:FlxSubState)
 }
 
 public var canResync:Bool = true;
+public var leavingToOptions:Bool = false;
 
 override function closeSubState()
 {
@@ -2185,7 +2186,8 @@ override function closeSubState()
 	super.closeSubState();
 
 	stagesFunc(function(stage:BaseStage) stage.closeSubState());
-	if (paused)
+	// A state switch from the pause menu must not run the normal resume path.
+	if (paused && !leavingToOptions)
 	{
 		if (FlxG.sound.music != null && !startingSong && canResync)
 		{
