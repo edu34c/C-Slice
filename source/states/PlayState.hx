@@ -2183,6 +2183,9 @@ public var leavingToOptions:Bool = false;
 var pauseMusicTargetVolume:Float = 1;
 var pauseVocalsTargetVolume:Float = 1;
 var pauseOpponentVocalsTargetVolume:Float = 1;
+var pauseMusicStartVolume:Float = 1;
+var pauseVocalsStartVolume:Float = 1;
+var pauseOpponentVocalsStartVolume:Float = 1;
 var pauseAudioFadeElapsed:Float = 0;
 var pauseAudioFadeActive:Bool = false;
 var resumeAudioFadeElapsed:Float = 0;
@@ -2197,9 +2200,10 @@ public function updatePauseAudioFade(elapsed:Float):Void
 
 	pauseAudioFadeElapsed += elapsed;
 	var progress:Float = FlxMath.bound(pauseAudioFadeElapsed / PAUSE_AUDIO_FADE_DURATION, 0, 1);
-	FlxG.sound.music.volume = pauseMusicTargetVolume * (1 - progress);
-	if (vocals != null) vocals.volume = pauseVocalsTargetVolume * (1 - progress);
-	if (opponentVocals != null) opponentVocals.volume = pauseOpponentVocalsTargetVolume * (1 - progress);
+	var easedProgress:Float = progress * progress * (3 - 2 * progress);
+	FlxG.sound.music.volume = pauseMusicStartVolume * (1 - easedProgress);
+	if (vocals != null) vocals.volume = pauseVocalsStartVolume * (1 - easedProgress);
+	if (opponentVocals != null) opponentVocals.volume = pauseOpponentVocalsStartVolume * (1 - easedProgress);
 
 	if (progress >= 1)
 	{
@@ -2362,9 +2366,10 @@ override public function update(elapsed:Float)
 	{
 		resumeAudioFadeElapsed += elapsed;
 		var fadeProgress:Float = FlxMath.bound(resumeAudioFadeElapsed / RESUME_AUDIO_FADE_DURATION, 0, 1);
-		FlxG.sound.music.volume = pauseMusicTargetVolume * fadeProgress;
-		if (vocals != null) vocals.volume = pauseVocalsTargetVolume * fadeProgress;
-		if (opponentVocals != null) opponentVocals.volume = pauseOpponentVocalsTargetVolume * fadeProgress;
+		var easedProgress:Float = fadeProgress * fadeProgress * (3 - 2 * fadeProgress);
+		FlxG.sound.music.volume = pauseMusicTargetVolume * easedProgress;
+		if (vocals != null) vocals.volume = pauseVocalsTargetVolume * easedProgress;
+		if (opponentVocals != null) opponentVocals.volume = pauseOpponentVocalsTargetVolume * easedProgress;
 		if (fadeProgress >= 1) resumeAudioFadeActive = false;
 	}
 
@@ -2690,9 +2695,16 @@ function openPauseMenu()
 
 	if (FlxG.sound.music != null)
 	{
-		pauseMusicTargetVolume = FlxG.sound.music.volume;
-		pauseVocalsTargetVolume = vocals != null ? vocals.volume : 0;
-		pauseOpponentVocalsTargetVolume = opponentVocals != null ? opponentVocals.volume : 0;
+		if (!resumeAudioFadeActive)
+		{
+			pauseMusicTargetVolume = FlxG.sound.music.volume;
+			pauseVocalsTargetVolume = vocals != null ? vocals.volume : 0;
+			pauseOpponentVocalsTargetVolume = opponentVocals != null ? opponentVocals.volume : 0;
+		}
+		pauseMusicStartVolume = FlxG.sound.music.volume;
+		pauseVocalsStartVolume = vocals != null ? vocals.volume : 0;
+		pauseOpponentVocalsStartVolume = opponentVocals != null ? opponentVocals.volume : 0;
+		resumeAudioFadeActive = false;
 		pauseAudioFadeElapsed = 0;
 		pauseAudioFadeActive = true;
 	}
