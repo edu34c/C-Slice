@@ -532,15 +532,15 @@ class PauseSubState extends MusicBeatSubstate
 				}
 				catch (e:haxe.Exception)
 				{
-					trace('ERROR! \${e.message}');
+					trace('ERROR! ${e.message}');
 
 					var errorStr:String = e.message;
 					if (errorStr.startsWith('[lime.utils.Assets] ERROR:'))
 						errorStr = 'Missing file: ' + errorStr.substring(errorStr.indexOf(songLowercase), errorStr.length - 1);
 					else
-						errorStr += '\\n\\n' + e.stack;
+						errorStr += '\n\n' + e.stack;
 
-					missingText.text = 'ERROR WHILE LOADING CHART:\\n$errorStr';
+					missingText.text = 'ERROR WHILE LOADING CHART:\n$errorStr';
 					missingText.screenCenter(Y);
 					missingText.visible = true;
 					missingTextBG.visible = true;
