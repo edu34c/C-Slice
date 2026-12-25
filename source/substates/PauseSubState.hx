@@ -458,7 +458,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		super.update(elapsed);
 
-		if (!isClosing && PlayState.instance != null)
+		if (PlayState.instance != null)
 			PlayState.instance.updatePauseAudioFade(elapsed);
 
 		if (isClosing)
@@ -712,8 +712,6 @@ class PauseSubState extends MusicBeatSubstate
 
 		isClosing = true;
 		specialAction = action;
-		if (action == RESUME && PlayState.instance != null)
-			PlayState.instance.prepareResumeAudioFade();
 
 		if (PlayState.instance != null)
 			PlayState.instance.persistentDraw = true;
