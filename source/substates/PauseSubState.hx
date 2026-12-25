@@ -136,8 +136,8 @@ class PauseSubState extends MusicBeatSubstate
 		add(bg);
 
 		var metadataRightInset:Float = Math.max(40, MobileScaleMode.gameCutoutSize.x);
-		var metadataWidth:Float = FlxG.width - metadataTextX - metadataRightInset;
 		var metadataTextX:Float = 20;
+		var metadataWidth:Float = FlxG.width - metadataTextX - metadataRightInset;
 		var levelInfo:FlxText = new FlxText(metadataTextX, FlxG.height - 140, metadataWidth, PlayState.SONG.song, 32);
 		levelInfo.scrollFactor.set();
 		levelInfo.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
