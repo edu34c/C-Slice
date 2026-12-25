@@ -2190,8 +2190,8 @@ var pauseAudioFadeElapsed:Float = 0;
 var pauseAudioFadeActive:Bool = false;
 var resumeAudioFadeElapsed:Float = 0;
 var resumeAudioFadeActive:Bool = false;
-static inline var PAUSE_AUDIO_FADE_DURATION:Float = 0.24;
-static inline var RESUME_AUDIO_FADE_DURATION:Float = 0.28;
+static inline var PAUSE_AUDIO_FADE_DURATION:Float = 0.35;
+static inline var RESUME_AUDIO_FADE_DURATION:Float = 0.40;
 
 public function updatePauseAudioFade(elapsed:Float):Void
 {
@@ -2236,12 +2236,15 @@ override function closeSubState()
 		if (FlxG.sound.music != null && !startingSong && canResync)
 		{
 			pauseAudioFadeActive = false;
-			FlxG.sound.music.volume = 0;
-			if (vocals != null) vocals.volume = 0;
-			if (opponentVocals != null) opponentVocals.volume = 0;
+			if (ClientPrefs.data.fadeAudio)
+			{
+				FlxG.sound.music.volume = 0;
+				if (vocals != null) vocals.volume = 0;
+				if (opponentVocals != null) opponentVocals.volume = 0;
+			}
 			resyncVocals();
 			resumeAudioFadeElapsed = 0;
-			resumeAudioFadeActive = true;
+			resumeAudioFadeActive = ClientPrefs.data.fadeAudio;
 		}
 		FlxTimer.globalManager.forEach(function(tmr:FlxTimer) if (!tmr.finished)
 			tmr.active = true);
@@ -2314,7 +2317,10 @@ function resyncVocals():Void
 	var checkVocals = [vocals, opponentVocals];
 	for (voc in checkVocals)
 	{
-		if (FlxG.sound.music.time < vocals.length)
+		if (voc == null)
+			continue;
+
+		if (FlxG.sound.music.time < voc.length)
 		{
 			voc.time = FlxG.sound.music.time;
 			#if FLX_PITCH voc.pitch = playbackRate; #end
@@ -2706,7 +2712,13 @@ function openPauseMenu()
 		pauseOpponentVocalsStartVolume = opponentVocals != null ? opponentVocals.volume : 0;
 		resumeAudioFadeActive = false;
 		pauseAudioFadeElapsed = 0;
-		pauseAudioFadeActive = true;
+		pauseAudioFadeActive = ClientPrefs.data.fadeAudio;
+		if (!ClientPrefs.data.fadeAudio)
+		{
+			FlxG.sound.music.pause();
+			if (vocals != null) vocals.pause();
+			if (opponentVocals != null) opponentVocals.pause();
+		}
 	}
 	if (!cpuControlled)
 	{
@@ -4406,6 +4418,10 @@ public function goodNoteHit(note:Note):Void
 		return;
 	if (cpuControlled && note.ignoreNote)
 		return;
+
+	// Restore the instrumental vocal track on the next player note, even if a mod script intercepts the hit.
+	if (vocals != null)
+		vocals.volume = 1;
 
 	var isSus:Bool = note.isSustainNote; // GET OUT OF MY HEAD, GET OUT OF MY HEAD, GET OUT OF MY HEAD
 	var leData:Int = Math.round(Math.abs(note.noteData));
