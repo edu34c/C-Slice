@@ -397,6 +397,7 @@ class PauseSubState extends MusicBeatSubstate
 				if (PlayState.instance != null)
 				{
 					PlayState.instance.leavingToOptions = true;
+					PlayState.instance.finishPauseAudioFade();
 					PlayState.instance.vocals.pause();
 					PlayState.instance.opponentVocals.pause();
 				}
@@ -456,6 +457,9 @@ class PauseSubState extends MusicBeatSubstate
 			pauseMusic.volume += 0.01 * elapsed;
 
 		super.update(elapsed);
+
+		if (!isClosing && PlayState.instance != null)
+			PlayState.instance.updatePauseAudioFade(elapsed);
 
 		if (isClosing)
 			return;
@@ -708,6 +712,8 @@ class PauseSubState extends MusicBeatSubstate
 
 		isClosing = true;
 		specialAction = action;
+		if (action == RESUME && PlayState.instance != null)
+			PlayState.instance.prepareResumeAudioFade();
 
 		if (PlayState.instance != null)
 			PlayState.instance.persistentDraw = true;
