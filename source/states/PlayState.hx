@@ -2324,7 +2324,7 @@ function resyncVocals():Void
 
 		if (FlxG.sound.music.time < voc.length)
 		{
-			voc.time = FlxG.sound.music;
+			voc.time = FlxG.sound.music.time;
 			#if FLX_PITCH voc.pitch = playbackRate; #end
 			voc.play();
 		}
