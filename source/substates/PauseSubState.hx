@@ -232,13 +232,15 @@ class PauseSubState extends MusicBeatSubstate
 		if (!inVid)
 		{
 			pauseOptionsIcon = new FlxSprite().loadGraphic(Paths.image('IconOptionsPause'));
-			pauseOptionsIcon.setGraphicSize(Std.int(pauseOptionsIcon.width * 0.45));
+			pauseOptionsIcon.setGraphicSize(Std.int(pauseOptionsIcon.width * 0.40));
 			pauseOptionsIcon.updateHitbox();
 			pauseOptionsIcon.x = FlxG.camera.width - Math.max(24, MobileScaleMode.gameNotchSize.x) - pauseOptionsIcon.width;
-			pauseOptionsIcon.y = 20;
+			pauseOptionsIcon.y = -pauseOptionsIcon.height - 12;
+			pauseOptionsIcon.alpha = 0;
 			pauseOptionsIcon.scrollFactor.set();
 			pauseOptionsIcon.antialiasing = ClientPrefs.data.antialiasing;
 			add(pauseOptionsIcon);
+			FlxTween.tween(pauseOptionsIcon, {y: 20, alpha: 1}, 0.7, {ease: FlxEase.bounceOut});
 		}
 
 		blueballedTxt.alpha = 0;
@@ -379,8 +381,15 @@ class PauseSubState extends MusicBeatSubstate
 			return;
 
 		isClosing = true;
-		options.OptionsState.onPlayState = true;
-		MusicBeatState.switchState(new options.OptionsState());
+		FlxTween.cancelTweensOf(pauseOptionsIcon);
+		FlxTween.tween(pauseOptionsIcon, {alpha: 0}, 0.22, {
+			ease: FlxEase.quartOut,
+			onComplete: function(tween:FlxTween)
+			{
+				options.OptionsState.onPlayState = true;
+				MusicBeatState.switchState(new options.OptionsState());
+			}
+		});
 	}
 
 	var metadataRotationTween:FlxTween;
