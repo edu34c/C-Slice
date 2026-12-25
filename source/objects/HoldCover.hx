@@ -128,17 +128,6 @@ class HoldCover extends FlxSprite
 			animation.play('hold', true);
 	}
 
-	/** Clear a release animation interrupted by gameplay pause. */
-	public function clearEndAnimation():Void
-	{
-		if (animation.curAnim == null || animation.curAnim.name != 'end')
-			return;
-
-		coverActive = false;
-		visible = false;
-		animation.play('hold', true);
-	}
-
 	private function onAnimationFinished(name:String):Void
 	{
 		if (name == 'end')
