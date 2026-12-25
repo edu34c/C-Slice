@@ -2219,15 +2219,6 @@ public function finishPauseAudioFade():Void
 	if (opponentVocals != null) { opponentVocals.volume = 0; opponentVocals.pause(); }
 }
 
-public function prepareResumeAudioFade():Void
-{
-	if (startingSong || !canResync || FlxG.sound.music == null) return;
-	resumeAudioFadeElapsed = 0;
-	resumeAudioFadeActive = false;
-	FlxG.sound.music.volume = 0;
-	if (vocals != null) vocals.volume = 0;
-	if (opponentVocals != null) opponentVocals.volume = 0;
-}
 
 override function closeSubState()
 {
@@ -2699,14 +2690,11 @@ function openPauseMenu()
 
 	if (FlxG.sound.music != null)
 	{
-		if (FlxG.sound.music != null)
-		{
-			pauseMusicTargetVolume = FlxG.sound.music.volume;
-			pauseVocalsTargetVolume = vocals != null ? vocals.volume : 0;
-			pauseOpponentVocalsTargetVolume = opponentVocals != null ? opponentVocals.volume : 0;
-			pauseAudioFadeElapsed = 0;
-			pauseAudioFadeActive = true;
-		}
+		pauseMusicTargetVolume = FlxG.sound.music.volume;
+		pauseVocalsTargetVolume = vocals != null ? vocals.volume : 0;
+		pauseOpponentVocalsTargetVolume = opponentVocals != null ? opponentVocals.volume : 0;
+		pauseAudioFadeElapsed = 0;
+		pauseAudioFadeActive = true;
 	}
 	if (!cpuControlled)
 	{
