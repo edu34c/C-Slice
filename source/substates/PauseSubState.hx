@@ -849,7 +849,9 @@ class PauseSubState extends MusicBeatSubstate
 		var pauseMenuXOffset:Float = (FlxG.width / FlxG.height <= 1.9) ? 24 : 0;
 		var menuStartX:Float = 150 - pauseMenuXOffset;
 		var menuBottomAnchor:Float = menuAreaHeight + 115;
-		var menuStartY:Float = menuBottomAnchor - ((menuItems == difficultyChoices ? menuItemsOG.length : menuItems.length) - 1) * pauseMenuSpacing;
+		var hasMoreThanFourDifficulties:Bool = menuItems == difficultyChoices && difficultyChoiceIndices.length > 4;
+		var menuAnchorCount:Int = hasMoreThanFourDifficulties ? menuItems.length : (menuItems == difficultyChoices ? menuItemsOG.length : menuItems.length);
+		var menuStartY:Float = menuBottomAnchor - (menuAnchorCount - 1) * pauseMenuSpacing;
 		#else
 		pauseMenuSpacing = 120;
 		var menuStartX:Float = Math.max(90, cutoutSize + 90);
