@@ -156,6 +156,7 @@ class PlayState extends MusicBeatState
 	public var playerStrums:FlxTypedGroup<StrumNote> = new FlxTypedGroup<StrumNote>();
 	public var grpNoteSplashes:FlxTypedGroup<NoteSplash> = new FlxTypedGroup<NoteSplash>();
 	public var grpHoldCovers:FlxTypedGroup<HoldCover> = new FlxTypedGroup<HoldCover>();
+	public var grpHoldCoverEnds:FlxTypedGroup<HoldCover> = new FlxTypedGroup<HoldCover>();
 
 	public var camZooming:Bool = false;
 	public var camZoomingMult:Float = 1;
@@ -567,6 +568,7 @@ class PlayState extends MusicBeatState
 
 		noteGroup.add(grpNoteSplashes);
 		noteGroup.add(grpHoldCovers);
+		noteGroup.add(grpHoldCoverEnds);
 
 		camFollow = new FlxObject();
 		camFollow.setPosition(camPos.x, camPos.y);
@@ -4553,13 +4555,18 @@ public function invalidateNote(note:Note):Void
 /** Build the eight lane/side covers once per song. No note-time sprite or shader allocations. */
 function initializeHoldCovers():Void
 {
-	if (ClientPrefs.data.holdSkin == 'None' || ClientPrefs.data.holdSplashAlpha <= 0 || grpHoldCovers.length > 0)
+	if (ClientPrefs.data.holdSkin == 'None' || ClientPrefs.data.holdSplashAlpha <= 0
+		|| grpHoldCovers.length > 0 || grpHoldCoverEnds.length > 0)
 		return;
 
 	for (lane in 0...4)
 	{
 		grpHoldCovers.add(new HoldCover(opponentStrums.members[lane], camHUD, camGame, camOther, false));
 		grpHoldCovers.add(new HoldCover(playerStrums.members[lane], camHUD, camGame, camOther, true));
+
+		// Keep the player hold loop separate from its release animation.
+		// This lets an earlier sustain end while a later one is still holding.
+		grpHoldCoverEnds.add(new HoldCover(playerStrums.members[lane], camHUD, camGame, camOther, true));
 	}
 }
 
@@ -4590,12 +4597,15 @@ function updateHoldCoverOnNote(note:Note, opponent:Bool):Void
 	// instead of expiring at the raw, unrounded sustainLength.
 	var finalTailDuration:Float = finalTail.strumTime - previousTail.strumTime;
 	var sustainEndTime:Float = finalTail.strumTime + finalTailDuration;
-	// Keep the cover in its hold loop for the entire sustain, including
-	// the final holdend segment. V-Slice ends the cover when the SustainTrail
-	// itself reaches zero remaining length, not when the tail note is judged.
-	// The persistent cover's tracked end time provides that same lifecycle:
-	// BF plays "end" once; the opponent simply hides at the actual endpoint.
+	// Keep the main cover in its hold loop through the final tail segment.
+	// Its tracked time still uses the real final-tail extent.
 	cover.showHold(sustainEndTime);
+
+	// Queue one independent release effect per sustain head. The end sprite
+	// is persistent per lane, so adjacent sustains can release without
+	// replacing the hold animation that belongs to the next sustain.
+	if (!opponent && lane < grpHoldCoverEnds.length)
+		grpHoldCoverEnds.members[lane].queueEnd(sustainEndTime, sustainHead);
 }
 
 function hidePlayerHoldCover(lane:Int):Void
@@ -4604,6 +4614,8 @@ function hidePlayerHoldCover(lane:Int):Void
 		return;
 
 	grpHoldCovers.members[lane * 2 + 1].hideCover();
+	if (lane < grpHoldCoverEnds.length)
+		grpHoldCoverEnds.members[lane].cancelPendingEnds();
 }
 
 function hidePlayerHoldCovers():Void
@@ -4612,7 +4624,11 @@ function hidePlayerHoldCovers():Void
 		return;
 
 	for (lane in 0...4)
+	{
 		grpHoldCovers.members[lane * 2 + 1].hideCover();
+		if (lane < grpHoldCoverEnds.length)
+			grpHoldCoverEnds.members[lane].cancelPendingEnds();
+	}
 }
 
 public function spawnNoteSplashOnNote(note:Note)
