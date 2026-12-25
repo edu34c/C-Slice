@@ -4580,7 +4580,16 @@ function updateHoldCoverOnNote(note:Note, opponent:Bool):Void
 		return;
 
 	var sustainHead:Note = note.parent != null ? note.parent : note;
-	var sustainEndTime:Float = sustainHead.strumTime + sustainHead.sustainLength;
+	var sustainTail:Array<Note> = sustainHead.tail;
+	var lastTailIndex:Int = sustainTail.length - 1;
+	var finalTail:Note = sustainTail[lastTailIndex];
+	var previousTail:Note = sustainTail[lastTailIndex - 1];
+
+	// Each generated tail segment occupies the same real chart-time interval
+	// as the spacing between the final two segments. Include that final piece
+	// instead of expiring at the raw, unrounded sustainLength.
+	var finalTailDuration:Float = finalTail.strumTime - previousTail.strumTime;
+	var sustainEndTime:Float = finalTail.strumTime + finalTailDuration;
 	var animName:String = note.animation != null && note.animation.curAnim != null
 		? note.animation.curAnim.name : '';
 	var isEnd:Bool = animName.endsWith('end');
