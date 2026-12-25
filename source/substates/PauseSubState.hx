@@ -392,10 +392,18 @@ class PauseSubState extends MusicBeatSubstate
 				if (!isClosing)
 					return;
 
-				// Chart Editor may leave its instrumental as the global music track.
-				// Pause it before entering Options so editor audio cannot leak into the menu.
+				// Prevent PlayState.closeSubState() from resuming gameplay audio
+				// while this pause menu is being replaced by Options.
+				if (PlayState.instance != null)
+				{
+					PlayState.instance.leavingToOptions = true;
+					PlayState.instance.vocals.pause();
+					PlayState.instance.opponentVocals.pause();
+				}
 				if (FlxG.sound != null && FlxG.sound.music != null)
 					FlxG.sound.music.pause();
+				if (pauseMusic != null)
+					pauseMusic.stop();
 
 				options.OptionsState.onPlayState = true;
 				MusicBeatState.switchState(new options.OptionsState());
@@ -718,6 +726,11 @@ class PauseSubState extends MusicBeatSubstate
 				FlxTween.cancelTweensOf(item);
 				FlxTween.tween(item, {alpha: 0, x: item.x - 20}, 0.22, {ease: FlxEase.quartInOut});
 			}
+		}
+		if (action == RESUME && pauseOptionsIcon != null && pauseOptionsIcon.exists)
+		{
+			FlxTween.cancelTweensOf(pauseOptionsIcon);
+			FlxTween.tween(pauseOptionsIcon, {y: -pauseOptionsIcon.height - 12, alpha: 0}, 0.3, {ease: FlxEase.quartInOut});
 		}
 		FlxTween.tween(pauseBackground, {alpha: 0}, 0.3, {
 			ease: FlxEase.quartInOut,
