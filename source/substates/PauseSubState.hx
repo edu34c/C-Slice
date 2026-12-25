@@ -136,7 +136,7 @@ class PauseSubState extends MusicBeatSubstate
 		add(bg);
 
 		var metadataRightInset:Float = Math.max(40, MobileScaleMode.gameCutoutSize.x);
-		var metadataWidth:Float = FlxG.camera.width - metadataRightInset;
+		var metadataWidth:Float = FlxG.width - metadataTextX - metadataRightInset;
 		var metadataTextX:Float = 20;
 		var levelInfo:FlxText = new FlxText(metadataTextX, FlxG.height - 140, metadataWidth, PlayState.SONG.song, 32);
 		levelInfo.scrollFactor.set();
@@ -748,7 +748,7 @@ class PauseSubState extends MusicBeatSubstate
 		var pauseMenuXOffset:Float = (FlxG.width / FlxG.height <= 1.9) ? 24 : 0;
 		var menuStartX:Float = 150 - pauseMenuXOffset;
 		var menuBottomAnchor:Float = menuAreaHeight + 115;
-		var menuStartY:Float = menuBottomAnchor - ((menuItems.length - 1) * pauseMenuSpacing);
+		var menuStartY:Float = menuBottomAnchor - ((menuItems == difficultyChoices ? menuItemsOG.length : menuItems.length) - 1) * pauseMenuSpacing;
 		#else
 		pauseMenuSpacing = 120;
 		var menuStartX:Float = Math.max(90, cutoutSize + 90);
