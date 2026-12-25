@@ -36,6 +36,8 @@ class PauseSubState extends MusicBeatSubstate
 	var pauseMenuSpacing:Float = 105;
 	var touchPressedIndex:Int = -1;
 	var touchPressedID:Int = -1;
+	var touchPressedSettings:Bool = false;
+	var pauseOptionsIcon:FlxSprite;
 
 	var pauseMusic:FlxSound;
 	var practiceText:FlxText;
@@ -220,12 +222,24 @@ class PauseSubState extends MusicBeatSubstate
 		add(botplayText);
 		updatePauseModeIndicators();
 
-		var chartingText:FlxText = new FlxText(metadataTextX, 20, metadataWidth, Language.getPhrase("Charting Mode").toUpperCase(), 32);
+		var chartingText:FlxText = new FlxText(20, 20, FlxG.camera.width - 40, Language.getPhrase("Charting Mode").toUpperCase(), 32);
 		chartingText.scrollFactor.set();
-		chartingText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
+		chartingText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.CENTER);
 		chartingText.updateHitbox();
 		chartingText.visible = PlayState.chartingMode;
 		add(chartingText);
+
+		if (!inVid)
+		{
+			pauseOptionsIcon = new FlxSprite().loadGraphic(Paths.image('IconOptionsPause'));
+			pauseOptionsIcon.setGraphicSize(Std.int(pauseOptionsIcon.width * 0.45));
+			pauseOptionsIcon.updateHitbox();
+			pauseOptionsIcon.x = FlxG.camera.width - Math.max(24, MobileScaleMode.gameNotchSize.x) - pauseOptionsIcon.width;
+			pauseOptionsIcon.y = 20;
+			pauseOptionsIcon.scrollFactor.set();
+			pauseOptionsIcon.antialiasing = ClientPrefs.data.antialiasing;
+			add(pauseOptionsIcon);
+		}
 
 		blueballedTxt.alpha = 0;
 		levelDifficulty.alpha = 0;
@@ -312,24 +326,34 @@ class PauseSubState extends MusicBeatSubstate
 	function handlePauseTouch():Void
 	{
 		#if TOUCH_CONTROLS_ALLOWED
+		var menuCamera:FlxCamera = (cameras != null && cameras.length > 0) ? cameras[0] : FlxG.camera;
 		for (touch in FlxG.touches.list)
 		{
 			if (touch.justPressed && touchPressedID == -1)
 			{
 				touchPressedID = touch.touchPointID;
 				touchPressedIndex = -1;
-				for (i in 0...grpMenuShit.members.length)
+				touchPressedSettings = pauseOptionsIcon != null && pauseOptionsIcon.visible && touch.overlaps(pauseOptionsIcon, menuCamera);
+				if (!touchPressedSettings)
 				{
-					if (isTouchOverMenuItem(touch, grpMenuShit.members[i]))
+					for (i in 0...grpMenuShit.members.length)
 					{
-						touchPressedIndex = i;
-						break;
+						if (isTouchOverMenuItem(touch, grpMenuShit.members[i]))
+						{
+							touchPressedIndex = i;
+							break;
+						}
 					}
 				}
 			}
 			else if (touch.justReleased && touch.touchPointID == touchPressedID)
 			{
-				if (touchPressedIndex >= 0 && touchPressedIndex < grpMenuShit.members.length)
+				if (touchPressedSettings)
+				{
+					if (pauseOptionsIcon != null && pauseOptionsIcon.visible && touch.overlaps(pauseOptionsIcon, menuCamera))
+						openPauseOptions();
+				}
+				else if (touchPressedIndex >= 0 && touchPressedIndex < grpMenuShit.members.length)
 				{
 					var index:Int = touchPressedIndex;
 					if (isTouchOverMenuItem(touch, grpMenuShit.members[index]))
@@ -341,11 +365,22 @@ class PauseSubState extends MusicBeatSubstate
 					}
 				}
 
+				touchPressedSettings = false;
 				touchPressedIndex = -1;
 				touchPressedID = -1;
 			}
 		}
 		#end
+	}
+
+	function openPauseOptions():Void
+	{
+		if (isClosing || cantUnpause > 0 || inVid)
+			return;
+
+		isClosing = true;
+		options.OptionsState.onPlayState = true;
+		MusicBeatState.switchState(new options.OptionsState());
 	}
 
 	var metadataRotationTween:FlxTween;
