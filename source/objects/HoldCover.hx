@@ -12,6 +12,8 @@ class HoldCover extends FlxSprite
 	private var palette:RGBPalette;
 	private var pixelStage:Bool;
 	private var coverActive:Bool = false;
+	private var playerSide:Bool;
+	private var trackedSustainEndTime:Float = -1;
 	private var fallbackCameras:Array<FlxCamera>;
 	private var gameCamera:FlxCamera;
 	private var otherCamera:FlxCamera;
@@ -47,10 +49,11 @@ class HoldCover extends FlxSprite
 
 	private var fallbackCamera:FlxCamera;
 
-	public function new(receptor:StrumNote, hudCamera:FlxCamera, gameCamera:FlxCamera, otherCamera:FlxCamera)
+	public function new(receptor:StrumNote, hudCamera:FlxCamera, gameCamera:FlxCamera, otherCamera:FlxCamera, playerSide:Bool)
 	{
 		super();
 		this.receptor = receptor;
+		this.playerSide = playerSide;
 		this.gameCamera = gameCamera;
 		this.otherCamera = otherCamera;
 		this.fallbackCamera = hudCamera;
@@ -95,8 +98,11 @@ class HoldCover extends FlxSprite
 		scrollFactor.set();
 	}
 
-	public function showHold():Void
+	public function showHold(sustainEndTime:Float):Void
 	{
+		// Keep the latest known end time for this lane without allocating per sustain.
+		if (sustainEndTime > trackedSustainEndTime)
+			trackedSustainEndTime = sustainEndTime;
 		coverActive = true;
 		visible = true;
 		if (animation.curAnim == null || animation.curAnim.name != 'hold')
@@ -105,6 +111,7 @@ class HoldCover extends FlxSprite
 
 	public function showEnd():Void
 	{
+		trackedSustainEndTime = -1;
 		coverActive = true;
 		visible = true;
 		if (animation.curAnim == null || animation.curAnim.name != 'end')
@@ -122,6 +129,7 @@ class HoldCover extends FlxSprite
 			return;
 		}
 
+		trackedSustainEndTime = -1;
 		coverActive = false;
 		visible = false;
 		if (animation.curAnim == null || animation.curAnim.name != 'hold')
@@ -132,6 +140,7 @@ class HoldCover extends FlxSprite
 	{
 		if (name == 'end')
 		{
+			trackedSustainEndTime = -1;
 			coverActive = false;
 			visible = false;
 			animation.play('hold', true);
@@ -157,6 +166,16 @@ class HoldCover extends FlxSprite
 		if (cameras != targetCameras)
 			cameras = targetCameras;
 
+		// Recover a missed final sustain callback using its chart end time.
+		// This keeps active long holds visible and only expires genuinely stale covers.
+		if (coverActive && trackedSustainEndTime >= 0 && Conductor.songPosition >= trackedSustainEndTime)
+		{
+			if (playerSide)
+				showEnd();
+			else
+				hideCover();
+		}
+
 		setPosition(receptor.x, receptor.y);
 		var opacity:Float = ClientPrefs.data.holdSplashAlpha * receptor.alpha;
 		alpha = opacity;
@@ -167,6 +186,7 @@ class HoldCover extends FlxSprite
 	override public function destroy():Void
 	{
 		coverActive = false;
+		trackedSustainEndTime = -1;
 		receptor = null;
 		fallbackCameras = null;
 		fallbackCamera = null;
