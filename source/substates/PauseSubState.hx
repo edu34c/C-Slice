@@ -232,7 +232,7 @@ class PauseSubState extends MusicBeatSubstate
 		if (!inVid)
 		{
 			pauseOptionsIcon = new FlxSprite().loadGraphic(Paths.image('IconOptionsPause'));
-			pauseOptionsIcon.setGraphicSize(Std.int(pauseOptionsIcon.width * 0.40));
+			pauseOptionsIcon.setGraphicSize(Std.int(pauseOptionsIcon.width * 0.35));
 			pauseOptionsIcon.updateHitbox();
 			pauseOptionsIcon.x = FlxG.camera.width - Math.max(24, MobileScaleMode.gameNotchSize.x) - pauseOptionsIcon.width;
 			pauseOptionsIcon.y = -pauseOptionsIcon.height - 12;
@@ -240,7 +240,7 @@ class PauseSubState extends MusicBeatSubstate
 			pauseOptionsIcon.scrollFactor.set();
 			pauseOptionsIcon.antialiasing = ClientPrefs.data.antialiasing;
 			add(pauseOptionsIcon);
-			FlxTween.tween(pauseOptionsIcon, {y: 20, alpha: 1}, 0.7, {ease: FlxEase.bounceOut});
+			FlxTween.tween(pauseOptionsIcon, {y: 20, alpha: 1}, 0.7, {ease: FlxEase.backOut});
 		}
 
 		blueballedTxt.alpha = 0;
@@ -380,12 +380,23 @@ class PauseSubState extends MusicBeatSubstate
 		if (isClosing || cantUnpause > 0 || inVid)
 			return;
 
+		if (pauseOptionsIcon == null || !pauseOptionsIcon.exists)
+			return;
+
 		isClosing = true;
 		FlxTween.cancelTweensOf(pauseOptionsIcon);
 		FlxTween.tween(pauseOptionsIcon, {alpha: 0}, 0.22, {
 			ease: FlxEase.quartOut,
 			onComplete: function(tween:FlxTween)
 			{
+				if (!isClosing)
+					return;
+
+				// Chart Editor may leave its instrumental as the global music track.
+				// Pause it before entering Options so editor audio cannot leak into the menu.
+				if (FlxG.sound != null && FlxG.sound.music != null)
+					FlxG.sound.music.pause();
+
 				options.OptionsState.onPlayState = true;
 				MusicBeatState.switchState(new options.OptionsState());
 			}
