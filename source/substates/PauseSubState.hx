@@ -1,6 +1,7 @@
 package substates;
 
 import mikolka.funkin.custom.mobile.MobileScaleMode;
+import mikolka.funkin.custom.NativeFileSystem;
 import mikolka.vslice.freeplay.FreeplayState;
 import backend.WeekData;
 import backend.Highscore;
@@ -28,7 +29,8 @@ class PauseSubState extends MusicBeatSubstate
 		'Change Difficulty',
 		'Exit to menu'
 	];
-	var difficultyChoices = [];
+	var difficultyChoices:Array<String> = [];
+	var difficultyChoiceIndices:Array<Int> = [];
 	var curSelected:Int = 0;
 	var curSelectedPartial:Float = 0;
 	var pauseMenuSpacing:Float = 105;
@@ -79,9 +81,6 @@ class PauseSubState extends MusicBeatSubstate
 	override function create()
 	{
 		controls.isInSubstate = true;
-		if (Difficulty.list.length < 2)
-			menuItemsOG.remove('Change Difficulty'); // No need to change difficulty if there is only one!
-
 		if (PlayState.chartingMode)
 		{
 			menuItemsOG.insert(3, 'Charting Options');
@@ -104,10 +103,31 @@ class PauseSubState extends MusicBeatSubstate
 		else
 			menuItems = menuItemsOG;
 
-		for (i in 0...Difficulty.list.length)
+		if (!inVid && PlayState.SONG != null)
 		{
-			var diff:String = Difficulty.getString(i);
-			difficultyChoices.push(diff);
+			var songLowercase:String = Paths.formatToSongPath(PlayState.SONG.song);
+			var useErect:Bool = FreeplayMeta.getMeta(songLowercase).allowErectVariants;
+
+			for (i in 0...Difficulty.list.length)
+			{
+				var diff:String = Difficulty.getString(i);
+				var chartSongName:String = songLowercase;
+
+				if (useErect)
+				{
+					if (chartSongName.endsWith("-erect") && diff != "Erect" && diff != "Nightmare")
+						chartSongName = chartSongName.substring(0, chartSongName.length - "-erect".length);
+					else if (!chartSongName.endsWith("-erect") && (diff == "Erect" || diff == "Nightmare"))
+						chartSongName += "-erect";
+				}
+
+				var chartName:String = Highscore.formatSong(chartSongName, i);
+				if (NativeFileSystem.exists(Paths.json('$chartSongName/$chartName')))
+				{
+					difficultyChoices.push(diff);
+					difficultyChoiceIndices.push(i);
+				}
+			}
 		}
 		difficultyChoices.push('BACK');
 
@@ -135,9 +155,9 @@ class PauseSubState extends MusicBeatSubstate
 		bg.scrollFactor.set();
 		add(bg);
 
-		var metadataRightInset:Float = Math.max(40, MobileScaleMode.gameCutoutSize.x);
+		var metadataRightInset:Float = Math.max(40, MobileScaleMode.gameNotchSize.x);
 		var metadataTextX:Float = 20;
-		var metadataWidth:Float = FlxG.width - metadataTextX - metadataRightInset;
+		var metadataWidth:Float = FlxG.camera.width - metadataRightInset;
 		var levelInfo:FlxText = new FlxText(metadataTextX, FlxG.height - 140, metadataWidth, PlayState.SONG.song, 32);
 		levelInfo.scrollFactor.set();
 		levelInfo.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -474,26 +494,35 @@ class PauseSubState extends MusicBeatSubstate
 		{
 			if (menuItems == difficultyChoices)
 			{
+				if (selectedOption == 'BACK')
+				{
+					menuItems = menuItemsOG;
+					regenMenu();
+					return;
+				}
+
+				if (difficultyChoiceIndices.length <= 1 || curSelected >= difficultyChoiceIndices.length)
+					return;
+
 				var songLowercase:String = Paths.formatToSongPath(PlayState.SONG.song);
 				var useErect = FreeplayMeta.getMeta(songLowercase).allowErectVariants;
 				if(useErect){
 					var curDiffText = selectedOption;
 					if(songLowercase.endsWith("-erect") && curDiffText != "Erect" && curDiffText != "Nightmare"){
-						//not nightmare anymore
 						songLowercase = songLowercase.substring(0,songLowercase.length-"-erect".length);
 					}
 					else if(!songLowercase.endsWith("-erect") && (curDiffText == "Erect" || curDiffText == "Nightmare")){
-						//now it's nightmare
 						songLowercase = songLowercase+"-erect";
 					}
 				}
-				var poop:String = Highscore.formatSong(songLowercase, curSelected);
+				var selectedDifficultyIndex:Int = difficultyChoiceIndices[curSelected];
+				var poop:String = Highscore.formatSong(songLowercase, selectedDifficultyIndex);
 				try
 				{
-					if (menuItems.length - 1 != curSelected && difficultyChoices.contains(selectedOption))
+					if (difficultyChoices.contains(selectedOption))
 					{
 						Song.loadFromJson(poop, songLowercase);
-						PlayState.storyDifficulty = curSelected;
+						PlayState.storyDifficulty = selectedDifficultyIndex;
 						MusicBeatState.resetState();
 						FlxG.sound.music.volume = 0;
 						PlayState.changedDifficulty = true;
@@ -503,15 +532,15 @@ class PauseSubState extends MusicBeatSubstate
 				}
 				catch (e:haxe.Exception)
 				{
-					trace('ERROR! ${e.message}');
+					trace('ERROR! \${e.message}');
 
 					var errorStr:String = e.message;
 					if (errorStr.startsWith('[lime.utils.Assets] ERROR:'))
-						errorStr = 'Missing file: ' + errorStr.substring(errorStr.indexOf(songLowercase), errorStr.length - 1); // Missing chart
+						errorStr = 'Missing file: ' + errorStr.substring(errorStr.indexOf(songLowercase), errorStr.length - 1);
 					else
-						errorStr += '\n\n' + e.stack;
+						errorStr += '\\n\\n' + e.stack;
 
-					missingText.text = 'ERROR WHILE LOADING CHART:\n$errorStr';
+					missingText.text = 'ERROR WHILE LOADING CHART:\\n$errorStr';
 					missingText.screenCenter(Y);
 					missingText.visible = true;
 					missingTextBG.visible = true;
