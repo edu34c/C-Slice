@@ -2240,6 +2240,10 @@ override function closeSubState()
 	{
 		if (FlxG.sound.music != null && !startingSong && canResync)
 		{
+			pauseAudioFadeActive = false;
+			FlxG.sound.music.volume = 0;
+			if (vocals != null) vocals.volume = 0;
+			if (opponentVocals != null) opponentVocals.volume = 0;
 			resyncVocals();
 			resumeAudioFadeElapsed = 0;
 			resumeAudioFadeActive = true;
