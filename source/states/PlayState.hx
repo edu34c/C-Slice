@@ -2190,8 +2190,8 @@ var pauseAudioFadeElapsed:Float = 0;
 var pauseAudioFadeActive:Bool = false;
 var resumeAudioFadeElapsed:Float = 0;
 var resumeAudioFadeActive:Bool = false;
-static inline var PAUSE_AUDIO_FADE_DURATION:Float = 0.35;
-static inline var RESUME_AUDIO_FADE_DURATION:Float = 0.40;
+static inline var PAUSE_AUDIO_FADE_DURATION:Float = 0.40;
+static inline var RESUME_AUDIO_FADE_DURATION:Float = 0.45;
 
 public function updatePauseAudioFade(elapsed:Float):Void
 {
@@ -2320,7 +2320,7 @@ function resyncVocals():Void
 		if (voc == null)
 			continue;
 
-		if (FlxG.sound.music.time < voc.length)
+		if (FlxG.sound.music.time < vocals.length)
 		{
 			voc.time = FlxG.sound.music.time;
 			#if FLX_PITCH voc.pitch = playbackRate; #end
