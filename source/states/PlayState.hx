@@ -2252,6 +2252,14 @@ override function closeSubState()
 			twn.active = true);
 
 		paused = false;
+
+		// A pause can interrupt a Hold Cover's one-shot release animation.
+		// Clear any unfinished release on both sides so it cannot remain visible
+		// until another sustain updates that receptor.
+		for (cover in grpHoldCovers.members)
+			if (cover != null)
+				cover.clearEndAnimation();
+
 		callOnScripts('onResume');
 		hidePlayerHoldCovers();
 		resetRPC(startTimer != null && startTimer.finished);
