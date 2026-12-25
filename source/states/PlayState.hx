@@ -4590,21 +4590,12 @@ function updateHoldCoverOnNote(note:Note, opponent:Bool):Void
 	// instead of expiring at the raw, unrounded sustainLength.
 	var finalTailDuration:Float = finalTail.strumTime - previousTail.strumTime;
 	var sustainEndTime:Float = finalTail.strumTime + finalTailDuration;
-	var animName:String = note.animation != null && note.animation.curAnim != null
-		? note.animation.curAnim.name : '';
-	var isEnd:Bool = animName.endsWith('end');
-
-	if (opponent)
-	{
-		if (isEnd)
-			cover.hideCover();
-		else
-			cover.showHold(sustainEndTime);
-	}
-	else if (isEnd)
-		cover.showEnd();
-	else
-		cover.showHold(sustainEndTime);
+	// Keep the cover in its hold loop for the entire sustain, including
+	// the final holdend segment. V-Slice ends the cover when the SustainTrail
+	// itself reaches zero remaining length, not when the tail note is judged.
+	// The persistent cover's tracked end time provides that same lifecycle:
+	// BF plays "end" once; the opponent simply hides at the actual endpoint.
+	cover.showHold(sustainEndTime);
 }
 
 function hidePlayerHoldCover(lane:Int):Void
