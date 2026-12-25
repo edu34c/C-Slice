@@ -137,7 +137,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		var metadataRightInset:Float = Math.max(40, MobileScaleMode.gameCutoutSize.x);
 		var metadataWidth:Float = FlxG.width - metadataRightInset;
-		var metadataTextX:Float = 0;
+		var metadataTextX:Float = 20;
 		var levelInfo:FlxText = new FlxText(metadataTextX, FlxG.height - 140, metadataWidth, PlayState.SONG.song, 32);
 		levelInfo.scrollFactor.set();
 		levelInfo.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -275,7 +275,7 @@ class PauseSubState extends MusicBeatSubstate
 			botplayText.y = firstIndicatorY;
 		}
 
-		practiceText.x = botplayText.x = 0;
+		practiceText.x = botplayText.x = 20;
 	}
 
 	function isTouchOverMenuItem(touch:FlxTouch, item:Alphabet):Bool
@@ -341,7 +341,7 @@ class PauseSubState extends MusicBeatSubstate
 				var nextArtist:Bool = !showArtist;
 				metadataText.text = (nextArtist ? 'Artist: ' + artist : 'Charter: ' + charter);
 				metadataText.updateHitbox();
-				metadataText.x = 0;
+				metadataText.x = 20;
 				metadataRotationTween = FlxTween.tween(metadataText, {alpha: 1}, 0.75, {
 					ease: FlxEase.quartOut,
 					onComplete: function(fadeIn:FlxTween)
@@ -712,7 +712,7 @@ class PauseSubState extends MusicBeatSubstate
 			if (num == curSelected && curSelected != previousSelection)
 			{
 				FlxTween.cancelTweensOf(item);
-				var pauseMenuXOffset:Float = 24;
+				var pauseMenuXOffset:Float = (FlxG.width / FlxG.height <= 1.9) ? 24 : 0;
 				item.x = 165 - pauseMenuXOffset;
 				FlxTween.tween(item, {x: 150 - pauseMenuXOffset}, 0.2, {ease: FlxEase.backInOut});
 			}
@@ -745,7 +745,7 @@ class PauseSubState extends MusicBeatSubstate
 		#if TOUCH_CONTROLS_ALLOWED
 		var menuAreaHeight:Float = FlxG.height * 0.66;
 		pauseMenuSpacing = 105;
-		var pauseMenuXOffset:Float = 24;
+		var pauseMenuXOffset:Float = (FlxG.width / FlxG.height <= 1.9) ? 24 : 0;
 		var menuStartX:Float = 150 - pauseMenuXOffset;
 		var menuBottomAnchor:Float = menuAreaHeight + 115;
 		var menuStartY:Float = menuBottomAnchor - ((menuItems.length - 1) * pauseMenuSpacing);
