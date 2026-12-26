@@ -1302,7 +1302,22 @@ class LyricsEditorState extends MusicBeatState
 		Reflect.setField(outputDocument, "type", exportType);
 		Reflect.setField(outputDocument, "author", exportedAuthor);
 
-		var json = Json.stringify(outputDocument, null, "  ");
+		// Keep the root JSON layout consistent: lyrics, song, visualStyle, then other metadata.
+		var orderedDocument:Dynamic = {};
+		Reflect.setField(orderedDocument, "lyrics", Reflect.field(outputDocument, "lyrics"));
+		Reflect.setField(orderedDocument, "song", formattedSong);
+		var orderedFields:Array<String> = ["lyrics", "song", "visualStyle", "type", "author"];
+		for (field in orderedFields)
+		{
+			if (field == "lyrics" || field == "song" || !Reflect.hasField(outputDocument, field)) continue;
+			Reflect.setField(orderedDocument, field, Reflect.field(outputDocument, field));
+		}
+		for (field in Reflect.fields(outputDocument))
+		{
+			if (orderedFields.indexOf(field) >= 0) continue;
+			Reflect.setField(orderedDocument, field, Reflect.field(outputDocument, field));
+		}
+		var json = Json.stringify(orderedDocument, null, "  ");
 
 		#if sys
 		var exportPath = 'saves/$fileName';
