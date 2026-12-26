@@ -836,9 +836,24 @@ class LyricsVisualEditorState extends MusicBeatState
 				return false;
 			}
 
-			// Keep every existing root field and every lyric entry; replace only visualStyle.
+			// Keep every root field and lyric entry, but normalize the visible JSON order.
+			// "song" stays immediately after "lyrics" instead of drifting below visualStyle.
 			Reflect.setField(document, "visualStyle", style.toDynamic());
-			var updatedJson = Json.stringify(document, null, "  ");
+			var orderedDocument:Dynamic = {};
+			Reflect.setField(orderedDocument, "lyrics", Reflect.field(document, "lyrics"));
+			Reflect.setField(orderedDocument, "song", documentSong);
+			var orderedFields:Array<String> = ["lyrics", "song", "visualStyle", "type", "author"];
+			for (field in orderedFields)
+			{
+				if (field == "lyrics" || field == "song" || !Reflect.hasField(document, field)) continue;
+				Reflect.setField(orderedDocument, field, Reflect.field(document, field));
+			}
+			for (field in Reflect.fields(document))
+			{
+				if (orderedFields.indexOf(field) >= 0) continue;
+				Reflect.setField(orderedDocument, field, Reflect.field(document, field));
+			}
+			var updatedJson = Json.stringify(orderedDocument, null, "  ");
 
 			// Validate the complete output before touching the original file.
 			var checkDocument:Dynamic = Json.parse(updatedJson);
