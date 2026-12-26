@@ -2,6 +2,8 @@ package objects;
 
 import backend.CoolUtil;
 import flixel.util.FlxSave;
+import haxe.Json;
+import StringTools;
 
 /** Single persistent visual style shared by every mod and song. */
 class LyricsVisualStyle
@@ -74,6 +76,110 @@ class LyricsVisualStyle
 		return copy;
 	}
 
+
+	public function toDynamic():Dynamic
+	{
+		return {
+			textColor: textColor,
+			outlineColor: outlineColor,
+			outlineSize: outlineSize,
+			textOpacity: textOpacity,
+			backgroundEnabled: backgroundEnabled,
+			backgroundColor: backgroundColor,
+			backgroundOpacity: backgroundOpacity,
+			fontSize: fontSize,
+			fontFile: fontFile,
+			horizontalAlign: horizontalAlign,
+			verticalAlign: verticalAlign,
+			offsetX: offsetX,
+			offsetY: offsetY,
+			inAnimation: inAnimation,
+			outAnimation: outAnimation,
+			inDuration: inDuration,
+			outDuration: outDuration
+		};
+	}
+
+	/**
+	 * Reads the optional root-level "visualStyle" object.
+	 * Missing or invalid values inherit individually from the supplied fallback.
+	 */
+	public static function fromJson(rawJson:String, fallback:LyricsVisualStyle = null):LyricsVisualStyle
+	{
+		var base = fallback != null ? fallback.clone() : getGlobal();
+		if (rawJson == null || StringTools.trim(rawJson).length == 0) return base;
+
+		try
+		{
+			var document:Dynamic = Json.parse(rawJson);
+			var rawStyle:Dynamic = Reflect.field(document, "visualStyle");
+			return rawStyle == null ? base : fromDynamic(rawStyle, base);
+		}
+		catch (e:Dynamic)
+		{
+			trace("Lyrics visual style in JSON could not be read: " + Std.string(e));
+			return base;
+		}
+	}
+
+	public static function fromDynamic(raw:Dynamic, fallback:LyricsVisualStyle = null):LyricsVisualStyle
+	{
+		var result = fallback != null ? fallback.clone() : new LyricsVisualStyle();
+		if (raw == null || !Reflect.isObject(raw)) return result;
+
+		result.textColor = Std.int(readNumber(raw, "textColor", result.textColor));
+		result.outlineColor = Std.int(readNumber(raw, "outlineColor", result.outlineColor));
+		result.outlineSize = clamp(readNumber(raw, "outlineSize", result.outlineSize), 0, 8);
+		result.textOpacity = clamp(readNumber(raw, "textOpacity", result.textOpacity), 0, 1);
+
+		var backgroundEnabled:Dynamic = Reflect.field(raw, "backgroundEnabled");
+		if (Reflect.hasField(raw, "backgroundEnabled") && Std.isOfType(backgroundEnabled, Bool))
+			result.backgroundEnabled = backgroundEnabled;
+
+		result.backgroundColor = Std.int(readNumber(raw, "backgroundColor", result.backgroundColor));
+		result.backgroundOpacity = clamp(readNumber(raw, "backgroundOpacity", result.backgroundOpacity), 0, 1);
+		result.fontSize = Std.int(clamp(readNumber(raw, "fontSize", result.fontSize), 12, 96));
+
+		result.fontFile = readString(raw, "fontFile", result.fontFile);
+		result.horizontalAlign = readEnum(raw, "horizontalAlign", result.horizontalAlign, ["LEFT", "CENTER", "RIGHT"]);
+		result.verticalAlign = readEnum(raw, "verticalAlign", result.verticalAlign, ["TOP", "CENTER", "BOTTOM"]);
+		result.offsetX = clamp(readNumber(raw, "offsetX", result.offsetX), -5000, 5000);
+		result.offsetY = clamp(readNumber(raw, "offsetY", result.offsetY), -5000, 5000);
+		result.inAnimation = readEnum(raw, "inAnimation", result.inAnimation, ["NONE", "FADE", "SLIDE LEFT", "SLIDE RIGHT", "SLIDE UP", "REVEAL"]);
+		result.outAnimation = readEnum(raw, "outAnimation", result.outAnimation, ["NONE", "FADE", "SLIDE LEFT", "SLIDE RIGHT", "SLIDE DOWN", "REVEAL"]);
+		result.inDuration = clamp(readNumber(raw, "inDuration", result.inDuration), 0.05, 1.5);
+		result.outDuration = clamp(readNumber(raw, "outDuration", result.outDuration), 0.05, 1.5);
+		return result;
+	}
+
+	static function readNumber(raw:Dynamic, field:String, fallback:Float):Float
+	{
+		if (!Reflect.hasField(raw, field)) return fallback;
+		var value:Dynamic = Reflect.field(raw, field);
+		if (value == null || Std.isOfType(value, Bool)) return fallback;
+		var parsed = Std.parseFloat(Std.string(value));
+		if (Math.isNaN(parsed) || parsed == Math.POSITIVE_INFINITY || parsed == Math.NEGATIVE_INFINITY) return fallback;
+		return parsed;
+	}
+
+	static function readString(raw:Dynamic, field:String, fallback:String):String
+	{
+		if (!Reflect.hasField(raw, field)) return fallback;
+		var value:Dynamic = Reflect.field(raw, field);
+		return Std.isOfType(value, String) ? value : fallback;
+	}
+
+	static function readEnum(raw:Dynamic, field:String, fallback:String, allowed:Array<String>):String
+	{
+		var value = readString(raw, field, fallback);
+		return allowed.indexOf(value) >= 0 ? value : fallback;
+	}
+
+	static function clamp(value:Float, minimum:Float, maximum:Float):Float
+	{
+		return Math.max(minimum, Math.min(maximum, value));
+	}
+
 	static function ensureLoaded():Void
 	{
 		if (loaded) return;
@@ -118,17 +224,7 @@ class LyricsVisualStyle
 			globalStyle = style.clone();
 			if (saved == null) saved = new FlxSave();
 			saved.bind("lyrics_visual_style", CoolUtil.getSavePath());
-			saved.data.style = {
-				textColor: globalStyle.textColor, outlineColor: globalStyle.outlineColor,
-				outlineSize: globalStyle.outlineSize, textOpacity: globalStyle.textOpacity,
-				backgroundEnabled: globalStyle.backgroundEnabled, backgroundColor: globalStyle.backgroundColor,
-				backgroundOpacity: globalStyle.backgroundOpacity, fontSize: globalStyle.fontSize,
-				fontFile: globalStyle.fontFile, horizontalAlign: globalStyle.horizontalAlign,
-				verticalAlign: globalStyle.verticalAlign, offsetX: globalStyle.offsetX,
-				offsetY: globalStyle.offsetY, inAnimation: globalStyle.inAnimation,
-				outAnimation: globalStyle.outAnimation, inDuration: globalStyle.inDuration,
-				outDuration: globalStyle.outDuration
-			};
+			saved.data.style = globalStyle.toDynamic();
 			return saved.flush();
 		}
 		catch (e:Dynamic)
