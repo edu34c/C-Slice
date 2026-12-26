@@ -144,8 +144,7 @@ class LyricsDisplay extends FlxText
 	{
 		return [
 			Paths.getPath('data/$formattedSong/lyrics-$formattedSong.json'),
-			Paths.getPath('data/$formattedSong/subtitles-$formattedSong.json'),
-			Paths.getPath('data/$formattedSong/lyrics.json')
+			Paths.getPath('data/$formattedSong/subtitles-$formattedSong.json')
 		];
 	}
 
