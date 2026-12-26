@@ -50,6 +50,32 @@ class NativeFileSystem
 		return null;
 	}
 
+
+	/**
+	 * Rewrites an existing native file without creating a second output file.
+	 * The path must already resolve to a file through the same storage lookup used by reads.
+	 */
+	public static function saveContent(path:String, content:String):Bool
+	{
+		#if (NATIVE_LOOKUP && sys)
+		var sys_path = getPathLike(path);
+		if (sys_path == null) return false;
+
+		try
+		{
+			sys.io.File.saveContent(sys_path, content);
+			return sys.io.File.getContent(sys_path) == content;
+		}
+		catch (e:Dynamic)
+		{
+			trace("Text file could not be saved: " + path + " (" + Std.string(e) + ")");
+			return false;
+		}
+		#else
+		return false;
+		#end
+	}
+
 	// Loads a given bitmap. Returns null if it doesn't exist
 	public static function getBitmap(path:String):Null<BitmapData>
 	{
