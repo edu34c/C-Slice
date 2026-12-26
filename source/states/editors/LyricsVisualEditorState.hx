@@ -175,7 +175,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		previewMessage.visible = true;
 
 		addPanel(margin, controlsY, fullW, controlsH, 0xCC202A35);
-		addLabel(margin + 12, controlsY + 4, fullW - 24, "STYLE CONTROLS  /  PREVIEW CHANGES ARE SAVED GLOBALLY WITH SAVE CHANGES", 12, 0xFF9FC8FF, LEFT);
+		addLabel(margin + 12, controlsY + 4, fullW - 24, "STYLE CONTROLS  /  SAVE THEME IN FILE OR SAVE CHANGES GLOBALLY", 12, 0xFF9FC8FF, LEFT);
 
 		var y1 = controlsY + 25;
 		textColorButton = addButton(margin + 10, y1, "TEXT: WHITE", cycleTextColor, 142, 30);
@@ -600,7 +600,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		if (previewDisplay != null)
 			previewDisplay.setStyle(style);
 		refreshControls();
-		setStatus("Global style preview updated. Press SAVE CHANGES to keep it.");
+		setStatus("Preview updated. SAVE THEME IN FILE stores it in this JSON; SAVE CHANGES stores it globally.");
 	}
 
 	function resetStyle():Void
@@ -609,7 +609,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		if (previewDisplay != null)
 			previewDisplay.setStyle(style);
 		refreshControls();
-		setStatus("Global style reset in the editor. Press SAVE CHANGES to save the default.");
+		setStatus("Preview reset. Save it in this JSON or globally using the corresponding button.");
 	}
 
 	function cycleTextColor():Void
@@ -797,7 +797,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		style.fontFile = index >= availableFonts.length - 1 ? "" : availableFonts[index + 1];
 		if (previewDisplay != null) previewDisplay.setStyle(style);
 		refreshControls();
-		setStatus("Font preview updated. Press SAVE CHANGES to keep it globally.");
+		setStatus("Font preview updated. Save it in this JSON or globally using the corresponding button.");
 	}
 
 	function saveThemeInFile():Bool
