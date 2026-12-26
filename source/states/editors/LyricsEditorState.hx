@@ -26,7 +26,7 @@ typedef LyricsEditorEntry = {
 }
 
 /**
- * Standalone tool for authoring per-song lyrics.json files.
+ * Standalone tool for authoring per-song lyrics and subtitles JSON files.
  * It deliberately owns its audio player and does not modify ChartingState.
  */
 class LyricsEditorState extends MusicBeatState
@@ -616,7 +616,7 @@ class LyricsEditorState extends MusicBeatState
 		{
 			entries = [];
 			nextOrder = 0;
-			setStatus('Could not import lyrics.json: ${Std.string(e)}');
+			setStatus('Could not import $fileName: ${Std.string(e)}');
 		}
 
 		lyricInput.text = "";
