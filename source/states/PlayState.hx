@@ -187,6 +187,7 @@ class PlayState extends MusicBeatState
 
 	public var endingSong:Bool = false;
 	public var startingSong:Bool = false;
+	private var lyricsDisplay:objects.LyricsDisplay;
 
 	private var updateTime:Bool = true;
 
@@ -754,7 +755,7 @@ class PlayState extends MusicBeatState
 
 		// Load optional lyrics before the countdown finishes, not on the first gameplay frame.
 		// This keeps filesystem access and JSON parsing away from the song-start transition.
-		var lyricsDisplay = objects.LyricsDisplay.create(SONG.song, camHUD);
+		lyricsDisplay = objects.LyricsDisplay.create(SONG.song, camHUD);
 		if (lyricsDisplay != null) add(lyricsDisplay);
 
 		cacheCountdown();
@@ -3418,6 +3419,7 @@ public function tweenCamIn()
 public function finishSong(?ignoreNoteOffset:Bool = false):Void
 {
 	updateTime = false;
+	if (lyricsDisplay != null) lyricsDisplay.freeze();
 	FlxG.sound.music.volume = 0;
 
 	vocals.volume = 0;
