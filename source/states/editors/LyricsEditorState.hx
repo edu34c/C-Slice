@@ -574,12 +574,6 @@ class LyricsEditorState extends MusicBeatState
 		var fileName = getLyricsFileName();
 		var songFolder = Paths.formatToSongPath(selectedSong);
 		var path = 'mods/$selectedMod/data/$songFolder/$fileName';
-		// Legacy chart-style lyric file remains supported in the same song folder.
-		if (!NativeFileSystem.exists(path) && selectedFileType == "lyrics")
-		{
-			var legacyPath = 'mods/$selectedMod/data/$songFolder/lyrics.json';
-			if (NativeFileSystem.exists(legacyPath)) path = legacyPath;
-		}
 		if (!NativeFileSystem.exists(path))
 		{
 			timeInput.text = "00:00.000";
@@ -597,7 +591,7 @@ class LyricsEditorState extends MusicBeatState
 
 			var imported = objects.LyricsDisplay.readEntries(raw, selectedSong);
 			if (imported == null)
-				throw 'Invalid lyrics.json or its top-level "song" field does not match "$selectedSong".';
+				throw 'Invalid $fileName or its top-level "song" field does not match "$selectedSong".';
 
 			var parsedDocument:Dynamic = Json.parse(raw);
 			var rawAuthor:Dynamic = Reflect.field(parsedDocument, "author");
@@ -1269,8 +1263,6 @@ class LyricsEditorState extends MusicBeatState
 		var sourcePaths:Array<String> = [
 			"mods/" + selectedMod + "/data/" + formattedSong + "/" + fileName
 		];
-		if (selectedFileType == "lyrics")
-			sourcePaths.push("mods/" + selectedMod + "/data/" + formattedSong + "/lyrics.json");
 
 		for (sourcePath in sourcePaths)
 		{
@@ -1302,22 +1294,8 @@ class LyricsEditorState extends MusicBeatState
 		Reflect.setField(outputDocument, "type", exportType);
 		Reflect.setField(outputDocument, "author", exportedAuthor);
 
-		// Keep the root JSON layout consistent: lyrics, song, visualStyle, then other metadata.
-		var orderedDocument:Dynamic = {};
-		Reflect.setField(orderedDocument, "lyrics", Reflect.field(outputDocument, "lyrics"));
-		Reflect.setField(orderedDocument, "song", formattedSong);
-		var orderedFields:Array<String> = ["lyrics", "song", "visualStyle", "type", "author"];
-		for (field in orderedFields)
-		{
-			if (field == "lyrics" || field == "song" || !Reflect.hasField(outputDocument, field)) continue;
-			Reflect.setField(orderedDocument, field, Reflect.field(outputDocument, field));
-		}
-		for (field in Reflect.fields(outputDocument))
-		{
-			if (orderedFields.indexOf(field) >= 0) continue;
-			Reflect.setField(orderedDocument, field, Reflect.field(outputDocument, field));
-		}
-		var json = Json.stringify(orderedDocument, null, "  ");
+		// Preserve the existing root-field order, keeping song at the end of the document.
+		var json = Json.stringify(outputDocument, null, "  ");
 
 		#if sys
 		var exportPath = 'saves/$fileName';
