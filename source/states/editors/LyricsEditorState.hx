@@ -1232,8 +1232,43 @@ class LyricsEditorState extends MusicBeatState
 		for (entry in entries)
 			outputLines.push({time: entry.time, text: entry.text});
 
-		var json = Json.stringify({song: Paths.formatToSongPath(selectedSong), lyrics: outputLines}, null, "  ");
+		var formattedSong = Paths.formatToSongPath(selectedSong);
 		var fileName = getLyricsFileName();
+		var outputDocument:Dynamic = {song: formattedSong, lyrics: outputLines};
+
+		// Keep existing root metadata (including visualStyle) when re-exporting a mod file.
+		// The editor still exports to saves/ as before; it never overwrites the mod JSON here.
+		var sourcePaths:Array<String> = [
+			"mods/" + selectedMod + "/data/" + formattedSong + "/" + fileName
+		];
+		if (selectedFileType == "lyrics")
+			sourcePaths.push("mods/" + selectedMod + "/data/" + formattedSong + "/lyrics.json");
+
+		for (sourcePath in sourcePaths)
+		{
+			if (!NativeFileSystem.exists(sourcePath)) continue;
+			try
+			{
+				var sourceDocument:Dynamic = Json.parse(NativeFileSystem.getContent(sourcePath));
+				var sourceSong:Dynamic = Reflect.field(sourceDocument, "song");
+				var sourceLines:Dynamic = Reflect.field(sourceDocument, "lyrics");
+				if (Std.isOfType(sourceSong, String)
+					&& Paths.formatToSongPath(Std.string(sourceSong)) == formattedSong
+					&& Std.isOfType(sourceLines, Array))
+				{
+					Reflect.setField(sourceDocument, "song", formattedSong);
+					Reflect.setField(sourceDocument, "lyrics", outputLines);
+					outputDocument = sourceDocument;
+					break;
+				}
+			}
+			catch (e:Dynamic)
+			{
+				trace("Existing lyrics metadata could not be preserved during export: " + Std.string(e));
+			}
+		}
+
+		var json = Json.stringify(outputDocument, null, "  ");
 
 		#if sys
 		var exportPath = 'saves/$fileName';
