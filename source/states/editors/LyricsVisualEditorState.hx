@@ -830,9 +830,16 @@ class LyricsVisualEditorState extends MusicBeatState
 				return false;
 			}
 
-			// Update the theme without changing the existing root-field order.
+			// Update the theme, preserve other root fields, and keep song as the final field.
 			Reflect.setField(document, "visualStyle", style.toDynamic());
-			var updatedJson = Json.stringify(document, null, "  ");
+			var orderedDocument:Dynamic = {};
+			for (field in Reflect.fields(document))
+			{
+				if (field == "song") continue;
+				Reflect.setField(orderedDocument, field, Reflect.field(document, field));
+			}
+			Reflect.setField(orderedDocument, "song", documentSong);
+			var updatedJson = Json.stringify(orderedDocument, null, "  ");
 
 			// Validate the complete output before touching the original file.
 			var checkDocument:Dynamic = Json.parse(updatedJson);
