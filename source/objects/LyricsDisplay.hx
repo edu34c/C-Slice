@@ -58,16 +58,20 @@ class LyricsDisplay extends FlxText
 		];
 
 		var loaded:Array<RuntimeLyricsEntry> = null;
+		var fallbackStyle = LyricsVisualStyle.getForMod(Mods.currentModDirectory);
+		var loadedStyle:LyricsVisualStyle = fallbackStyle.clone();
 		for (lyricsPath in candidatePaths)
 		{
 			if (lyricsPath == null || !NativeFileSystem.exists(lyricsPath)) continue;
 
 			try
 			{
-				var candidate = readEntries(NativeFileSystem.getContent(lyricsPath), formattedSong);
+				var rawJson = NativeFileSystem.getContent(lyricsPath);
+				var candidate = readEntries(rawJson, formattedSong);
 				if (candidate != null && candidate.length > 0)
 				{
 					loaded = candidate;
+					loadedStyle = LyricsVisualStyle.fromJson(rawJson, fallbackStyle);
 					break;
 				}
 			}
@@ -79,7 +83,7 @@ class LyricsDisplay extends FlxText
 
 		if (loaded == null || loaded.length == 0) return null;
 
-		return new LyricsDisplay(loaded, hudCamera, LyricsVisualStyle.getForMod(Mods.currentModDirectory), false);
+		return new LyricsDisplay(loaded, hudCamera, loadedStyle, false);
 	}
 
 	/**
@@ -181,6 +185,12 @@ class LyricsDisplay extends FlxText
 		}
 
 		var fontPath = style.fontFile != null && style.fontFile.length > 0 ? mikolka.funkin.custom.NativeFileSystem.getPathLike(style.fontFile) : null;
+		if (fontPath == null && style.fontFile != null && style.fontFile.length > 0)
+		{
+			var globalFontFile = LyricsVisualStyle.getGlobal().fontFile;
+			if (globalFontFile != null && globalFontFile.length > 0)
+				fontPath = mikolka.funkin.custom.NativeFileSystem.getPathLike(globalFontFile);
+		}
 		if (fontPath == null) fontPath = Paths.font("vcr.ttf");
 		setFormat(fontPath, Std.int(Math.max(12, Math.min(96, style.fontSize))), style.textColor, alignment);
 		antialiasing = true;
