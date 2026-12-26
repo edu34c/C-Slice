@@ -30,6 +30,7 @@ class LyricsDisplay extends FlxText
 	var activeText:String = "";
 	var previewClock:Bool = false;
 	var previewTime:Float = 0;
+	var frozen:Bool = false;
 
 	var style:LyricsVisualStyle;
 	var subtitleBackground:FlxSprite;
@@ -209,6 +210,12 @@ class LyricsDisplay extends FlxText
 		previewTime = Math.max(0, milliseconds);
 	}
 
+	/** Stops gameplay lyrics on the last rendered frame when the song finishes. */
+	public function freeze():Void
+	{
+		frozen = true;
+	}
+
 	function applyLayout():Void
 	{
 		var areaX = previewBoundsSet ? previewX : 0;
@@ -353,6 +360,12 @@ class LyricsDisplay extends FlxText
 
 	override public function update(elapsed:Float):Void
 	{
+		if (frozen)
+		{
+			super.update(elapsed);
+			return;
+		}
+
 		var songTime:Float = previewClock ? previewTime : Conductor.songPosition - Conductor.offset;
 		if (songTime < lastPosition)
 			currentIndex = -1;
