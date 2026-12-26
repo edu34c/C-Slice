@@ -41,7 +41,9 @@ class LyricsVisualEditorState extends MusicBeatState
 	var selectedMod:String = "";
 	var selectedSong:String = "";
 	var selectedFileType:String = "lyrics";
+	var loadedLyricsPath:String = null;
 	var fileTypeButton:PsychUIButton;
+	var themeFileButton:PsychUIButton;
 	var mods:Array<String> = [];
 	var songs:Array<String> = [];
 	var modIndex:Int = 0;
@@ -208,8 +210,11 @@ class LyricsVisualEditorState extends MusicBeatState
 		var y4 = y3 + rowGap;
 		addButton(margin + 10, y4, "RESET", resetStyle, 78, 29);
 		fontButton = addButton(margin + 96, y4, "FONT: VCR", cycleFont, Std.int(Math.min(150, fullW * 0.28)), 29);
+		var themeButtonX = screenW - margin - 274;
+		themeFileButton = addButton(themeButtonX, y4, "SAVE THEME IN FILE", function() { saveThemeInFile(); }, 138, 29);
 		addButton(screenW - margin - 132, y4, "SAVE CHANGES", function() { saveChanges(); }, 122, 29);
-		addLabel(margin + 260, y4 + 7, Math.max(50, fullW - 410), "ONE GLOBAL STYLE FOR ALL MODS", 11, 0xFF98A7B7, LEFT);
+		var themeHint = fullW > 700 ? "Save theme configuration directly in the .json" : "JSON THEME";
+		addLabel(margin + 260, y4 + 7, Math.max(45, fullW - 550), themeHint, 8, 0xFF98A7B7, LEFT);
 
 		var y5 = y4 + rowGap;
 		textOpacityValueText = addLabel(margin + 10, y5 + 7, 104, "TEXT 100%", 11, 0xFFB9C7D5, LEFT);
@@ -336,6 +341,7 @@ class LyricsVisualEditorState extends MusicBeatState
 
 	function updateSelectedMod():Void
 	{
+		loadedLyricsPath = null;
 		selectedMod = mods[modIndex];
 		Mods.currentModDirectory = selectedMod;
 		modNameText.text = selectedMod;
@@ -372,6 +378,7 @@ class LyricsVisualEditorState extends MusicBeatState
 	function changeSong(change:Int):Void
 	{
 		if (songs.length == 0) return;
+		loadedLyricsPath = null;
 		songIndex = (songIndex + change) % songs.length;
 		if (songIndex < 0) songIndex += songs.length;
 		songNameText.text = songs[songIndex];
@@ -392,6 +399,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		selectedSong = songs[songIndex];
 		songNameText.text = selectedSong;
 		Mods.currentModDirectory = selectedMod;
+		loadedLyricsPath = null;
 		stopAudio();
 		clearPreview();
 
@@ -410,10 +418,12 @@ class LyricsVisualEditorState extends MusicBeatState
 			return;
 		}
 
+		var fileContent:String = null;
 		var loaded:Dynamic = null;
 		try
 		{
-			loaded = LyricsDisplay.readEntries(NativeFileSystem.getContent(lyricsPath), selectedSong);
+			fileContent = NativeFileSystem.getContent(lyricsPath);
+			loaded = LyricsDisplay.readEntries(fileContent, selectedSong);
 		}
 		catch (e:Dynamic)
 		{
@@ -425,6 +435,11 @@ class LyricsVisualEditorState extends MusicBeatState
 			setStatus(fileName + " is invalid or its song field does not match the selected song.");
 			return;
 		}
+
+		loadedLyricsPath = lyricsPath;
+		style = LyricsVisualStyle.fromJson(fileContent, LyricsVisualStyle.getGlobal());
+		lastSavedStyleSnapshot = getStyleSnapshot();
+		refreshControls();
 
 		try
 		{
@@ -782,6 +797,86 @@ class LyricsVisualEditorState extends MusicBeatState
 		if (previewDisplay != null) previewDisplay.setStyle(style);
 		refreshControls();
 		setStatus("Font preview updated. Press SAVE CHANGES to keep it globally.");
+	}
+
+	function saveThemeInFile():Bool
+	{
+		if (style == null || selectedMod.length == 0 || selectedSong.length == 0 || loadedLyricsPath == null)
+		{
+			setStatus("Load a valid lyrics JSON file before saving its theme.");
+			return false;
+		}
+
+		#if sys
+		try
+		{
+			var resolvedPath = NativeFileSystem.getPathLike(loadedLyricsPath);
+			if (resolvedPath == null)
+			{
+				setStatus("The original JSON file is no longer available at its mod path.");
+				return false;
+			}
+
+			var originalJson = sys.io.File.getContent(resolvedPath);
+			if (LyricsDisplay.readEntries(originalJson, selectedSong) == null)
+			{
+				setStatus("The original JSON is invalid or no longer matches this song. Nothing was changed.");
+				return false;
+			}
+
+			var document:Dynamic = Json.parse(originalJson);
+			var documentSong:Dynamic = Reflect.field(document, "song");
+			var documentLyrics:Dynamic = Reflect.field(document, "lyrics");
+			if (!Std.isOfType(documentSong, String)
+				|| Paths.formatToSongPath(Std.string(documentSong)) != Paths.formatToSongPath(selectedSong)
+				|| !Std.isOfType(documentLyrics, Array))
+			{
+				setStatus("The JSON structure changed. Nothing was written.");
+				return false;
+			}
+
+			// Keep every existing root field and every lyric entry; replace only visualStyle.
+			Reflect.setField(document, "visualStyle", style.toDynamic());
+			var updatedJson = Json.stringify(document, null, "  ");
+
+			// Validate the complete output before touching the original file.
+			var checkDocument:Dynamic = Json.parse(updatedJson);
+			if (!Reflect.hasField(checkDocument, "visualStyle")
+				|| LyricsDisplay.readEntries(updatedJson, selectedSong) == null)
+			{
+				setStatus("The updated JSON did not pass validation. Nothing was written.");
+				return false;
+			}
+
+			// This writes back to the same resolved path; it does not create another JSON.
+			if (!NativeFileSystem.saveContent(loadedLyricsPath, updatedJson))
+			{
+				setStatus("Could not write or verify the existing JSON file. Check mod-folder access.");
+				return false;
+			}
+
+			var savedJson = NativeFileSystem.getContent(loadedLyricsPath);
+			if (savedJson != updatedJson || LyricsDisplay.readEntries(savedJson, selectedSong) == null)
+			{
+				setStatus("The file write could not be verified. Please check the original JSON.");
+				return false;
+			}
+
+			lastSavedStyleSnapshot = getStyleSnapshot();
+			showSaveToast("THEME SAVED IN JSON");
+			setStatus("Theme saved in the existing file: " + loadedLyricsPath);
+			return true;
+		}
+		catch (e:Dynamic)
+		{
+			trace("Lyrics theme could not be saved into its JSON: " + Std.string(e));
+			setStatus("Could not update the existing JSON: " + Std.string(e));
+			return false;
+		}
+		#else
+		setStatus("Saving a theme into a mod JSON requires native file-system access.");
+		return false;
+		#end
 	}
 
 	function saveChanges():Bool
