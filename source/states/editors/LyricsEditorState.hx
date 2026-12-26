@@ -33,7 +33,7 @@ class LyricsEditorState extends MusicBeatState
 {
 	static inline var VISIBLE_ROWS_MAX:Int = 8;
 	static inline var LIST_Y:Float = 258;
-	static inline var BOTTOM_PANEL_HEIGHT:Float = 132;
+	static inline var BOTTOM_PANEL_HEIGHT:Float = 176;
 	static inline var SCROLLBAR_HIT_WIDTH:Int = 44;
 	static inline var SCROLLBAR_TRACK_WIDTH:Int = 6;
 	static inline var SCROLLBAR_THUMB_WIDTH:Int = 16;
@@ -76,6 +76,7 @@ class LyricsEditorState extends MusicBeatState
 
 	var songInput:PsychUIInputText;
 	var lyricInput:PsychUIInputText;
+	var authorInput:PsychUIInputText;
 	var timeInput:PsychUIInputText;
 	var lineButtons:Array<PsychUIButton> = [];
 	var lineProgressFills:Array<FlxSprite> = [];
@@ -288,7 +289,16 @@ class LyricsEditorState extends MusicBeatState
 		};
 		add(lyricInput);
 
-		var actionY:Int = editorTop + 63;
+		addLabel(margin + 8, editorTop + 63, 112, "LYRICS AUTHOR", 12, 0xFFB9C7D5, LEFT);
+		authorInput = makeInput(margin + 124, editorTop + 58, Std.int(Math.max(120, fullW - 132)), "Unknown", 15);
+		authorInput.maxLength = 40;
+		authorInput.onPressEnter = function(_)
+		{
+			releaseInputFocus();
+		};
+		add(authorInput);
+
+		var actionY:Int = editorTop + 96;
 		var x:Int = margin + 8;
 		timeInput = makeInput(x, actionY + 2, 112, "00:00.000", 15);
 		timeInput.maxLength = 16;
@@ -443,6 +453,7 @@ class LyricsEditorState extends MusicBeatState
 		lineOffset = 0;
 		timeInput.text = "00:00.000";
 		lyricInput.text = "";
+		if (authorInput != null) authorInput.text = "Unknown";
 		setStatus(songs.length > 0 ? 'Found ${songs.length} song(s). Press RELOAD SONG.' : 'This mod has no song folders with an instrumental.');
 		refreshLineList();
 	}
@@ -466,6 +477,7 @@ class LyricsEditorState extends MusicBeatState
 		editingIndex = -1;
 		lineOffset = 0;
 		lyricInput.text = "";
+		if (authorInput != null) authorInput.text = "Unknown";
 		timeInput.text = "00:00.000";
 		refreshLineList();
 		setStatus("Song selection changed. Press RELOAD SONG to load it.");
@@ -506,6 +518,7 @@ class LyricsEditorState extends MusicBeatState
 		songIndex = songs.indexOf(selectedSong);
 		Mods.currentModDirectory = selectedMod;
 
+		if (authorInput != null) authorInput.text = "Unknown";
 		stopAudio();
 		entries = [];
 		lastExportedSnapshot = getLyricsSnapshot();
@@ -556,6 +569,7 @@ class LyricsEditorState extends MusicBeatState
 		nextOrder = 0;
 		editingIndex = -1;
 		lineOffset = 0;
+		if (authorInput != null) authorInput.text = "Unknown";
 
 		var fileName = getLyricsFileName();
 		var songFolder = Paths.formatToSongPath(selectedSong);
@@ -584,6 +598,14 @@ class LyricsEditorState extends MusicBeatState
 			var imported = objects.LyricsDisplay.readEntries(raw, selectedSong);
 			if (imported == null)
 				throw 'Invalid lyrics.json or its top-level "song" field does not match "$selectedSong".';
+
+			var parsedDocument:Dynamic = Json.parse(raw);
+			var rawAuthor:Dynamic = Reflect.field(parsedDocument, "author");
+			if (Std.isOfType(rawAuthor, String))
+			{
+				var importedAuthor:String = StringTools.trim(cast rawAuthor);
+				authorInput.text = importedAuthor.length > 0 ? importedAuthor : "Unknown";
+			}
 
 			var index:Int = 0;
 			for (item in imported)
@@ -1234,7 +1256,8 @@ class LyricsEditorState extends MusicBeatState
 
 		var formattedSong = Paths.formatToSongPath(selectedSong);
 		var fileName = getLyricsFileName();
-		var outputDocument:Dynamic = {song: formattedSong, lyrics: outputLines};
+		var exportType:String = selectedFileType == "subtitles" ? "subtitles" : "lyrics";
+		var outputDocument:Dynamic = {lyrics: outputLines, song: formattedSong};
 
 		// Keep existing root metadata (including visualStyle) when re-exporting a mod file.
 		// The editor still exports to saves/ as before; it never overwrites the mod JSON here.
@@ -1267,6 +1290,12 @@ class LyricsEditorState extends MusicBeatState
 				trace("Existing lyrics metadata could not be preserved during export: " + Std.string(e));
 			}
 		}
+
+		var exportedAuthor:String = authorInput != null && authorInput.text != null
+			? StringTools.trim(authorInput.text) : "";
+		if (exportedAuthor.length == 0) exportedAuthor = "Unknown";
+		Reflect.setField(outputDocument, "type", exportType);
+		Reflect.setField(outputDocument, "author", exportedAuthor);
 
 		var json = Json.stringify(outputDocument, null, "  ");
 
