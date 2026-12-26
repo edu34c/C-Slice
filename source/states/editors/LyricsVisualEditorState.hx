@@ -368,6 +368,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		selectedSong = "";
 		songNameText.text = songs.length > 0 ? songs[0] : "No songs found";
 		style = LyricsVisualStyle.getGlobal();
+		lastSavedStyleSnapshot = getStyleSnapshot();
 		refreshAvailableFonts();
 		stopAudio();
 		clearPreview();
