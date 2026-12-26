@@ -448,12 +448,12 @@ class LyricsEditorState extends MusicBeatState
 		selectedSong = "";
 		stopAudio();
 		entries = [];
-		lastExportedSnapshot = getLyricsSnapshot();
 		editingIndex = -1;
 		lineOffset = 0;
 		timeInput.text = "00:00.000";
 		lyricInput.text = "";
 		if (authorInput != null) authorInput.text = "Unknown";
+		lastExportedSnapshot = getLyricsSnapshot();
 		setStatus(songs.length > 0 ? 'Found ${songs.length} song(s). Press RELOAD SONG.' : 'This mod has no song folders with an instrumental.');
 		refreshLineList();
 	}
@@ -472,13 +472,13 @@ class LyricsEditorState extends MusicBeatState
 		selectedSong = "";
 		stopAudio();
 		entries = [];
-		lastExportedSnapshot = getLyricsSnapshot();
 		nextOrder = 0;
 		editingIndex = -1;
 		lineOffset = 0;
 		lyricInput.text = "";
 		if (authorInput != null) authorInput.text = "Unknown";
 		timeInput.text = "00:00.000";
+		lastExportedSnapshot = getLyricsSnapshot();
 		refreshLineList();
 		setStatus("Song selection changed. Press RELOAD SONG to load it.");
 	}
@@ -1142,7 +1142,12 @@ class LyricsEditorState extends MusicBeatState
 	{
 		var snapshot:Array<Dynamic> = [];
 		for (entry in entries) snapshot.push({time: entry.time, text: entry.text});
-		return Json.stringify(snapshot);
+
+		var author:String = authorInput != null && authorInput.text != null
+			? StringTools.trim(authorInput.text) : "";
+		if (author.length == 0) author = "Unknown";
+		var fileType:String = selectedFileType == "subtitles" ? "subtitles" : "lyrics";
+		return Json.stringify({lines: snapshot, type: fileType, author: author});
 	}
 
 	function hasUnexportedChanges():Bool
