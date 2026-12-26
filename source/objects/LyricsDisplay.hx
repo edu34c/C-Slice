@@ -18,6 +18,11 @@ typedef RuntimeLyricsEntry = {
 	var order:Int;
 }
 
+typedef LyricsDocumentMetadata = {
+	var type:String;
+	var author:String;
+}
+
 /**
  * Native lyrics renderer shared by gameplay and the visual editor preview.
  * Gameplay uses Conductor time; the editor can feed the same renderer an audio preview clock.
@@ -51,11 +56,7 @@ class LyricsDisplay extends FlxText
 		// Both document types use this exact renderer and JSON structure.
 		// If both exist, lyrics has priority; subtitles is the fallback type.
 		// The final candidate preserves compatibility with the older folder layout.
-		var candidatePaths:Array<String> = [
-			Paths.getPath('data/$formattedSong/lyrics-$formattedSong.json'),
-			Paths.getPath('data/$formattedSong/subtitles-$formattedSong.json'),
-			Paths.getPath('data/$formattedSong/lyrics.json')
-		];
+		var candidatePaths:Array<String> = getCandidatePaths(formattedSong);
 
 		var loaded:Array<RuntimeLyricsEntry> = null;
 		var fallbackStyle = LyricsVisualStyle.getForMod(Mods.currentModDirectory);
@@ -84,6 +85,68 @@ class LyricsDisplay extends FlxText
 		if (loaded == null || loaded.length == 0) return null;
 
 		return new LyricsDisplay(loaded, hudCamera, loadedStyle, false);
+	}
+
+	/**
+	 * Reads author/type metadata from the exact JSON document selected by gameplay.
+	 * Candidate priority and validation intentionally match create(), so PauseSubState
+	 * cannot display metadata from a different file than the active lyrics.
+	 */
+	public static function readMetadata(songName:String):LyricsDocumentMetadata
+	{
+		var unknown:LyricsDocumentMetadata = {type: "Unknown", author: "Unknown"};
+		if (songName == null || StringTools.trim(songName).length == 0)
+			return unknown;
+
+		var formattedSong:String = Paths.formatToSongPath(songName);
+		for (lyricsPath in getCandidatePaths(formattedSong))
+		{
+			if (lyricsPath == null || !NativeFileSystem.exists(lyricsPath)) continue;
+			try
+			{
+				var rawJson:String = NativeFileSystem.getContent(lyricsPath);
+				var candidate = readEntries(rawJson, formattedSong);
+				if (candidate == null || candidate.length == 0) continue;
+
+				var document:Dynamic = Json.parse(rawJson);
+				var rawAuthor:Dynamic = Reflect.field(document, "author");
+				var rawType:Dynamic = Reflect.field(document, "type");
+
+				var author:String = "Unknown";
+				if (Std.isOfType(rawAuthor, String))
+				{
+					var trimmedAuthor:String = StringTools.trim(cast rawAuthor);
+					if (trimmedAuthor.length > 0) author = trimmedAuthor;
+				}
+
+				var type:String = "Unknown";
+				if (Std.isOfType(rawType, String))
+				{
+					switch (StringTools.trim(cast rawType).toLowerCase())
+					{
+						case "lyrics": type = "Lyrics";
+						case "subtitles": type = "Subtitles";
+						default:
+					}
+				}
+
+				return {type: type, author: author};
+			}
+			catch (e:Dynamic)
+			{
+				trace('Lyrics metadata file "' + lyricsPath + '" could not be read: ' + Std.string(e));
+			}
+		}
+		return unknown;
+	}
+
+	private static function getCandidatePaths(formattedSong:String):Array<String>
+	{
+		return [
+			Paths.getPath('data/$formattedSong/lyrics-$formattedSong.json'),
+			Paths.getPath('data/$formattedSong/subtitles-$formattedSong.json'),
+			Paths.getPath('data/$formattedSong/lyrics.json')
+		];
 	}
 
 	/**
