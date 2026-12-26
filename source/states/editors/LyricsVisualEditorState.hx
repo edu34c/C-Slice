@@ -407,12 +407,6 @@ class LyricsVisualEditorState extends MusicBeatState
 		var fileName = getLyricsFileName();
 		var songFolder = Paths.formatToSongPath(selectedSong);
 		var lyricsPath = "mods/" + selectedMod + "/data/" + songFolder + "/" + fileName;
-		// Keep the chart-style legacy lyric filename inside this song's folder.
-		if (!NativeFileSystem.exists(lyricsPath) && selectedFileType == "lyrics")
-		{
-			var legacyPath = "mods/" + selectedMod + "/data/" + songFolder + "/lyrics.json";
-			if (NativeFileSystem.exists(legacyPath)) lyricsPath = legacyPath;
-		}
 		if (!NativeFileSystem.exists(lyricsPath))
 		{
 			setStatus("No " + fileName + " found in this mod's data/" + songFolder + " folder.");
@@ -836,24 +830,9 @@ class LyricsVisualEditorState extends MusicBeatState
 				return false;
 			}
 
-			// Keep every root field and lyric entry, but normalize the visible JSON order.
-			// "song" stays immediately after "lyrics" instead of drifting below visualStyle.
+			// Update the theme without changing the existing root-field order.
 			Reflect.setField(document, "visualStyle", style.toDynamic());
-			var orderedDocument:Dynamic = {};
-			Reflect.setField(orderedDocument, "lyrics", Reflect.field(document, "lyrics"));
-			Reflect.setField(orderedDocument, "song", documentSong);
-			var orderedFields:Array<String> = ["lyrics", "song", "visualStyle", "type", "author"];
-			for (field in orderedFields)
-			{
-				if (field == "lyrics" || field == "song" || !Reflect.hasField(document, field)) continue;
-				Reflect.setField(orderedDocument, field, Reflect.field(document, field));
-			}
-			for (field in Reflect.fields(document))
-			{
-				if (orderedFields.indexOf(field) >= 0) continue;
-				Reflect.setField(orderedDocument, field, Reflect.field(document, field));
-			}
-			var updatedJson = Json.stringify(orderedDocument, null, "  ");
+			var updatedJson = Json.stringify(document, null, "  ");
 
 			// Validate the complete output before touching the original file.
 			var checkDocument:Dynamic = Json.parse(updatedJson);
