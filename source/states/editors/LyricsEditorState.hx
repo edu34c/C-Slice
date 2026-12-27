@@ -589,7 +589,7 @@ class LyricsEditorState extends MusicBeatState
 			if (raw == null || StringTools.trim(raw).length == 0)
 				throw "The lyrics file is empty.";
 
-			var imported = objects.LyricsDisplay.readEntries(raw, selectedSong);
+			var imported = objects.LyricsDisplay.readEntries(raw, selectedSong, selectedFileType);
 			if (imported == null)
 				throw 'Invalid $fileName or its top-level "song" field does not match "$selectedSong".';
 
@@ -1256,7 +1256,8 @@ class LyricsEditorState extends MusicBeatState
 		var formattedSong = Paths.formatToSongPath(selectedSong);
 		var fileName = getLyricsFileName();
 		var exportType:String = selectedFileType == "subtitles" ? "subtitles" : "lyrics";
-		var outputDocument:Dynamic = {lyrics: outputLines, song: formattedSong};
+		var outputDocument:Dynamic = {song: formattedSong};
+		Reflect.setField(outputDocument, selectedFileType, outputLines);
 
 		// Keep existing root metadata (including visualStyle) when re-exporting a mod file.
 		// The editor still exports to saves/ as before; it never overwrites the mod JSON here.
@@ -1271,13 +1272,18 @@ class LyricsEditorState extends MusicBeatState
 			{
 				var sourceDocument:Dynamic = Json.parse(NativeFileSystem.getContent(sourcePath));
 				var sourceSong:Dynamic = Reflect.field(sourceDocument, "song");
-				var sourceLines:Dynamic = Reflect.field(sourceDocument, "lyrics");
+				var sourceField = selectedFileType == "subtitles" ? "subtitles" : "lyrics";
+				var sourceLines:Dynamic = Reflect.field(sourceDocument, sourceField);
+				if (!Std.isOfType(sourceLines, Array) && selectedFileType == "subtitles")
+					sourceLines = Reflect.field(sourceDocument, "lyrics");
 				if (Std.isOfType(sourceSong, String)
 					&& Paths.formatToSongPath(Std.string(sourceSong)) == formattedSong
 					&& Std.isOfType(sourceLines, Array))
 				{
 					Reflect.setField(sourceDocument, "song", formattedSong);
-					Reflect.setField(sourceDocument, "lyrics", outputLines);
+					Reflect.setField(sourceDocument, sourceField, outputLines);
+					if (sourceField == "subtitles") Reflect.deleteField(sourceDocument, "lyrics");
+					else Reflect.deleteField(sourceDocument, "subtitles");
 					outputDocument = sourceDocument;
 					break;
 				}
@@ -1291,6 +1297,8 @@ class LyricsEditorState extends MusicBeatState
 		var exportedAuthor:String = authorInput != null && authorInput.text != null
 			? StringTools.trim(authorInput.text) : "";
 		if (exportedAuthor.length == 0) exportedAuthor = "Unknown";
+		Reflect.setField(outputDocument, selectedFileType, outputLines);
+		Reflect.deleteField(outputDocument, selectedFileType == "subtitles" ? "lyrics" : "subtitles");
 		Reflect.setField(outputDocument, "type", exportType);
 		Reflect.setField(outputDocument, "author", exportedAuthor);
 
