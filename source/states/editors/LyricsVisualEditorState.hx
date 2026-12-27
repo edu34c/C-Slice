@@ -830,15 +830,19 @@ class LyricsVisualEditorState extends MusicBeatState
 				return false;
 			}
 
-			// Update the theme, preserve other root fields, and keep song as the final field.
+			// Keep the song/type/author metadata together at the end of the document.
+			var documentType:Dynamic = Reflect.field(document, "type");
+			var documentAuthor:Dynamic = Reflect.field(document, "author");
 			Reflect.setField(document, "visualStyle", style.toDynamic());
 			var orderedDocument:Dynamic = {};
 			for (field in Reflect.fields(document))
 			{
-				if (field == "song") continue;
+				if (field == "song" || field == "type" || field == "author") continue;
 				Reflect.setField(orderedDocument, field, Reflect.field(document, field));
 			}
 			Reflect.setField(orderedDocument, "song", documentSong);
+			if (documentType != null) Reflect.setField(orderedDocument, "type", documentType);
+			if (documentAuthor != null) Reflect.setField(orderedDocument, "author", documentAuthor);
 			var updatedJson = Json.stringify(orderedDocument, null, "  ");
 
 			// Validate the complete output before touching the original file.
