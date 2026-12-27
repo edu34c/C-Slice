@@ -21,6 +21,7 @@ typedef RuntimeLyricsEntry = {
 typedef LyricsDocumentMetadata = {
 	var type:String;
 	var author:String;
+	var hasLyrics:Bool;
 }
 
 /**
@@ -94,7 +95,7 @@ class LyricsDisplay extends FlxText
 	 */
 	public static function readMetadata(songName:String):LyricsDocumentMetadata
 	{
-		var unknown:LyricsDocumentMetadata = {type: "Unknown", author: "Unknown"};
+		var unknown:LyricsDocumentMetadata = {type: "Unknown", author: "Unknown", hasLyrics: false};
 		if (songName == null || StringTools.trim(songName).length == 0)
 			return unknown;
 
@@ -130,7 +131,7 @@ class LyricsDisplay extends FlxText
 					}
 				}
 
-				return {type: type, author: author};
+				return {type: type, author: author, hasLyrics: true};
 			}
 			catch (e:Dynamic)
 			{
