@@ -1294,19 +1294,22 @@ class LyricsEditorState extends MusicBeatState
 		Reflect.setField(outputDocument, "type", exportType);
 		Reflect.setField(outputDocument, "author", exportedAuthor);
 
-		// Keep song/author/type first and the Visual Editor customization last.
-		var orderedDocument:Dynamic = {};
-		Reflect.setField(orderedDocument, "song", formattedSong);
-		Reflect.setField(orderedDocument, "author", exportedAuthor);
-		Reflect.setField(orderedDocument, "type", exportType);
+		// Build the top-level JSON text directly so field order does not depend on Reflect.fields().
+		var orderedFields:Array<String> = ["song", "author", "type"];
 		for (field in Reflect.fields(outputDocument))
 		{
 			if (field == "song" || field == "author" || field == "type" || field == "visualStyle") continue;
-			Reflect.setField(orderedDocument, field, Reflect.field(outputDocument, field));
+			orderedFields.push(field);
 		}
-		if (Reflect.hasField(outputDocument, "visualStyle"))
-			Reflect.setField(orderedDocument, "visualStyle", Reflect.field(outputDocument, "visualStyle"));
-		var json = Json.stringify(orderedDocument, null, "  ");
+		if (Reflect.hasField(outputDocument, "visualStyle")) orderedFields.push("visualStyle");
+		var serializedFields:Array<String> = [];
+		for (field in orderedFields)
+		{
+			var valueJson = Json.stringify(Reflect.field(outputDocument, field), null, "  ");
+			valueJson = "  " + StringTools.replace(valueJson, "\n", "\n  ");
+			serializedFields.push("  " + Json.stringify(field) + ": " + valueJson);
+		}
+		var json = "{\n" + serializedFields.join(",\n") + "\n}";
 
 		#if sys
 		var exportPath = 'saves/$fileName';
