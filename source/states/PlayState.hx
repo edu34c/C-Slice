@@ -3520,8 +3520,6 @@ public function endSong()
 	var accPts = ratingPercent * totalPlayed;
 	if (ret != LuaUtils.Function_Stop && !transitioning)
 	{
-		transitioning = true;
-
 		var tempActiveTallises = {
 			score: songScore,
 			accPoints: accPts,
