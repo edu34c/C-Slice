@@ -193,8 +193,6 @@ class LyricsDisplay extends FlxText
 			var resolvedType = expectedType != null ? StringTools.trim(expectedType).toLowerCase()
 				: (Std.isOfType(documentType, String) ? StringTools.trim(cast documentType).toLowerCase() : "lyrics");
 			var rawLines:Dynamic = resolvedType == "subtitles" ? Reflect.field(parsed, "subtitles") : Reflect.field(parsed, "lyrics");
-			if (!Std.isOfType(rawLines, Array) && resolvedType == "subtitles")
-				rawLines = Reflect.field(parsed, "lyrics");
 			if (!Std.isOfType(rawLines, Array)) return null;
 
 			var sourceOrder:Int = 0;
