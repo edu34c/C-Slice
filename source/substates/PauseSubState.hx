@@ -829,11 +829,29 @@ class PauseSubState extends MusicBeatSubstate
 	override function destroy()
 	{
 		if (metadataRotationTween != null)
+		{
 			metadataRotationTween.cancel();
+			metadataRotationTween = null;
+		}
 		if (lyricsMetadataRotationTween != null)
+		{
 			lyricsMetadataRotationTween.cancel();
+			lyricsMetadataRotationTween = null;
+		}
+
+		if (members != null)
+			for (member in members)
+				if (member != null)
+					FlxTween.cancelTweensOf(member);
+
+		if (grpMenuShit != null)
+			for (item in grpMenuShit.members)
+				if (item != null)
+					FlxTween.cancelTweensOf(item);
+
 		controls.isInSubstate = false;
-		pauseMusic.destroy();
+		if (pauseMusic != null)
+			pauseMusic.destroy();
 		super.destroy();
 	}
 
