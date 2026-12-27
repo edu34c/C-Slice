@@ -1274,8 +1274,6 @@ class LyricsEditorState extends MusicBeatState
 				var sourceSong:Dynamic = Reflect.field(sourceDocument, "song");
 				var sourceField = selectedFileType == "subtitles" ? "subtitles" : "lyrics";
 				var sourceLines:Dynamic = Reflect.field(sourceDocument, sourceField);
-				if (!Std.isOfType(sourceLines, Array) && selectedFileType == "subtitles")
-					sourceLines = Reflect.field(sourceDocument, "lyrics");
 				if (Std.isOfType(sourceSong, String)
 					&& Paths.formatToSongPath(Std.string(sourceSong)) == formattedSong
 					&& Std.isOfType(sourceLines, Array))
