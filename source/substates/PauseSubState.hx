@@ -172,13 +172,18 @@ class PauseSubState extends MusicBeatSubstate
 		var charter:String = Std.isOfType(rawCharter, String) ? cast rawCharter : '';
 		var hasArtist:Bool = !~/^\s*$/.match(artist);
 		var hasCharter:Bool = !~/^\s*$/.match(charter);
+		var lyricsMetadata = objects.LyricsDisplay.readMetadata(PlayState.SONG != null ? PlayState.SONG.song : null);
+		var hasLyricsMetadata:Bool = lyricsMetadata != null && lyricsMetadata.hasLyrics;
+		var lyricsAuthor:String = lyricsMetadata != null && lyricsMetadata.author != null ? lyricsMetadata.author : "Unknown";
+		var lyricsType:String = lyricsMetadata != null && lyricsMetadata.type != null ? lyricsMetadata.type : "Unknown";
 		var metadataLineSpacing:Float = 32;
 		var metadataBottom:Float = 24;
-		var metadataSongY:Float = FlxG.height - metadataBottom - metadataLineSpacing * 5;
-		// Keep all five metadata rows anchored to the same bottom edge; mode indicators stack above them.
+		var metadataRowCount:Int = hasLyricsMetadata ? 5 : 4;
+		var metadataSongY:Float = FlxG.height - metadataBottom - metadataLineSpacing * metadataRowCount;
+		// Keep metadata anchored to the same bottom edge; omit the lyrics row entirely when no valid lyrics exist.
 		levelInfo.y = metadataSongY;
-		var difficultyY:Float = metadataSongY + metadataLineSpacing * 3;
-		var ballsY:Float = metadataSongY + metadataLineSpacing * 4;
+		var difficultyY:Float = metadataSongY + metadataLineSpacing * (hasLyricsMetadata ? 3 : 2);
+		var ballsY:Float = metadataSongY + metadataLineSpacing * (hasLyricsMetadata ? 4 : 3);
 		var metadataText:FlxText = new FlxText(metadataTextX, metadataSongY + metadataLineSpacing, metadataWidth, 'Artist: ' + (hasArtist ? artist : 'Unknown'), 32);
 		metadataText.scrollFactor.set();
 		metadataText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -189,20 +194,21 @@ class PauseSubState extends MusicBeatSubstate
 		FlxTween.tween(metadataText, {alpha: 1, y: metadataText.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.45});
 		startMetadataRotation(metadataText, hasArtist ? artist : 'Unknown', hasCharter ? charter : 'Unknown', true);
 
-		var lyricsMetadata = objects.LyricsDisplay.readMetadata(PlayState.SONG != null ? PlayState.SONG.song : null);
-		var lyricsAuthor:String = lyricsMetadata != null && lyricsMetadata.author != null ? lyricsMetadata.author : "Unknown";
-		var lyricsType:String = lyricsMetadata != null && lyricsMetadata.type != null ? lyricsMetadata.type : "Unknown";
-		var lyricsMetadataText:FlxText = new FlxText(metadataTextX, metadataSongY + metadataLineSpacing * 2,
-			metadataWidth, 'Lyrics Author: ' + lyricsAuthor, 32);
-		lyricsMetadataText.scrollFactor.set();
-		lyricsMetadataText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
-		lyricsMetadataText.updateHitbox();
-		lyricsMetadataText.alpha = 0;
-		lyricsMetadataText.x = 20;
-		add(lyricsMetadataText);
-		FlxTween.tween(lyricsMetadataText, {alpha: 1, y: lyricsMetadataText.y + 5}, 0.4,
-			{ease: FlxEase.quartInOut, startDelay: 0.45});
-		startLyricsMetadataRotation(lyricsMetadataText, lyricsAuthor, lyricsType, true);
+		var lyricsMetadataText:FlxText = null;
+		if (hasLyricsMetadata)
+		{
+			lyricsMetadataText = new FlxText(metadataTextX, metadataSongY + metadataLineSpacing * 2,
+				metadataWidth, 'Lyrics Author: ' + lyricsAuthor, 32);
+			lyricsMetadataText.scrollFactor.set();
+			lyricsMetadataText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
+			lyricsMetadataText.updateHitbox();
+			lyricsMetadataText.alpha = 0;
+			lyricsMetadataText.x = 20;
+			add(lyricsMetadataText);
+			FlxTween.tween(lyricsMetadataText, {alpha: 1, y: lyricsMetadataText.y + 5}, 0.4,
+				{ease: FlxEase.quartInOut, startDelay: 0.45});
+			startLyricsMetadataRotation(lyricsMetadataText, lyricsAuthor, lyricsType, true);
+		}
 
 		var levelDifficulty:FlxText = new FlxText(metadataTextX, difficultyY, metadataWidth,
 			Language.getPhrase("pause_difficulty", "Difficulty: {1}", [CoolUtil.FUL(Difficulty.getString())]), 32);
@@ -262,7 +268,8 @@ class PauseSubState extends MusicBeatSubstate
 		levelDifficulty.alpha = 0;
 		levelInfo.alpha = 0;
 
-		levelInfo.x = metadataText.x = lyricsMetadataText.x = levelDifficulty.x = blueballedTxt.x = practiceText.x = botplayText.x = chartingText.x = metadataTextX;
+		levelInfo.x = metadataText.x = levelDifficulty.x = blueballedTxt.x = practiceText.x = botplayText.x = chartingText.x = metadataTextX;
+		if (lyricsMetadataText != null) lyricsMetadataText.x = metadataTextX;
 
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
 		FlxTween.tween(levelInfo, {alpha: 1, y: levelInfo.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
