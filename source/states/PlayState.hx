@@ -2252,28 +2252,37 @@ public function finishPauseAudioFade():Void
 override function closeSubState()
 {
 	var closingPauseSubState:Bool = subState != null && Std.isOfType(subState, PauseSubState);
+	var closingPauseForEndTransition:Bool = closingPauseSubState && transitioning;
 	super.closeSubState();
 
 	stagesFunc(function(stage:BaseStage) stage.closeSubState());
-	// A state switch from the pause menu must not run the normal resume path.
 	if (paused && !leavingToOptions)
 	{
-		if (startingSong && canResync && ClientPrefs.data.fadeAudio)
-			restoreVocalsAfterPreStartPause = true;
-
-		if (FlxG.sound.music != null && !startingSong && canResync)
+		if (closingPauseForEndTransition)
 		{
 			pauseAudioFadeActive = false;
-			if (ClientPrefs.data.fadeAudio)
-			{
-				FlxG.sound.music.volume = 0;
-				if (vocals != null) vocals.volume = 0;
-				if (opponentVocals != null) opponentVocals.volume = 0;
-			}
-			resyncVocals();
-			resumeAudioFadeElapsed = 0;
-			resumeAudioFadeActive = ClientPrefs.data.fadeAudio;
+			resumeAudioFadeActive = false;
 		}
+		else
+		{
+			if (startingSong && canResync && ClientPrefs.data.fadeAudio)
+				restoreVocalsAfterPreStartPause = true;
+
+			if (FlxG.sound.music != null && !startingSong && canResync)
+			{
+				pauseAudioFadeActive = false;
+				if (ClientPrefs.data.fadeAudio)
+				{
+					FlxG.sound.music.volume = 0;
+					if (vocals != null) vocals.volume = 0;
+					if (opponentVocals != null) opponentVocals.volume = 0;
+				}
+				resyncVocals();
+				resumeAudioFadeElapsed = 0;
+				resumeAudioFadeActive = ClientPrefs.data.fadeAudio;
+			}
+		}
+
 		FlxTimer.globalManager.forEach(function(tmr:FlxTimer) if (!tmr.finished)
 			tmr.active = true);
 		FlxTween.globalManager.forEach(function(twn:FlxTween) if (!twn.finished)
@@ -2281,8 +2290,11 @@ override function closeSubState()
 
 		paused = false;
 
-		callOnScripts('onResume');
-		resetRPC(startTimer != null && startTimer.finished);
+		if (!closingPauseForEndTransition)
+		{
+			callOnScripts('onResume');
+			resetRPC(startTimer != null && startTimer.finished);
+		}
 	}
 
 	if (closingPauseSubState && touchPad != null)
@@ -3533,6 +3545,10 @@ public function endSong()
 			return false;
 		}
 
+		transitioning = true;
+		if (paused && subState != null && Std.isOfType(subState, PauseSubState))
+			closeSubState();
+
 		if (isStoryMode)
 		{
 			campaignScore += songScore;
@@ -3626,7 +3642,6 @@ public function endSong()
 			}
 			#end
 		}
-
 	}
 	return true;
 }
