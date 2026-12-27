@@ -2174,10 +2174,24 @@ override function openSubState(SubState:FlxSubState)
 			vocals.pause();
 			opponentVocals.pause();
 		}
-		FlxTimer.globalManager.forEach(function(tmr:FlxTimer) if (!tmr.finished)
-			tmr.active = false);
-		FlxTween.globalManager.forEach(function(twn:FlxTween) if (!twn.finished)
-			twn.active = false);
+
+		if (transitioning && !Std.isOfType(SubState, PauseSubState))
+		{
+			pauseAudioFadeActive = false;
+			resumeAudioFadeActive = false;
+			FlxTimer.globalManager.forEach(function(tmr:FlxTimer) if (!tmr.finished)
+				tmr.active = true);
+			FlxTween.globalManager.forEach(function(twn:FlxTween) if (!twn.finished)
+				twn.active = true);
+			paused = false;
+		}
+		else
+		{
+			FlxTimer.globalManager.forEach(function(tmr:FlxTimer) if (!tmr.finished)
+				tmr.active = false);
+			FlxTween.globalManager.forEach(function(twn:FlxTween) if (!twn.finished)
+				twn.active = false);
+		}
 	}
 
 	if (Std.isOfType(SubState, PauseSubState) && touchPad != null)
@@ -2410,7 +2424,7 @@ override public function update(elapsed:Float)
 		&& canPause)
 	{
 		var ret:Dynamic = callOnScripts('onPause', null, true);
-		if (ret != LuaUtils.Function_Stop)
+		if (ret != LuaUtils.Function_Stop && canPause && !endingSong && !transitioning)
 		{
 			openPauseMenu();
 		}
@@ -2711,6 +2725,9 @@ function set_health(value:Float):Float // You can alter how icon animations work
 
 function openPauseMenu()
 {
+	if (!canPause || endingSong || transitioning)
+		return;
+
 	FlxG.camera.followLerp = 0;
 	persistentUpdate = false;
 	persistentDraw = true;
@@ -3418,6 +3435,7 @@ public function tweenCamIn()
 
 public function finishSong(?ignoreNoteOffset:Bool = false):Void
 {
+	canPause = false;
 	updateTime = false;
 	if (lyricsDisplay != null) lyricsDisplay.freeze();
 	FlxG.sound.music.volume = 0;
@@ -3444,6 +3462,9 @@ public var transitioning = false;
 
 public function endSong()
 {
+	if (transitioning)
+		return true;
+
 	#if TOUCH_CONTROLS_ALLOWED
 	hitbox.visible = #if !android touchPad.visible = #end false;
 	#end
@@ -3487,6 +3508,8 @@ public function endSong()
 	var accPts = ratingPercent * totalPlayed;
 	if (ret != LuaUtils.Function_Stop && !transitioning)
 	{
+		transitioning = true;
+
 		var tempActiveTallises = {
 			score: songScore,
 			accPoints: accPts,
@@ -3604,7 +3627,6 @@ public function endSong()
 			#end
 		}
 
-		transitioning = true;
 	}
 	return true;
 }
