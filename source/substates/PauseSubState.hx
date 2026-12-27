@@ -175,6 +175,8 @@ class PauseSubState extends MusicBeatSubstate
 		var lyricsMetadata = objects.LyricsDisplay.readMetadata(PlayState.SONG != null ? PlayState.SONG.song : null);
 		var hasLyricsMetadata:Bool = lyricsMetadata != null && lyricsMetadata.hasLyrics;
 		var lyricsAuthor:String = lyricsMetadata != null && lyricsMetadata.author != null ? lyricsMetadata.author : "Unknown";
+		var lyricsAuthorLabel:String = lyricsMetadata != null && lyricsMetadata.authorLabel != null
+			? lyricsMetadata.authorLabel : "Lyrics Author";
 		var lyricsType:String = lyricsMetadata != null && lyricsMetadata.type != null ? lyricsMetadata.type : "Unknown";
 		var metadataLineSpacing:Float = 32;
 		var metadataBottom:Float = 24;
@@ -198,7 +200,7 @@ class PauseSubState extends MusicBeatSubstate
 		if (hasLyricsMetadata)
 		{
 			lyricsMetadataText = new FlxText(metadataTextX, metadataSongY + metadataLineSpacing * 2,
-				metadataWidth, 'Lyrics Author: ' + lyricsAuthor, 32);
+				metadataWidth, lyricsAuthorLabel + ': ' + lyricsAuthor, 32);
 			lyricsMetadataText.scrollFactor.set();
 			lyricsMetadataText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
 			lyricsMetadataText.updateHitbox();
@@ -207,7 +209,7 @@ class PauseSubState extends MusicBeatSubstate
 			add(lyricsMetadataText);
 			FlxTween.tween(lyricsMetadataText, {alpha: 1, y: lyricsMetadataText.y + 5}, 0.4,
 				{ease: FlxEase.quartInOut, startDelay: 0.45});
-			startLyricsMetadataRotation(lyricsMetadataText, lyricsAuthor, lyricsType, true);
+			startLyricsMetadataRotation(lyricsMetadataText, lyricsAuthor, lyricsAuthorLabel, lyricsType, true);
 		}
 
 		var levelDifficulty:FlxText = new FlxText(metadataTextX, difficultyY, metadataWidth,
@@ -460,7 +462,7 @@ class PauseSubState extends MusicBeatSubstate
 		});
 	}
 
-	function startLyricsMetadataRotation(metadataText:FlxText, author:String, lyricsType:String, showAuthor:Bool):Void
+	function startLyricsMetadataRotation(metadataText:FlxText, author:String, authorLabel:String, lyricsType:String, showAuthor:Bool):Void
 	{
 		if (metadataText == null || !metadataText.exists) return;
 
@@ -471,14 +473,14 @@ class PauseSubState extends MusicBeatSubstate
 			{
 				if (metadataText == null || !metadataText.exists) return;
 				var nextAuthor:Bool = !showAuthor;
-				metadataText.text = nextAuthor ? 'Lyrics Author: ' + author : 'Type: ' + lyricsType;
+				metadataText.text = nextAuthor ? authorLabel + ': ' + author : 'Type: ' + lyricsType;
 				metadataText.updateHitbox();
 				metadataText.x = 20;
 				lyricsMetadataRotationTween = FlxTween.tween(metadataText, {alpha: 1}, 0.75, {
 					ease: FlxEase.quartOut,
 					onComplete: function(fadeIn:FlxTween)
 					{
-						startLyricsMetadataRotation(metadataText, author, lyricsType, nextAuthor);
+						startLyricsMetadataRotation(metadataText, author, authorLabel, lyricsType, nextAuthor);
 					}
 				});
 			}
