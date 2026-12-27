@@ -1294,14 +1294,16 @@ class LyricsEditorState extends MusicBeatState
 		Reflect.setField(outputDocument, "type", exportType);
 		Reflect.setField(outputDocument, "author", exportedAuthor);
 
-		// Keep all metadata in its existing order and write song as the final root field.
+		// Keep the identifying song/type/author fields together at the end.
 		var orderedDocument:Dynamic = {};
 		for (field in Reflect.fields(outputDocument))
 		{
-			if (field == "song") continue;
+			if (field == "song" || field == "type" || field == "author") continue;
 			Reflect.setField(orderedDocument, field, Reflect.field(outputDocument, field));
 		}
 		Reflect.setField(orderedDocument, "song", formattedSong);
+		Reflect.setField(orderedDocument, "type", exportType);
+		Reflect.setField(orderedDocument, "author", exportedAuthor);
 		var json = Json.stringify(orderedDocument, null, "  ");
 
 		#if sys
