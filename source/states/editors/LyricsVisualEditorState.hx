@@ -418,7 +418,7 @@ class LyricsVisualEditorState extends MusicBeatState
 		try
 		{
 			fileContent = NativeFileSystem.getContent(lyricsPath);
-			loaded = LyricsDisplay.readEntries(fileContent, selectedSong);
+			loaded = LyricsDisplay.readEntries(fileContent, selectedSong, selectedFileType);
 		}
 		catch (e:Dynamic)
 		{
@@ -821,7 +821,10 @@ class LyricsVisualEditorState extends MusicBeatState
 
 			var document:Dynamic = Json.parse(originalJson);
 			var documentSong:Dynamic = Reflect.field(document, "song");
-			var documentLyrics:Dynamic = Reflect.field(document, "lyrics");
+			var documentField = selectedFileType == "subtitles" ? "subtitles" : "lyrics";
+			var documentLyrics:Dynamic = Reflect.field(document, documentField);
+			if (!Std.isOfType(documentLyrics, Array) && selectedFileType == "subtitles")
+				documentLyrics = Reflect.field(document, "lyrics");
 			if (!Std.isOfType(documentSong, String)
 				|| Paths.formatToSongPath(Std.string(documentSong)) != Paths.formatToSongPath(selectedSong)
 				|| !Std.isOfType(documentLyrics, Array))
