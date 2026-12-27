@@ -471,7 +471,7 @@ class PauseSubState extends MusicBeatSubstate
 			{
 				if (metadataText == null || !metadataText.exists) return;
 				var nextAuthor:Bool = !showAuthor;
-				metadataText.text = nextAuthor ? 'Lyrics Author: ' + author : 'Lyrics Type: ' + lyricsType;
+				metadataText.text = nextAuthor ? 'Lyrics Author: ' + author : 'Type: ' + lyricsType;
 				metadataText.updateHitbox();
 				metadataText.x = 20;
 				lyricsMetadataRotationTween = FlxTween.tween(metadataText, {alpha: 1}, 0.75, {
