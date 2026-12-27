@@ -70,7 +70,8 @@ class LyricsDisplay extends FlxText
 			try
 			{
 				var rawJson = NativeFileSystem.getContent(lyricsPath);
-				var candidate = readEntries(rawJson, formattedSong);
+				var expectedType = StringTools.contains(lyricsPath.toLowerCase(), "subtitles-" + formattedSong + ".json") ? "subtitles" : "lyrics";
+				var candidate = readEntries(rawJson, formattedSong, expectedType);
 				if (candidate != null && candidate.length > 0)
 				{
 					loaded = candidate;
@@ -107,7 +108,8 @@ class LyricsDisplay extends FlxText
 			try
 			{
 				var rawJson:String = NativeFileSystem.getContent(lyricsPath);
-				var candidate = readEntries(rawJson, formattedSong);
+				var expectedType = StringTools.contains(lyricsPath.toLowerCase(), "subtitles-" + formattedSong + ".json") ? "subtitles" : "lyrics";
+				var candidate = readEntries(rawJson, formattedSong, expectedType);
 				if (candidate == null || candidate.length == 0) continue;
 
 				var document:Dynamic = Json.parse(rawJson);
@@ -167,7 +169,7 @@ class LyricsDisplay extends FlxText
 		return new LyricsDisplay(copy, previewCamera, visualStyle, true);
 	}
 
-	public static function readEntries(raw:String, expectedSong:String = null):Array<RuntimeLyricsEntry>
+	public static function readEntries(raw:String, expectedSong:String = null, expectedType:String = null):Array<RuntimeLyricsEntry>
 	{
 		if (raw == null || StringTools.trim(raw).length == 0) return null;
 		var loaded:Array<RuntimeLyricsEntry> = [];
@@ -187,7 +189,12 @@ class LyricsDisplay extends FlxText
 				}
 			}
 
-			var rawLines:Dynamic = Reflect.field(parsed, "lyrics");
+			var documentType:Dynamic = Reflect.field(parsed, "type");
+			var resolvedType = expectedType != null ? StringTools.trim(expectedType).toLowerCase()
+				: (Std.isOfType(documentType, String) ? StringTools.trim(cast documentType).toLowerCase() : "lyrics");
+			var rawLines:Dynamic = resolvedType == "subtitles" ? Reflect.field(parsed, "subtitles") : Reflect.field(parsed, "lyrics");
+			if (!Std.isOfType(rawLines, Array) && resolvedType == "subtitles")
+				rawLines = Reflect.field(parsed, "lyrics");
 			if (!Std.isOfType(rawLines, Array)) return null;
 
 			var sourceOrder:Int = 0;
