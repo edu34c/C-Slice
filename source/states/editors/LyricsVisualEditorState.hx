@@ -813,7 +813,7 @@ class LyricsVisualEditorState extends MusicBeatState
 			}
 
 			var originalJson = sys.io.File.getContent(resolvedPath);
-			if (LyricsDisplay.readEntries(originalJson, selectedSong) == null)
+			if (LyricsDisplay.readEntries(originalJson, selectedSong, selectedFileType) == null)
 			{
 				setStatus("The original JSON is invalid or no longer matches this song. Nothing was changed.");
 				return false;
@@ -823,8 +823,6 @@ class LyricsVisualEditorState extends MusicBeatState
 			var documentSong:Dynamic = Reflect.field(document, "song");
 			var documentField = selectedFileType == "subtitles" ? "subtitles" : "lyrics";
 			var documentLyrics:Dynamic = Reflect.field(document, documentField);
-			if (!Std.isOfType(documentLyrics, Array) && selectedFileType == "subtitles")
-				documentLyrics = Reflect.field(document, "lyrics");
 			if (!Std.isOfType(documentSong, String)
 				|| Paths.formatToSongPath(Std.string(documentSong)) != Paths.formatToSongPath(selectedSong)
 				|| !Std.isOfType(documentLyrics, Array))
@@ -858,7 +856,7 @@ class LyricsVisualEditorState extends MusicBeatState
 			// Validate the complete output before touching the original file.
 			var checkDocument:Dynamic = Json.parse(updatedJson);
 			if (!Reflect.hasField(checkDocument, "visualStyle")
-				|| LyricsDisplay.readEntries(updatedJson, selectedSong) == null)
+				|| LyricsDisplay.readEntries(updatedJson, selectedSong, selectedFileType) == null)
 			{
 				setStatus("The updated JSON did not pass validation. Nothing was written.");
 				return false;
@@ -872,7 +870,7 @@ class LyricsVisualEditorState extends MusicBeatState
 			}
 
 			var savedJson = NativeFileSystem.getContent(loadedLyricsPath);
-			if (savedJson != updatedJson || LyricsDisplay.readEntries(savedJson, selectedSong) == null)
+			if (savedJson != updatedJson || LyricsDisplay.readEntries(savedJson, selectedSong, selectedFileType) == null)
 			{
 				setStatus("The file write could not be verified. Please check the original JSON.");
 				return false;
