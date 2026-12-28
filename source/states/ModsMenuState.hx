@@ -841,14 +841,18 @@ class ModsMenuState extends MusicBeatState
 		var iconGraphicChanged:Bool = displayedIconGraphic != current.icon.graphic;
 		if (iconGraphicChanged)
 		{
-			icon.loadGraphic(current.icon.graphic, true, 150, 150);
+			// Reuse the source sprite's existing frame sheet and animation data.
+			// This avoids rebuilding an equivalent animated graphic on every selection.
+			icon.loadGraphicFromSprite(current.icon);
 			displayedIconGraphic = current.icon.graphic;
+			displayedIconFrameCount = current.totalFrames;
+			displayedIconFps = current.iconFps;
 		}
 		icon.antialiasing = current.icon.antialiasing;
 
 		if (current.totalFrames > 0)
 		{
-			if (iconGraphicChanged || displayedIconFrameCount != current.totalFrames || displayedIconFps != current.iconFps)
+			if (!iconGraphicChanged && (displayedIconFrameCount != current.totalFrames || displayedIconFps != current.iconFps))
 			{
 				icon.animation.add("icon", current.animationFrames, current.iconFps);
 				displayedIconFrameCount = current.totalFrames;
@@ -869,10 +873,7 @@ class ModsMenuState extends MusicBeatState
 			}
 		}
 
-		var visibleTitle:String = current.name == null ? "" : current.name;
-		var titleLength:Int = haxe.Utf8.length(visibleTitle);
-		if (titleLength > 50)
-			visibleTitle = haxe.Utf8.sub(visibleTitle, 0, 47) + "...";
+		var visibleTitle:String = current.displayName;
 		if (modName.text != visibleTitle)
 			modName.text = visibleTitle;
 		var titleScale:Float = visibleTitle.length > 28 ? 0.29 : (visibleTitle.length > 20 ? 0.34 : 0.40);
@@ -882,9 +883,7 @@ class ModsMenuState extends MusicBeatState
 		modName.x = layoutX + 188 + ((panelWidth - 360 - titleWidth) * 0.5);
 		modName.y = focusBaseY + 22;
 
-		var description:String = current.desc == null ? "" : current.desc;
-		if (haxe.Utf8.length(description) > 125)
-			description = haxe.Utf8.sub(description, 0, 122) + "...";
+		var description:String = current.displayDesc;
 		if (modDesc.text != description)
 			modDesc.text = description;
 		modRestartText.visible = current.mustRestart;
@@ -1103,7 +1102,9 @@ class ModsMenuState extends MusicBeatState
 
 		var hasDisabled:Bool = modsList.disabled.length > 0;
 		bulkButton.setLabel("TOGGLE ALL MODS");
-		bulkButton.bg.color = hasDisabled ? 0xFF2EAD55 : 0xFFE53935;
+		var bulkColor:FlxColor = hasDisabled ? 0xFF2EAD55 : 0xFFE53935;
+		if (bulkButton.bg.color != bulkColor)
+			bulkButton.bg.color = bulkColor;
 
 		var current = getSelectedMod();
 		if (current != null)
@@ -1235,6 +1236,8 @@ class ModItem extends FlxSpriteGroup
 
 	public var name:String = "Unknown Mod";
 	public var desc:String = "No description provided.";
+	public var displayName:String = "";
+	public var displayDesc:String = "";
 	public var searchName:String = "";
 	public var searchFolder:String = "";
 	public var searchDesc:String = "";
@@ -1367,6 +1370,13 @@ class ModItem extends FlxSpriteGroup
 		searchName = this.name.toLowerCase();
 		searchFolder = this.folder.toLowerCase();
 		searchDesc = this.desc == null ? "" : this.desc.toLowerCase();
+
+		displayName = this.name == null ? "" : this.name;
+		if (haxe.Utf8.length(displayName) > 50)
+			displayName = haxe.Utf8.sub(displayName, 0, 47) + "...";
+		displayDesc = this.desc == null ? "" : this.desc;
+		if (haxe.Utf8.length(displayDesc) > 125)
+			displayDesc = haxe.Utf8.sub(displayDesc, 0, 122) + "...";
 
 		text.text = this.name;
 		if (totalFrames > 0)
