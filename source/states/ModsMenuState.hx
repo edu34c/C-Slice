@@ -721,7 +721,7 @@ class ModsMenuState extends MusicBeatState
 					item.layoutTweening = true;
 					FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.62,
 						{ease: FlxEase.backOut, startDelay: cardDelay,
-						 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(false),
+						 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(),
 						 onComplete: function(tween:FlxTween)
 						 {
 							 item.applyCarouselLayout();
@@ -1180,23 +1180,20 @@ class ModItem extends FlxSpriteGroup
 		applyCarouselLayout();
 	}
 
-	public function applyCarouselLayout(updateHitboxes:Bool = true):Void
+	public function applyCarouselLayout():Void
 	{
 		var currentScale:Float = FlxMath.bound(visualScale, 0.40, 1);
 		// Do not scale the FlxSpriteGroup: its child offsets are not scaled with it.
 		selectBg.scale.set(currentScale, currentScale);
-		if (updateHitboxes)
-			selectBg.updateHitbox();
+		selectBg.updateHitbox();
 		selectBg.setPosition(x, y);
 
 		icon.scale.set(iconBaseScale * currentScale, iconBaseScale * currentScale);
-		if (updateHitboxes)
-			icon.updateHitbox();
+		icon.updateHitbox();
 		icon.setPosition(x + (12 * currentScale), y + (10 * currentScale));
 
 		text.scale.set(currentScale, currentScale);
-		if (updateHitboxes)
-			text.updateHitbox();
+		text.updateHitbox();
 		text.setPosition(x + (78 * currentScale), y + (27 * currentScale));
 	}
 
