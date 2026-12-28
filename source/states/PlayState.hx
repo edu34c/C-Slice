@@ -4206,7 +4206,9 @@ private function keysCheck():Void
 
 	if (startedCountdown && !inCutscene && !boyfriend.stunned && generatedMusic)
 	{
-		if (notes.length > 0)
+		// No held lanes means no sustain note can be hit this frame.
+		// Skip scanning the active note group until at least one lane is held.
+		if (anyHeld && notes.length > 0)
 		{
 			for (n in notes)
 			{ // I can't do a filter here, that's kinda awesome
