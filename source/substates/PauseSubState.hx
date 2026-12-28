@@ -634,11 +634,7 @@ class PauseSubState extends MusicBeatSubstate
 				}
 				var selectedDifficultyIndex:Int = difficultyChoiceIndices[curSelected];
 				if (selectedDifficultyIndex == PlayState.storyDifficulty)
-				{
-					menuItems = menuItemsOG;
-					regenMenu();
 					return;
-				}
 
 				var poop:String = Highscore.formatSong(songLowercase, selectedDifficultyIndex);
 				try
