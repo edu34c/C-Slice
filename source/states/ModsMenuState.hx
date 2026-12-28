@@ -768,9 +768,11 @@ class ModsMenuState extends MusicBeatState
 		noResultsTxt.visible = false;
 		focusGroup.visible = true;
 
-		FlxTween.cancelTweensOf(bg);
 		if (bg.color != current.bgColor)
+		{
+			FlxTween.cancelTweensOf(bg);
 			FlxTween.color(bg, 0.45, bg.color, current.bgColor);
+		}
 
 		FlxTween.cancelTweensOf(icon);
 		FlxTween.cancelTweensOf(icon.scale);
