@@ -2585,7 +2585,11 @@ override public function update(elapsed:Float)
 						else if (daNote.wasGoodHit && !daNote.hitByOpponent && !daNote.ignoreNote)
 							opponentNoteHit(daNote);
 
-						if (daNote.isSustainNote && strum.sustainReduce)
+						// Skip the clipping call for sustain pieces that cannot be clipped yet.
+						// Keep the exact guard from Note.clipToStrumNote() to preserve its behavior.
+						if (daNote.isSustainNote && strum.sustainReduce
+							&& (daNote.mustPress || !daNote.ignoreNote)
+							&& (daNote.wasGoodHit || (daNote.prevNote.wasGoodHit && !daNote.canBeHit)))
 							daNote.clipToStrumNote(strum);
 
 						// Kill extremely late notes and cause misses
