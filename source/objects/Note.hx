@@ -543,6 +543,7 @@ class Note extends FlxSprite
 		}
 		if (copyScale)
 		{
+			var strumScale:FlxPoint = myStrum.scale;
 			var scaleChanged:Bool = scale.x != strumScale.x;
 			if (!isSustainNote && scale.y != strumScale.y)
 				scaleChanged = true;
