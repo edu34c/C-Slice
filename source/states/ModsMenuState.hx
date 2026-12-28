@@ -711,16 +711,16 @@ class ModsMenuState extends MusicBeatState
 					// forced three updateHitbox() calls per card on every frame.
 					if (!wasVisible)
 					{
-						item.setCarouselLayout(targetX + 10, targetY + 46, targetScale);
+						item.setCarouselLayout(targetX + 10, targetY + 46, targetScale * 0.78);
 						item.alpha = 0.2;
 					}
 					else
-						item.setCarouselLayout(item.x, item.y, targetScale);
+						item.applyCarouselLayout();
 
 					var cardDelay:Float = Math.max(0, depth) * 0.035;
 					item.layoutTweening = true;
-					FlxTween.tween(item, {x: targetX, y: targetY, alpha: 1}, 0.38,
-						{ease: FlxEase.quartOut, startDelay: cardDelay,
+					FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.62,
+						{ease: FlxEase.backOut, startDelay: cardDelay,
 						 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(false),
 						 onComplete: function(tween:FlxTween)
 						 {
