@@ -514,13 +514,6 @@ class Note extends FlxSprite
 
 	public function followStrumNote(myStrum:StrumNote, fakeCrochet:Float, songSpeed:Float = 1)
 	{
-		var strumX:Float = myStrum.x;
-		var strumY:Float = myStrum.y;
-		var strumAngle:Float = myStrum.angle;
-		var strumAlpha:Float = myStrum.alpha;
-		var strumScale:FlxPoint = myStrum.scale;
-		var strumDirection:Float = myStrum.direction;
-
 		distance = (0.45 * (Conductor.songPosition - strumTime) * songSpeed * multSpeed);
 		if (!myStrum.downScroll) distance *= -1;
 
@@ -528,17 +521,17 @@ class Note extends FlxSprite
 			myStrum.updateDirectionTrig();
 
 		if (copyAngle)
-			angle = strumDirection - 90 + strumAngle + offsetAngle;
+			angle = myStrum.direction - 90 + myStrum.angle + offsetAngle;
 
 		if(copyAlpha)
-			alpha = strumAlpha * multAlpha;
+			alpha = myStrum.alpha * multAlpha;
 
 		if(copyX)
-			x = strumX + offsetX + myStrum.directionCos * distance;
+			x = myStrum.x + offsetX + myStrum.directionCos * distance;
 
 		if(copyY)
 		{
-			y = strumY + offsetY + correctionOffset + myStrum.directionSin * distance;
+			y = myStrum.y + offsetY + correctionOffset + myStrum.directionSin * distance;
 			if(myStrum.downScroll && isSustainNote)
 			{
 				if(PlayState.isPixelStage)
