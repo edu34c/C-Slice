@@ -76,6 +76,7 @@ class LyricsEditorState extends MusicBeatState
 
 	var songInput:PsychUIInputText;
 	var lyricInput:PsychUIInputText;
+	var lyricInputSecond:PsychUIInputText;
 	var authorInput:PsychUIInputText;
 	var timeInput:PsychUIInputText;
 	var lineButtons:Array<PsychUIButton> = [];
@@ -279,9 +280,9 @@ class LyricsEditorState extends MusicBeatState
 		add(lineScrollbarThumb);
 
 		var editorTop:Int = bottomTop;
-		addLabel(margin + 8, editorTop + 5, fullW - 16, "LYRIC TEXT  (ENTER = SYNC CURRENT LINE)", 13, 0xFFB9C7D5, LEFT);
-		lyricInput = makeInput(margin + 8, editorTop + 27, fullW - 16, "", 18);
-		lyricInput.maxLength = 500;
+		addLabel(margin + 8, editorTop + 5, fullW - 16, "LYRIC TEXT  (UP TO 2 LINES)", 13, 0xFFB9C7D5, LEFT);
+		lyricInput = makeInput(margin + 8, editorTop + 27, fullW - 16, "", 17);
+		lyricInput.maxLength = 250;
 		lyricInput.onPressEnter = function(_)
 		{
 			releaseInputFocus();
@@ -289,8 +290,18 @@ class LyricsEditorState extends MusicBeatState
 		};
 		add(lyricInput);
 
-		addLabel(margin + 8, editorTop + 63, 112, "LYRICS AUTHOR", 12, 0xFFB9C7D5, LEFT);
-		authorInput = makeInput(margin + 124, editorTop + 58, Std.int(Math.max(120, fullW - 132)), "Unknown", 15);
+		addLabel(margin + 8, editorTop + 54, 48, "LINE 2", 10, 0xFFB9C7D5, LEFT);
+		lyricInputSecond = makeInput(margin + 58, editorTop + 51, fullW - 66, "", 17);
+		lyricInputSecond.maxLength = 249;
+		lyricInputSecond.onPressEnter = function(_)
+		{
+			releaseInputFocus();
+			syncLine();
+		};
+		add(lyricInputSecond);
+
+		addLabel(margin + 8, editorTop + 85, 112, "LYRICS AUTHOR", 12, 0xFFB9C7D5, LEFT);
+		authorInput = makeInput(margin + 124, editorTop + 80, Std.int(Math.max(120, fullW - 132)), "Unknown", 15);
 		authorInput.maxLength = 40;
 		authorInput.onPressEnter = function(_)
 		{
@@ -298,7 +309,7 @@ class LyricsEditorState extends MusicBeatState
 		};
 		add(authorInput);
 
-		var actionY:Int = editorTop + 96;
+		var actionY:Int = editorTop + 111;
 		var x:Int = margin + 8;
 		timeInput = makeInput(x, actionY + 2, 112, "00:00.000", 15);
 		timeInput.maxLength = 16;
@@ -451,7 +462,7 @@ class LyricsEditorState extends MusicBeatState
 		editingIndex = -1;
 		lineOffset = 0;
 		timeInput.text = "00:00.000";
-		lyricInput.text = "";
+		clearLyricsInput();
 		if (authorInput != null) authorInput.text = "Unknown";
 		lastExportedSnapshot = getLyricsSnapshot();
 		setStatus(songs.length > 0 ? 'Found ${songs.length} song(s). Press RELOAD SONG.' : 'This mod has no song folders with an instrumental.');
@@ -475,7 +486,7 @@ class LyricsEditorState extends MusicBeatState
 		nextOrder = 0;
 		editingIndex = -1;
 		lineOffset = 0;
-		lyricInput.text = "";
+		clearLyricsInput();
 		if (authorInput != null) authorInput.text = "Unknown";
 		timeInput.text = "00:00.000";
 		lastExportedSnapshot = getLyricsSnapshot();
@@ -525,7 +536,7 @@ class LyricsEditorState extends MusicBeatState
 		nextOrder = 0;
 		editingIndex = -1;
 		lineOffset = 0;
-		lyricInput.text = "";
+		clearLyricsInput();
 		timeInput.text = "00:00.000";
 		refreshLineList();
 		try
@@ -577,7 +588,7 @@ class LyricsEditorState extends MusicBeatState
 		if (!NativeFileSystem.exists(path))
 		{
 			timeInput.text = "00:00.000";
-			lyricInput.text = "";
+			clearLyricsInput();
 			setStatus('No $selectedFileType file found. Export saves/$fileName and copy it to mods/$selectedMod/data/$songFolder/.');
 			lastExportedSnapshot = getLyricsSnapshot();
 			return;
@@ -619,7 +630,7 @@ class LyricsEditorState extends MusicBeatState
 			setStatus('Could not import $fileName: ${Std.string(e)}');
 		}
 
-		lyricInput.text = "";
+		clearLyricsInput();
 		timeInput.text = "00:00.000";
 		refreshLineList();
 		lastExportedSnapshot = getLyricsSnapshot();
@@ -640,7 +651,7 @@ class LyricsEditorState extends MusicBeatState
 		var index = lineOffset + slot;
 		if (index < 0 || index >= entries.length) return;
 		editingIndex = index;
-		lyricInput.text = entries[index].text;
+		setLyricsInputText(entries[index].text);
 		timeInput.text = formatTime(entries[index].time);
 		refreshLineList();
 		setStatus(StringTools.trim(entries[index].text).length == 0
@@ -867,7 +878,7 @@ class LyricsEditorState extends MusicBeatState
 			if (index < entries.length)
 			{
 				var entry = entries[index];
-				var lineText = entry.text;
+				var lineText = StringTools.replace(entry.text, "\n", " / ");
 				if (lineText.length > 58) lineText = lineText.substr(0, 55) + "...";
 				var marker = index == editingIndex ? "> " : "  ";
 				button.label = '$marker[${formatTime(entry.time)}]  $lineText';
@@ -974,9 +985,37 @@ class LyricsEditorState extends MusicBeatState
 		}
 	}
 
+	function getLyricsInputText():String
+	{
+		var first = lyricInput != null && lyricInput.text != null ? lyricInput.text : "";
+		var second = lyricInputSecond != null && lyricInputSecond.text != null ? lyricInputSecond.text : "";
+		first = StringTools.trim(first);
+		second = StringTools.trim(second);
+		if (first.length == 0) return second;
+		if (second.length == 0) return first;
+		return first + "\n" + second;
+	}
+
+	function setLyricsInputText(value:String):Void
+	{
+		var normalized = value == null ? "" : StringTools.replace(value, "\r\n", "\n");
+		normalized = StringTools.replace(normalized, "\r", "\n");
+		var parts = normalized.split("\n");
+		var first = parts.length > 0 ? parts[0] : "";
+		var second = parts.length > 1 ? parts.slice(1).join(" ") : "";
+		if (lyricInput != null) lyricInput.text = first;
+		if (lyricInputSecond != null) lyricInputSecond.text = second;
+	}
+
+	function clearLyricsInput():Void
+	{
+		if (lyricInput != null) lyricInput.text = "";
+		if (lyricInputSecond != null) lyricInputSecond.text = "";
+	}
+
 	function syncLine():Void
 	{
-		var lineText = StringTools.trim(lyricInput.text == null ? "" : lyricInput.text);
+		var lineText = StringTools.trim(getLyricsInputText());
 		if (lineText.length == 0)
 		{
 			setStatus("Write the lyric line before synchronizing it.");
@@ -1005,7 +1044,7 @@ class LyricsEditorState extends MusicBeatState
 		sortEntries();
 		editingIndex = -1;
 		lineOffset = Std.int(Math.max(0, entries.indexOf(target) - visibleRowCount + 1));
-		lyricInput.text = "";
+		clearLyricsInput();
 		timeInput.text = formatTime(stamp);
 		refreshLineList();
 		setStatus('Synchronized at ${formatTime(stamp)}. Type the next line.');
@@ -1013,7 +1052,7 @@ class LyricsEditorState extends MusicBeatState
 
 	function applyManualLine():Void
 	{
-		var lineText = StringTools.trim(lyricInput.text == null ? "" : lyricInput.text);
+		var lineText = StringTools.trim(getLyricsInputText());
 		if (lineText.length == 0)
 		{
 			setStatus("Write a lyric line before applying it.");
@@ -1042,7 +1081,7 @@ class LyricsEditorState extends MusicBeatState
 		sortEntries();
 		editingIndex = -1;
 		lineOffset = Std.int(Math.max(0, entries.indexOf(target) - visibleRowCount + 1));
-		lyricInput.text = "";
+		clearLyricsInput();
 		timeInput.text = formatTime(stamp);
 		refreshLineList();
 		setStatus('Saved line at ${formatTime(stamp)}.');
@@ -1099,7 +1138,7 @@ class LyricsEditorState extends MusicBeatState
 		sortEntries();
 		editingIndex = entries.indexOf(target);
 		lineOffset = Std.int(Math.max(0, editingIndex - visibleRowCount + 1));
-		lyricInput.text = "";
+		clearLyricsInput();
 		timeInput.text = formatTime(stamp);
 		refreshLineList();
 		setStatus('END marker added at ${formatTime(stamp)}. The previous lyric will use its normal exit animation.');
@@ -1108,9 +1147,10 @@ class LyricsEditorState extends MusicBeatState
 	function newLine():Void
 	{
 		editingIndex = -1;
-		lyricInput.text = "";
+		clearLyricsInput();
 		timeInput.text = formatTime(currentAudioTime());
 		lyricInput.resetCaret();
+		lyricInputSecond.resetCaret();
 		refreshLineList();
 		setStatus("New line ready. Write it and press SYNC when it is sung.");
 	}
@@ -1124,7 +1164,7 @@ class LyricsEditorState extends MusicBeatState
 		}
 		entries.splice(editingIndex, 1);
 		editingIndex = -1;
-		lyricInput.text = "";
+		clearLyricsInput();
 		timeInput.text = formatTime(currentAudioTime());
 		lineOffset = Std.int(FlxMath.bound(lineOffset, 0, Math.max(0, entries.length - visibleRowCount)));
 		refreshLineList();
@@ -1147,11 +1187,11 @@ class LyricsEditorState extends MusicBeatState
 	function hasUnexportedChanges():Bool
 	{
 		if (getLyricsSnapshot() != lastExportedSnapshot) return true;
-		if (lyricInput != null && StringTools.trim(lyricInput.text == null ? "" : lyricInput.text).length > 0) return true;
+		if (StringTools.trim(getLyricsInputText()).length > 0) return true;
 		if (editingIndex >= 0 && editingIndex < entries.length)
 		{
 			var entry = entries[editingIndex];
-			if (lyricInput.text != entry.text || timeInput.text != formatTime(entry.time)) return true;
+			if (getLyricsInputText() != entry.text || timeInput.text != formatTime(entry.time)) return true;
 		}
 		return false;
 	}
@@ -1242,7 +1282,7 @@ class LyricsEditorState extends MusicBeatState
 			setStatus("Select and reload a song before exporting.");
 			return false;
 		}
-		if (StringTools.trim(lyricInput.text == null ? "" : lyricInput.text).length > 0)
+		if (StringTools.trim(getLyricsInputText()).length > 0)
 		{
 			setStatus("Finish the current line with SYNC or APPLY before exporting.");
 			return false;
