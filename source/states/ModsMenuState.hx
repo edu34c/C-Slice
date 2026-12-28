@@ -841,18 +841,18 @@ class ModsMenuState extends MusicBeatState
 		var iconGraphicChanged:Bool = displayedIconGraphic != current.icon.graphic;
 		if (iconGraphicChanged)
 		{
-			// Reuse the source sprite's existing frame sheet and animation data.
-			// This avoids rebuilding an equivalent animated graphic on every selection.
-			icon.loadGraphicFromSprite(current.icon);
+			// Rebuild the display sprite from the source graphic with the same
+			// frame dimensions used by the mod pack, preserving reliable animation setup.
+			icon.loadGraphic(current.icon.graphic, true, 150, 150);
 			displayedIconGraphic = current.icon.graphic;
-			displayedIconFrameCount = current.totalFrames;
-			displayedIconFps = current.iconFps;
+			displayedIconFrameCount = -1;
+			displayedIconFps = -1;
 		}
 		icon.antialiasing = current.icon.antialiasing;
 
 		if (current.totalFrames > 0)
 		{
-			if (!iconGraphicChanged && (displayedIconFrameCount != current.totalFrames || displayedIconFps != current.iconFps))
+			if (iconGraphicChanged || displayedIconFrameCount != current.totalFrames || displayedIconFps != current.iconFps)
 			{
 				icon.animation.add("icon", current.animationFrames, current.iconFps);
 				displayedIconFrameCount = current.totalFrames;
