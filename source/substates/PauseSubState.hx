@@ -255,7 +255,7 @@ class PauseSubState extends MusicBeatSubstate
 		if (!inVid)
 		{
 			pauseOptionsIcon = new FlxSprite().loadGraphic(Paths.image('IconOptionsPause'));
-			pauseOptionsIcon.setGraphicSize(Std.int(pauseOptionsIcon.width * 0.35));
+			pauseOptionsIcon.setGraphicSize(Std.int(pauseOptionsIcon.width * 0.30));
 			pauseOptionsIcon.updateHitbox();
 			pauseOptionsIcon.x = FlxG.camera.width - Math.max(24, MobileScaleMode.gameNotchSize.x) - pauseOptionsIcon.width;
 			pauseOptionsIcon.y = -pauseOptionsIcon.height - 12;
@@ -633,6 +633,13 @@ class PauseSubState extends MusicBeatSubstate
 					}
 				}
 				var selectedDifficultyIndex:Int = difficultyChoiceIndices[curSelected];
+				if (selectedDifficultyIndex == PlayState.storyDifficulty)
+				{
+					menuItems = menuItemsOG;
+					regenMenu();
+					return;
+				}
+
 				var poop:String = Highscore.formatSong(songLowercase, selectedDifficultyIndex);
 				try
 				{
