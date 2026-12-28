@@ -350,7 +350,10 @@ class LyricsDisplay extends FlxText
 		}
 
 		var contentWidth = Math.max(1, textField.textWidth);
+		var lineCount = text.split("\n").length;
 		var contentHeight = Math.max(style.fontSize, textField.textHeight);
+		if (lineCount > 1)
+			contentHeight = Math.max(contentHeight, style.fontSize + (lineCount - 1) * style.fontSize * 1.2);
 		var contentX = x;
 		switch (style.horizontalAlign)
 		{
@@ -405,6 +408,14 @@ class LyricsDisplay extends FlxText
 		var renderAlpha:Float = 0.96;
 		var renderX:Float = baseX;
 		var renderY:Float = baseY;
+		var lineCount:Int = activeText.split("\n").length;
+		var extraTextHeight:Float = Math.max(0, lineCount - 1) * style.fontSize * 1.2;
+		switch (style.verticalAlign)
+		{
+			case "CENTER": renderY -= extraTextHeight * 0.5;
+			case "BOTTOM": renderY -= extraTextHeight;
+			default:
+		}
 
 		switch (style.inAnimation)
 		{
