@@ -476,17 +476,6 @@ class Note extends FlxSprite
 		animation.addByPrefix(name, prefix, framerate, doLoop);
 	}
 
-	// Single-frame looping note animations never change their displayed frame.
-	// Skip only that no-op animation tick; animated and non-looping mod animations still update normally.
-	override function updateAnimation(elapsed:Float):Void
-	{
-		var curAnim = animation.curAnim;
-		if (curAnim != null && curAnim.looped && curAnim.numFrames <= 1)
-			return;
-
-		super.updateAnimation(elapsed);
-	}
-
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
