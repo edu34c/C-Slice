@@ -769,7 +769,8 @@ class ModsMenuState extends MusicBeatState
 		focusGroup.visible = true;
 
 		FlxTween.cancelTweensOf(bg);
-		FlxTween.color(bg, 0.45, bg.color, current.bgColor);
+		if (bg.color != current.bgColor)
+			FlxTween.color(bg, 0.45, bg.color, current.bgColor);
 
 		FlxTween.cancelTweensOf(icon);
 		FlxTween.cancelTweensOf(icon.scale);
@@ -797,19 +798,27 @@ class ModsMenuState extends MusicBeatState
 			var sourceFrame:Int = current.icon.animation.frameIndex;
 			var sourceAnimationFrame:Int = current.icon.animation.curAnim != null
 				? current.icon.animation.curAnim.curFrame : sourceFrame;
-			icon.animation.play("icon", true, false, sourceAnimationFrame);
-			// curFrame only changes the animation's internal index. frameIndex
-			// applies the matching FlxFrame to the sprite immediately.
-			icon.animation.frameIndex = sourceFrame;
+			var displayedAnimation = icon.animation.curAnim;
+			var needsAnimationSync:Bool = iconGraphicChanged || displayedAnimation == null
+				|| displayedAnimation.curFrame != sourceAnimationFrame || icon.animation.frameIndex != sourceFrame;
+			if (needsAnimationSync)
+			{
+				icon.animation.play("icon", true, false, sourceAnimationFrame);
+				// curFrame only changes the animation's internal index. frameIndex
+				// applies the matching FlxFrame to the sprite immediately.
+				icon.animation.frameIndex = sourceFrame;
+			}
 		}
 
 		var visibleTitle:String = current.name == null ? "" : current.name;
 		var titleLength:Int = haxe.Utf8.length(visibleTitle);
 		if (titleLength > 50)
 			visibleTitle = haxe.Utf8.sub(visibleTitle, 0, 47) + "...";
-		modName.text = visibleTitle;
+		if (modName.text != visibleTitle)
+			modName.text = visibleTitle;
 		var titleScale:Float = visibleTitle.length > 28 ? 0.29 : (visibleTitle.length > 20 ? 0.34 : 0.40);
-		modName.setScale(titleScale);
+		if (Math.abs(modName.scale.x - titleScale) > 0.0001 || Math.abs(modName.scale.y - titleScale) > 0.0001)
+			modName.setScale(titleScale);
 		var titleWidth:Float = modName.letters.length > 0 ? modName.letters[0].rowWidth * modName.scale.x : 0;
 		modName.x = layoutX + 188 + ((panelWidth - 360 - titleWidth) * 0.5);
 		modName.y = focusBaseY + 22;
@@ -817,9 +826,12 @@ class ModsMenuState extends MusicBeatState
 		var description:String = current.desc == null ? "" : current.desc;
 		if (haxe.Utf8.length(description) > 125)
 			description = haxe.Utf8.sub(description, 0, 122) + "...";
-		modDesc.text = description;
+		if (modDesc.text != description)
+			modDesc.text = description;
 		modRestartText.visible = current.mustRestart;
-		modRestartText.text = current.mustRestart ? "RESTART REQUIRED AFTER CHANGING THIS MOD" : "";
+		var restartMessage:String = current.mustRestart ? "RESTART REQUIRED AFTER CHANGING THIS MOD" : "";
+		if (modRestartText.text != restartMessage)
+			modRestartText.text = restartMessage;
 
 		settingsButton.enabled = current.settings != null && current.settings.length > 0;
 		toggleButton.enabled = true;
