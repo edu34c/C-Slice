@@ -281,7 +281,7 @@ class LyricsEditorState extends MusicBeatState
 
 		var editorTop:Int = bottomTop;
 		addLabel(margin + 8, editorTop + 2, fullW - 16, "LYRIC TEXT  (UP TO 2 LINES)", 13, 0xFFB9C7D5, LEFT);
-		lyricInput = makeInput(margin + 8, editorTop + 24, fullW - 16, "", 17);
+		lyricInput = makeInput(margin + 8, editorTop + 19, fullW - 16, "", 17);
 		lyricInput.maxLength = 250;
 		lyricInput.onPressEnter = function(_)
 		{
