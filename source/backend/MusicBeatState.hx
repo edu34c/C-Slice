@@ -163,11 +163,16 @@ class MusicBeatState extends FlxState
 			}
 		}
 
-		if(FlxG.save.data != null) FlxG.save.data.fullscreen = FlxG.fullscreen;
-		
-		stagesFunc(function(stage:BaseStage) {
-			stage.update(elapsed);
-		});
+		// Keep the saved fullscreen preference in sync only when it actually changes.
+		if (FlxG.save.data != null && FlxG.save.data.fullscreen != FlxG.fullscreen)
+			FlxG.save.data.fullscreen = FlxG.fullscreen;
+
+		// Avoid allocating a callback closure every frame for stage updates.
+		for (stage in stages)
+		{
+			if (stage != null && stage.exists && stage.active)
+				stage.update(elapsed);
+		}
 
 		super.update(elapsed);
 	}
