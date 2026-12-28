@@ -267,7 +267,7 @@ class ModsMenuState extends MusicBeatState
 		toggleButton.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
-				toggleButton.bg.color = isSelectedModEnabled() ? FlxColor.GREEN : 0xFFFF6666;
+				toggleButton.bg.color = isSelectedModEnabled() ? 0xFF2EAD55 : 0xFFE53935;
 		};
 		add(toggleButton);
 		buttons.push(toggleButton);
@@ -276,7 +276,7 @@ class ModsMenuState extends MusicBeatState
 		bulkButton.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
-				bulkButton.bg.color = modsList.disabled.length > 0 ? FlxColor.GREEN : 0xFFFF6666;
+				bulkButton.bg.color = modsList.disabled.length > 0 ? 0xFF2EAD55 : 0xFFE53935;
 		};
 		add(bulkButton);
 		buttons.push(bulkButton);
@@ -707,16 +707,20 @@ class ModsMenuState extends MusicBeatState
 				if (animate)
 				{
 					item.cancelCarouselLayoutTween();
+					// Recalculate card hitboxes only once per selection. Tweening visualScale
+					// forced three updateHitbox() calls per card on every frame.
 					if (!wasVisible)
 					{
-						item.setCarouselLayout(targetX + 10, targetY + 46, targetScale * 0.78);
-						item.alpha = 1;
+						item.setCarouselLayout(targetX + 10, targetY + 46, targetScale);
+						item.alpha = 0.2;
 					}
+					else
+						item.setCarouselLayout(item.x, item.y, targetScale);
+
 					var cardDelay:Float = Math.max(0, depth) * 0.035;
 					item.layoutTweening = true;
-					FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.62,
-						{ease: FlxEase.backOut, startDelay: cardDelay,
-						 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(),
+					FlxTween.tween(item, {x: targetX, y: targetY, alpha: 1}, 0.38,
+						{ease: FlxEase.quartOut, startDelay: cardDelay,
 						 onComplete: function(tween:FlxTween)
 						 {
 							 item.layoutTweening = false;
@@ -797,16 +801,20 @@ class ModsMenuState extends MusicBeatState
 			icon.animation.frameIndex = sourceFrame;
 		}
 
-		modName.text = current.name;
-		var titleScale:Float = current.name.length > 28 ? 0.29 : (current.name.length > 20 ? 0.34 : 0.40);
+		var visibleTitle:String = current.name == null ? "" : current.name;
+		var titleLength:Int = haxe.Utf8.length(visibleTitle);
+		if (titleLength > 50)
+			visibleTitle = haxe.Utf8.sub(visibleTitle, 0, 47) + "...";
+		modName.text = visibleTitle;
+		var titleScale:Float = visibleTitle.length > 28 ? 0.29 : (visibleTitle.length > 20 ? 0.34 : 0.40);
 		modName.setScale(titleScale);
 		var titleWidth:Float = modName.letters.length > 0 ? modName.letters[0].rowWidth * modName.scale.x : 0;
 		modName.x = layoutX + 188 + ((panelWidth - 360 - titleWidth) * 0.5);
 		modName.y = focusBaseY + 22;
 
 		var description:String = current.desc == null ? "" : current.desc;
-		if (description.length > 240)
-			description = description.substr(0, 237) + "...";
+		if (haxe.Utf8.length(description) > 125)
+			description = haxe.Utf8.sub(description, 0, 122) + "...";
 		modDesc.text = description;
 		modRestartText.visible = current.mustRestart;
 		modRestartText.text = current.mustRestart ? "RESTART REQUIRED AFTER CHANGING THIS MOD" : "";
@@ -882,7 +890,7 @@ class ModsMenuState extends MusicBeatState
 		{
 			var enabled:Bool = !modsList.disabled.contains(current.folder);
 			var statusText:String = enabled ? "ENABLED" : "DISABLED";
-			var statusColor:FlxColor = enabled ? FlxColor.GREEN : 0xFFFF6666;
+			var statusColor:FlxColor = enabled ? 0xFF2EAD55 : 0xFFE53935;
 			var largeIconColor:FlxColor = enabled ? FlxColor.WHITE : 0xFFFF7777;
 			var titleColor:FlxColor = enabled ? FlxColor.WHITE : 0xFFCCCCCC;
 
@@ -1022,7 +1030,7 @@ class ModsMenuState extends MusicBeatState
 
 		var hasDisabled:Bool = modsList.disabled.length > 0;
 		bulkButton.setLabel("TOGGLE ALL MODS");
-		bulkButton.bg.color = hasDisabled ? FlxColor.GREEN : 0xFFFF6666;
+		bulkButton.bg.color = hasDisabled ? 0xFF2EAD55 : 0xFFE53935;
 
 		var current = getSelectedMod();
 		if (current != null)
