@@ -726,8 +726,8 @@ class ModsMenuState extends MusicBeatState
 						item.setCarouselLayout(targetX + 10, targetY + 46, targetScale * 0.78);
 						item.alpha = 0.2;
 					}
-				else
-					item.applyCarouselLayout();
+					else
+						item.applyCarouselLayout();
 
 					var cardDelay:Float = Math.max(0, depth) * 0.035;
 					item.carouselStartX = item.x;
@@ -790,6 +790,8 @@ class ModsMenuState extends MusicBeatState
 			item.y = FlxMath.lerp(item.carouselStartY, item.carouselTargetY, easedProgress);
 			item.visualScale = FlxMath.lerp(item.carouselStartScale, item.carouselTargetScale, easedProgress);
 			item.alpha = FlxMath.lerp(item.carouselStartAlpha, item.carouselTargetAlpha, easedProgress);
+			// Keep child hitboxes synchronized during the animation: mouse overlap
+			// checks use the live card bounds while the carousel is moving.
 			item.applyCarouselLayout();
 
 			if (progress >= 1)
