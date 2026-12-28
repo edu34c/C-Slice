@@ -721,8 +721,10 @@ class ModsMenuState extends MusicBeatState
 					item.layoutTweening = true;
 					FlxTween.tween(item, {x: targetX, y: targetY, alpha: 1}, 0.38,
 						{ease: FlxEase.quartOut, startDelay: cardDelay,
+						 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(false),
 						 onComplete: function(tween:FlxTween)
 						 {
+							 item.applyCarouselLayout();
 							 item.layoutTweening = false;
 						 }});
 				}
@@ -1178,20 +1180,23 @@ class ModItem extends FlxSpriteGroup
 		applyCarouselLayout();
 	}
 
-	public function applyCarouselLayout():Void
+	public function applyCarouselLayout(updateHitboxes:Bool = true):Void
 	{
 		var currentScale:Float = FlxMath.bound(visualScale, 0.40, 1);
 		// Do not scale the FlxSpriteGroup: its child offsets are not scaled with it.
 		selectBg.scale.set(currentScale, currentScale);
-		selectBg.updateHitbox();
+		if (updateHitboxes)
+			selectBg.updateHitbox();
 		selectBg.setPosition(x, y);
 
 		icon.scale.set(iconBaseScale * currentScale, iconBaseScale * currentScale);
-		icon.updateHitbox();
+		if (updateHitboxes)
+			icon.updateHitbox();
 		icon.setPosition(x + (12 * currentScale), y + (10 * currentScale));
 
 		text.scale.set(currentScale, currentScale);
-		text.updateHitbox();
+		if (updateHitboxes)
+			text.updateHitbox();
 		text.setPosition(x + (78 * currentScale), y + (27 * currentScale));
 	}
 
