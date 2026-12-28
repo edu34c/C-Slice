@@ -50,6 +50,9 @@ class ModsMenuState extends MusicBeatState
 	var filteredMods:Array<Int> = [];
 	var laidOutItems:Array<ModItem> = [];
 	var layoutItemsScratch:Array<ModItem> = [];
+	var carouselAnimatedItems:Array<ModItem> = [];
+	var carouselAnimationTime:Float = 0;
+	var carouselAnimationDuration:Float = 0;
 	var skipMemoryCompaction:Bool = false;
 	var selectedFilterIndex:Int = 0;
 	var hoveringOnMods:Bool = true;
@@ -612,6 +615,17 @@ class ModsMenuState extends MusicBeatState
 		if (modsGroup == null)
 			return;
 
+		// Cancel the previous carousel animation once, rather than cancelling
+		// one independent tween for every card.
+		FlxTween.cancelTweensOf(this);
+		for (animatedItem in carouselAnimatedItems)
+		{
+			if (animatedItem != null)
+				animatedItem.layoutTweening = false;
+		}
+		carouselAnimatedItems.resize(0);
+		carouselAnimationTime = 0;
+
 		// Only the card just above the focus area and the four visible cards
 		// below it can affect the carousel. Keep the previous window as well
 		// so cards leaving it can be hidden and have their tweens cancelled.
@@ -655,6 +669,7 @@ class ModsMenuState extends MusicBeatState
 		}
 
 		var cardWidth:Float = panelWidth - 16;
+		var maxCarouselDelay:Float = 0;
 		if (lastPosition >= firstPosition)
 		{
 			for (position in firstPosition...lastPosition + 1)
@@ -706,27 +721,28 @@ class ModsMenuState extends MusicBeatState
 
 				if (animate)
 				{
-					item.cancelCarouselLayoutTween();
-					// Recalculate card hitboxes only once per selection. Tweening visualScale
-					// forced three updateHitbox() calls per card on every frame.
 					if (!wasVisible)
 					{
 						item.setCarouselLayout(targetX + 10, targetY + 46, targetScale * 0.78);
 						item.alpha = 0.2;
 					}
-					else
-						item.applyCarouselLayout();
+				else
+					item.applyCarouselLayout();
 
 					var cardDelay:Float = Math.max(0, depth) * 0.035;
+					item.carouselStartX = item.x;
+					item.carouselStartY = item.y;
+					item.carouselStartScale = item.visualScale;
+					item.carouselStartAlpha = item.alpha;
+					item.carouselTargetX = targetX;
+					item.carouselTargetY = targetY;
+					item.carouselTargetScale = targetScale;
+					item.carouselTargetAlpha = 1;
+					item.carouselDelay = cardDelay;
 					item.layoutTweening = true;
-					FlxTween.tween(item, {x: targetX, y: targetY, visualScale: targetScale, alpha: 1}, 0.62,
-						{ease: FlxEase.backOut, startDelay: cardDelay,
-						 onUpdate: function(tween:FlxTween) item.applyCarouselLayout(),
-						 onComplete: function(tween:FlxTween)
-						 {
-							 item.applyCarouselLayout();
-							 item.layoutTweening = false;
-						 }});
+					carouselAnimatedItems.push(item);
+					if (cardDelay > maxCarouselDelay)
+						maxCarouselDelay = cardDelay;
 				}
 				else
 				{
@@ -743,6 +759,45 @@ class ModsMenuState extends MusicBeatState
 		laidOutItems = nextItems;
 		layoutItemsScratch = previousItems;
 		layoutItemsScratch.resize(0);
+
+		if (carouselAnimatedItems.length > 0)
+		{
+			carouselAnimationDuration = 0.62 + maxCarouselDelay;
+			FlxTween.tween(this, {carouselAnimationTime: carouselAnimationDuration}, carouselAnimationDuration,
+				{ease: FlxEase.linear,
+				 onUpdate: function(tween:FlxTween) updateCarouselAnimation(),
+				 onComplete: function(tween:FlxTween) updateCarouselAnimation(true)});
+		}
+	}
+
+	function updateCarouselAnimation(forceComplete:Bool = false):Void
+	{
+		if (carouselAnimatedItems.length < 1)
+			return;
+
+		var elapsedTime:Float = forceComplete ? carouselAnimationDuration : carouselAnimationTime;
+		for (item in carouselAnimatedItems)
+		{
+			if (item == null || !item.layoutTweening)
+				continue;
+
+			var progress:Float = FlxMath.bound((elapsedTime - item.carouselDelay) / 0.62, 0, 1);
+			if (progress <= 0)
+				continue;
+
+			var easedProgress:Float = FlxEase.backOut(progress);
+			item.x = FlxMath.lerp(item.carouselStartX, item.carouselTargetX, easedProgress);
+			item.y = FlxMath.lerp(item.carouselStartY, item.carouselTargetY, easedProgress);
+			item.visualScale = FlxMath.lerp(item.carouselStartScale, item.carouselTargetScale, easedProgress);
+			item.alpha = FlxMath.lerp(item.carouselStartAlpha, item.carouselTargetAlpha, easedProgress);
+			item.applyCarouselLayout();
+
+			if (progress >= 1)
+				item.layoutTweening = false;
+		}
+
+		if (forceComplete)
+			carouselAnimatedItems.resize(0);
 	}
 
 	function updateModDisplayData(animate:Bool = false):Void
@@ -1166,6 +1221,15 @@ class ModItem extends FlxSpriteGroup
 	public var visualScale:Float = 1;
 	public var iconBaseScale:Float = 1;
 	public var layoutTweening:Bool = false;
+	public var carouselStartX:Float = 0;
+	public var carouselStartY:Float = 0;
+	public var carouselStartScale:Float = 1;
+	public var carouselStartAlpha:Float = 1;
+	public var carouselTargetX:Float = 0;
+	public var carouselTargetY:Float = 0;
+	public var carouselTargetScale:Float = 1;
+	public var carouselTargetAlpha:Float = 1;
+	public var carouselDelay:Float = 0;
 
 	public var name:String = "Unknown Mod";
 	public var desc:String = "No description provided.";
@@ -1181,9 +1245,6 @@ class ModItem extends FlxSpriteGroup
 
 	public function cancelCarouselLayoutTween():Void
 	{
-		if (!layoutTweening)
-			return;
-		FlxTween.cancelTweensOf(this);
 		layoutTweening = false;
 	}
 
