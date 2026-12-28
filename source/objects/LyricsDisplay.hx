@@ -108,11 +108,37 @@ class LyricsDisplay extends FlxText
 			try
 			{
 				var rawJson:String = NativeFileSystem.getContent(lyricsPath);
-				var expectedType = StringTools.contains(lyricsPath.toLowerCase(), "subtitles-" + formattedSong + ".json") ? "subtitles" : "lyrics";
-				var candidate = readEntries(rawJson, formattedSong, expectedType);
-				if (candidate == null || candidate.length == 0) continue;
-
 				var document:Dynamic = Json.parse(rawJson);
+				var documentSong:Dynamic = Reflect.field(document, "song");
+				if (!Std.isOfType(documentSong, String)
+					|| Paths.formatToSongPath(Std.string(documentSong)) != formattedSong)
+					continue;
+
+				var expectedType:String = StringTools.contains(lyricsPath.toLowerCase(), "subtitles-" + formattedSong + ".json")
+					? "subtitles" : "lyrics";
+				var rawLines:Dynamic = expectedType == "subtitles"
+					? Reflect.field(document, "subtitles") : Reflect.field(document, "lyrics");
+				if (!Std.isOfType(rawLines, Array)) continue;
+
+				// Pause only needs to know whether this document contains usable entries.
+				// Avoid readEntries() here: it reparses the same JSON, allocates every
+				// runtime entry and sorts the full lyric list just to display metadata.
+				var hasValidEntry:Bool = false;
+				for (item in (cast rawLines:Array<Dynamic>))
+				{
+					if (item == null) continue;
+					var rawTime:Dynamic = Reflect.field(item, "time");
+					var rawText:Dynamic = Reflect.field(item, "text");
+					if (rawTime == null || rawText == null) continue;
+					var timeValue:Float = Std.parseFloat(Std.string(rawTime));
+					if (!Math.isNaN(timeValue) && timeValue >= 0)
+					{
+						hasValidEntry = true;
+						break;
+					}
+				}
+				if (!hasValidEntry) continue;
+
 				var rawAuthor:Dynamic = Reflect.field(document, "author");
 				var rawType:Dynamic = Reflect.field(document, "type");
 
@@ -134,8 +160,7 @@ class LyricsDisplay extends FlxText
 					}
 				}
 
-				var authorLabel:String = StringTools.contains(lyricsPath.toLowerCase(), "subtitles-" + formattedSong + ".json")
-					? "Subtitles Author" : "Lyrics Author";
+				var authorLabel:String = expectedType == "subtitles" ? "Subtitles Author" : "Lyrics Author";
 				return {type: type, author: author, authorLabel: authorLabel, hasLyrics: true};
 			}
 			catch (e:Dynamic)
