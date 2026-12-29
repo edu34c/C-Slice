@@ -13,8 +13,8 @@ jobs:
     uses: ./.github/workflows/dependencies.yml
     with:
       os: ubuntu-24.04
-      # Separate cache to force a clean install of the HaxeFlixel 6.1.0 dependency.
-      CACHE_NAME: C-Slice.1.0.mobile-libraries-flixel-6.1.0
+      # Fresh cache for the reconciled HaxeFlixel 6.1.0 fork revision.
+      CACHE_NAME: C-Slice.1.0.mobile-libraries-flixel-6.1.0-reconciled
       setupScript: sh ./setup/mobile.sh
 
   BuildMobile:
@@ -28,7 +28,7 @@ jobs:
             os: ubuntu-24.04
             exportPath: android
             buildArgs: "android -release"
-            cacheLibrariesPath: C-Slice.1.0.mobile-libraries-flixel-6.1.0
+            cacheLibrariesPath: C-Slice.1.0.mobile-libraries-flixel-6.1.0-reconciled
             artifactName: C-Slice-Engine-Android
             cachePath: C-Slice.1.0.android-release-build
             artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
