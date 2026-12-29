@@ -363,7 +363,10 @@ class DropShadowShader extends FlxShader
       }
 
       float intensityPass(vec2 fragCoord, float curThreshold, bool useMask) {
-        vec2 sampleCoord = clamp(fragCoord, uFrameBounds.xy, uFrameBounds.zw);
+        vec2 halfTexel = 0.5 / openfl_TextureSize.xy;
+        vec2 minCoord = uFrameBounds.xy + halfTexel;
+        vec2 maxCoord = max(uFrameBounds.zw - halfTexel, minCoord);
+        vec2 sampleCoord = clamp(fragCoord, minCoord, maxCoord);
         vec4 col = flixel_texture2D(bitmap, sampleCoord);
         return intensityFromColor(col, sampleCoord, curThreshold, useMask);
       }
