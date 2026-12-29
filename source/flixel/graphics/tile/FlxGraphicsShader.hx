@@ -93,6 +93,11 @@ class FlxGraphicsShader extends GraphicsShader
 			initGLforce();
 	}
 
+	static function replaceGLSLKeyword(source:String, keyword:String, replacement:String):String
+	{
+		return new EReg("\\b" + keyword + "\\b", "g").replace(source, replacement);
+	}
+
 	public function initGLforce()
 	{
 		if (!custom)
@@ -153,48 +158,35 @@ class FlxGraphicsShader extends GraphicsShader
 		#end
 
 		
-		var new_prefix = prefix;
 		var vertex = glVertexSource;
 		var fragment = glFragmentSource;
-		new_prefix += 'varying vec4 output_FragColor;\n';
 
-		#if lime_opengles
-		if(useNewerRendering){
-			new_prefix = new_prefix
-				.replace("attribute", "in")
-				.replace("varying", "out")
-				.replace("texture2D", "texture")
-				.replace("gl_FragColor", "output_FragColor");
-			vertex = vertex
-				.replace("attribute", "in")
-				.replace("varying", "out")
-				.replace("texture2D", "texture")
-				.replace("gl_FragColor", "output_FragColor");
-			fragment = fragment
-				.replace("varying", "in")
-				.replace("texture2D", "texture")
-				.replace("gl_FragColor", "output_FragColor");
+		if (useNewerRendering)
+		{
+			vertex = replaceGLSLKeyword(vertex, "attribute", "in");
+			vertex = replaceGLSLKeyword(vertex, "varying", "out");
+			vertex = replaceGLSLKeyword(vertex, "texture2D", "texture");
+
+			fragment = replaceGLSLKeyword(fragment, "varying", "in");
+			fragment = replaceGLSLKeyword(fragment, "texture2D", "texture");
+			fragment = replaceGLSLKeyword(fragment, "gl_FragColor", "output_FragColor");
+
+			vertex = prefix + vertex;
+			fragment = prefix + "out vec4 output_FragColor;\n" + fragment;
 		}
-		else{
-			vertex = vertex
-				.replace("out", "varying")
-				.replace("in", "attribute")
-				.replace("texture", "texture2D")
-				.replace("output_FragColor", "gl_FragColor");
-			new_prefix = new_prefix
-				.replace("out", "varying")
-				.replace("in", "attribute")
-				.replace("texture", "texture2D")
-				.replace("output_FragColor", "gl_FragColor");
-			fragment = fragment
-				.replace("in", "attribute")
-				.replace("texture", "texture2D")
-				.replace("output_FragColor", "gl_FragColor");
+		else
+		{
+			vertex = replaceGLSLKeyword(vertex, "out", "varying");
+			vertex = replaceGLSLKeyword(vertex, "in", "attribute");
+			vertex = replaceGLSLKeyword(vertex, "texture", "texture2D");
+
+			fragment = replaceGLSLKeyword(fragment, "in", "varying");
+			fragment = replaceGLSLKeyword(fragment, "texture", "texture2D");
+			fragment = replaceGLSLKeyword(fragment, "output_FragColor", "gl_FragColor");
+
+			vertex = prefix + vertex;
+			fragment = prefix + fragment;
 		}
-		#end
-		
-		vertex = new_prefix+vertex;
-		fragment = new_prefix+fragment;
 
 		var id = vertex + fragment;
 
