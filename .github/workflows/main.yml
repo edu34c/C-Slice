@@ -13,6 +13,7 @@ jobs:
     uses: ./.github/workflows/dependencies.yml
     with:
       os: ubuntu-24.04
+      # Separate cache to force a clean install of the HaxeFlixel 6.1.0 dependency.
       CACHE_NAME: C-Slice.1.0.mobile-libraries-flixel-6.1.0
       setupScript: sh ./setup/mobile.sh
 
