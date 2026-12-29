@@ -13,7 +13,7 @@ jobs:
     uses: ./.github/workflows/dependencies.yml
     with:
       os: ubuntu-24.04
-      CACHE_NAME: C-Slice.1.0.mobile-libraries
+      CACHE_NAME: C-Slice.1.0.mobile-libraries-flixel-6.1.0
       setupScript: sh ./setup/mobile.sh
 
   BuildMobile:
@@ -27,7 +27,7 @@ jobs:
             os: ubuntu-24.04
             exportPath: android
             buildArgs: "android -release"
-            cacheLibrariesPath: C-Slice.1.0.mobile-libraries
+            cacheLibrariesPath: C-Slice.1.0.mobile-libraries-flixel-6.1.0
             artifactName: C-Slice-Engine-Android
             cachePath: C-Slice.1.0.android-release-build
             artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
@@ -42,4 +42,3 @@ jobs:
       cacheLibrariesPath: ${{ matrix.cacheLibrariesPath }}
       artifactPath: ${{ matrix.artifactPath }}
       cachePath: ${{matrix.cachePath}}
-
