@@ -126,8 +126,9 @@ class DropShadowScreenspace extends DropShadowShader
       }
 
       float intensityPass(vec2 fragCoord, float curThreshold, bool useMask) {
-        vec4 col = texture2D(bitmap, fragCoord);
-        return intensityFromColor(col, fragCoord, curThreshold, useMask);
+        vec2 sampleCoord = clamp(fragCoord, uFrameBounds.xy, uFrameBounds.zw);
+        vec4 col = texture2D(bitmap, sampleCoord);
+        return intensityFromColor(col, sampleCoord, curThreshold, useMask);
       }
 
       float antialias(vec2 fragCoord, float curThreshold, bool useMask, vec4 baseCol) {
