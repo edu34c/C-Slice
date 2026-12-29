@@ -89,16 +89,17 @@ class RainShader extends FlxShader
 
 	// internally used to get the maximum `openfl_TextureCoordv`
 	vec2 bitmapCoordScale() {
-		vec2 safeCoord = vec2(
-			abs(screenCoord.x) > 0.00001 ? screenCoord.x : 1.0,
-			abs(screenCoord.y) > 0.00001 ? screenCoord.y : 1.0
-		);
-		return openfl_TextureCoordv / safeCoord;
+		vec2 scale = vec2(1.0);
+		if (abs(screenCoord.x) > 0.00001)
+			scale.x = openfl_TextureCoordv.x / screenCoord.x;
+		if (abs(screenCoord.y) > 0.00001)
+			scale.y = openfl_TextureCoordv.y / screenCoord.y;
+		return scale;
 	}
 
 	// internally used to compute bitmap coord
 	vec2 screenToBitmap(vec2 screenCoord) {
-		return clamp(screenCoord * bitmapCoordScale(), vec2(0.0005), vec2(0.9995));
+		return screenCoord * bitmapCoordScale();
 	}
 
 	// samples the frame buffer using a screen coord
