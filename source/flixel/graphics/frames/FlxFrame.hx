@@ -767,12 +767,12 @@ abstract FlxUVRect(FlxRect) from FlxRect to flixel.util.FlxPool.IFlxPooled
 	inline function get_left():Float { return this.x; }
 	inline function set_left(value):Float { return this.x = value; }
 	
-	/** Top */
+	/** Right */
 	public var right(get, set):Float;
 	inline function get_right():Float { return this.width; }
 	inline function set_right(value):Float { return this.width = value; }
 	
-	/** Right */
+	/** Top */
 	public var top(get, set):Float;
 	inline function get_top():Float { return this.y; }
 	inline function set_top(value):Float { return this.y = value; }
