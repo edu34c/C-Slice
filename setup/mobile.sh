@@ -4,6 +4,7 @@ echo Making the haxelib and setuping folder in same time...
 echo Installing dependencies...
 
 #Universal
+# HaxeFlixel 6.1.0: reconciled fork commit, retaining C-Slice cursor/include.xml changes.
 haxelib git flixel https://github.com/edu34c/c-slice-1.0.0-flixel.git 9c529a7b4e1310f29a11edd2d1698051b6f52dce --quiet --skip-dependencies
 haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git cbf91e2180fd2e374924fe74844086aab7891666 --quiet --skip-dependencies
 haxelib install tink_core 1.26.0
