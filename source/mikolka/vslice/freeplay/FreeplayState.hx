@@ -541,6 +541,7 @@ class FreeplayState extends MusicBeatSubstate
 
 		charSelectHint.alignment = CENTER;
 		charSelectHint.font = "5by7";
+		charSelectHint.antialiasing = true;
 		charSelectHint.color = 0xFF5F5F5F;
 		charSelectHint.text = controls.mobileC ? 'Touch [ X ] to change characters' : 'Press [ ${FunkinControls.FREEPLAY_CHAR_name()} ] to change characters'; // ?! ${controls.getDialogueNameFromControl(FREEPLAY_CHAR_SELECT, true)}
 		charSelectHint.y -= 100;
