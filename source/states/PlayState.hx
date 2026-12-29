@@ -454,16 +454,19 @@ class PlayState extends MusicBeatState
 			if (SONG.gfVersion == null || SONG.gfVersion.length < 1)
 				SONG.gfVersion = 'gf'; // Fix for the Chart Editor
 			gf = new Character(0, 0, SONG.gfVersion);
+			gfMap.set(gf.curCharacter, gf);
 			startCharacterPos(gf);
 			gfGroup.scrollFactor.set(1, 1);
 			gfGroup.add(gf);
 		}
 
 		dad = new Character(0, 0, SONG.player2);
+		dadMap.set(dad.curCharacter, dad);
 		startCharacterPos(dad, true);
 		dadGroup.add(dad);
 
 		boyfriend = new Character(0, 0, SONG.player1, true);
+		boyfriendMap.set(boyfriend.curCharacter, boyfriend);
 		startCharacterPos(boyfriend);
 		boyfriendGroup.add(boyfriend);
 
@@ -844,6 +847,26 @@ class PlayState extends MusicBeatState
 				FlxColor.fromRGB(boyfriend.healthColorArray[0], boyfriend.healthColorArray[1], boyfriend.healthColorArray[2]));
 	}
 
+	function deactivateCharacter(char:Character):Void
+	{
+		if (char == null)
+			return;
+
+		char.alpha = 0.00001;
+		char.active = false;
+		char.visible = false;
+	}
+
+	function activateCharacter(char:Character, alpha:Float, visible:Bool):Void
+	{
+		if (char == null)
+			return;
+
+		char.active = true;
+		char.visible = visible;
+		char.alpha = alpha;
+	}
+
 	public function addCharacterToList(newCharacter:String, type:Int)
 	{
 		switch (type)
@@ -855,7 +878,7 @@ class PlayState extends MusicBeatState
 					boyfriendMap.set(newCharacter, newBoyfriend);
 					boyfriendGroup.add(newBoyfriend);
 					startCharacterPos(newBoyfriend);
-					newBoyfriend.alpha = 0.00001;
+					deactivateCharacter(newBoyfriend);
 					startCharacterScripts(newBoyfriend.curCharacter);
 				}
 
@@ -866,7 +889,7 @@ class PlayState extends MusicBeatState
 					dadMap.set(newCharacter, newDad);
 					dadGroup.add(newDad);
 					startCharacterPos(newDad, true);
-					newDad.alpha = 0.00001;
+					deactivateCharacter(newDad);
 					startCharacterScripts(newDad.curCharacter);
 				}
 
@@ -878,7 +901,7 @@ class PlayState extends MusicBeatState
 					gfMap.set(newCharacter, newGf);
 					gfGroup.add(newGf);
 					startCharacterPos(newGf);
-					newGf.alpha = 0.00001;
+					deactivateCharacter(newGf);
 					startCharacterScripts(newGf.curCharacter);
 				}
 		}
@@ -3092,10 +3115,11 @@ public function triggerEvent(eventName:String, value1:String, value2:String, str
 						}
 
 						var lastAlpha:Float = boyfriend.alpha;
+						var lastVisible:Bool = boyfriend.visible;
 						boyfriend.shader = null; // ? remove the shader
-						boyfriend.alpha = 0.00001;
+						deactivateCharacter(boyfriend);
 						boyfriend = boyfriendMap.get(value2);
-						boyfriend.alpha = lastAlpha;
+						activateCharacter(boyfriend, lastAlpha, lastVisible);
 						iconP1.changeIcon(boyfriend.healthIcon);
 					}
 					setOnScripts('boyfriendName', boyfriend.curCharacter);
@@ -3110,8 +3134,9 @@ public function triggerEvent(eventName:String, value1:String, value2:String, str
 
 						var wasGf:Bool = dad.curCharacter.startsWith('gf-') || dad.curCharacter == 'gf';
 						var lastAlpha:Float = dad.alpha;
+						var lastVisible:Bool = dad.visible;
 						dad.shader = null; // ? remove the shader
-						dad.alpha = 0.00001;
+						deactivateCharacter(dad);
 						dad = dadMap.get(value2);
 						if (!dad.curCharacter.startsWith('gf-') && dad.curCharacter != 'gf')
 						{
@@ -3124,7 +3149,7 @@ public function triggerEvent(eventName:String, value1:String, value2:String, str
 						{
 							gf.visible = false;
 						}
-						dad.alpha = lastAlpha;
+						activateCharacter(dad, lastAlpha, lastVisible);
 						iconP2.changeIcon(dad.healthIcon);
 					}
 					setOnScripts('dadName', dad.curCharacter);
@@ -3140,10 +3165,11 @@ public function triggerEvent(eventName:String, value1:String, value2:String, str
 							}
 
 							var lastAlpha:Float = gf.alpha;
+							var lastVisible:Bool = gf.visible;
 							gf.shader = null; // ? remove the shader
-							gf.alpha = 0.00001;
+							deactivateCharacter(gf);
 							gf = gfMap.get(value2);
-							gf.alpha = lastAlpha;
+							activateCharacter(gf, lastAlpha, lastVisible);
 						}
 						setOnScripts('gfName', gf.curCharacter);
 					}
