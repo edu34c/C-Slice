@@ -39,6 +39,7 @@ class CapsuleText extends FlxSpriteGroup
     whiteText.regenGraphic();
 
     blurredText = new FlxSprite().loadGraphic(whiteText.graphic);
+    blurredText.antialiasing = true;
     if(VsliceOptions.SHADERS && blurShader == null) blurShader = new GaussianBlurShader(1);
     blurredText.shader = blurShader;
     // whiteText.shader = new GaussianBlurShader(0.3);
@@ -54,6 +55,7 @@ class CapsuleText extends FlxSpriteGroup
   {
     var text:FlxText = new FlxText(0, 0, 0, songTitle, Std.int(size));
     text.font = "5by7";
+    text.antialiasing = true;
     return text;
   }
 
@@ -115,6 +117,7 @@ class CapsuleText extends FlxSpriteGroup
     @:privateAccess
     whiteText.regenGraphic();
     blurredText.loadGraphic(whiteText.graphic);
+    blurredText.antialiasing = true;
     checkClipWidth();
     if(VsliceOptions.SHADERS)
     whiteText.textField.filters = [
