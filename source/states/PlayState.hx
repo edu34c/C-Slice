@@ -454,19 +454,16 @@ class PlayState extends MusicBeatState
 			if (SONG.gfVersion == null || SONG.gfVersion.length < 1)
 				SONG.gfVersion = 'gf'; // Fix for the Chart Editor
 			gf = new Character(0, 0, SONG.gfVersion);
-			gfMap.set(gf.curCharacter, gf);
 			startCharacterPos(gf);
 			gfGroup.scrollFactor.set(1, 1);
 			gfGroup.add(gf);
 		}
 
 		dad = new Character(0, 0, SONG.player2);
-		dadMap.set(dad.curCharacter, dad);
 		startCharacterPos(dad, true);
 		dadGroup.add(dad);
 
 		boyfriend = new Character(0, 0, SONG.player1, true);
-		boyfriendMap.set(boyfriend.curCharacter, boyfriend);
 		startCharacterPos(boyfriend);
 		boyfriendGroup.add(boyfriend);
 
