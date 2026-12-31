@@ -21,6 +21,17 @@ class FlxAtlasSprite extends PsychFlxAnimate
    */
   public static final ANIMATION_OBJECTS = new Map<String,Dynamic>();
 
+  /**
+   * Parsed Animate metadata cached by its resolved source file path.
+   * Source-path keys prevent one mod's atlas data from leaking into another.
+   */
+  public static final ANIMATION_OBJECTS_BY_SOURCE = new Map<String,Dynamic>();
+
+  /**
+   * Raw sprite-map JSON cached by its resolved source file path.
+   */
+  public static final SPRITEMAP_JSONS = new Map<String,String>();
+
   static final SETTINGS:Settings =
     {
       // ?ButtonSettings:Map<String, flxanimate.animate.FlxAnim.ButtonSettings>,
@@ -83,7 +94,13 @@ class FlxAtlasSprite extends PsychFlxAnimate
   }
   //? P-Slice fix for mods
   override function loadAtlas(path:String) {
-      Paths.loadAnimateAtlas(this,path,null,ANIMATION_OBJECTS.get(path));
+      var spriteMapPath = Paths.getPath('images/$path/spritemap1.json');
+      var animationPath = Paths.getPath('images/$path/Animation.json');
+      var spriteMapJson = SPRITEMAP_JSONS.get(spriteMapPath);
+      var animationJson = ANIMATION_OBJECTS_BY_SOURCE.get(animationPath);
+      if (animationJson == null)
+        animationJson = ANIMATION_OBJECTS.get(path);
+      Paths.loadAnimateAtlas(this, path, spriteMapJson, animationJson);
   }
   /**
    * @return A list of all the animations this sprite has available.

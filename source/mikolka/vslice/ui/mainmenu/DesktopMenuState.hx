@@ -1,6 +1,7 @@
 package mikolka.vslice.ui.mainmenu;
 
 import mikolka.vslice.freeplay.FreeplayState;
+import mikolka.vslice.freeplay.FreeplayDJPreloader;
 import options.OptionsState;
 import flixel.FlxBasic;
 import flixel.effects.FlxFlicker;
@@ -33,6 +34,7 @@ class DesktopMenuState extends FlxBasic
 
 	public static var curSelected:Int = 0;
     var selectedSomethin:Bool = false;
+    var pendingFreeplayOpen:Bool = false;
 	var menuItems:FlxTypedGroup<FlxSprite>;
 	var camFollow:FlxObject;
     
@@ -86,6 +88,13 @@ class DesktopMenuState extends FlxBasic
 
 	override function update(elapsed:Float)
 	{
+		FreeplayDJPreloader.update();
+		if (pendingFreeplayOpen && FreeplayDJPreloader.isReady())
+		{
+			pendingFreeplayOpen = false;
+			openFreeplay();
+		}
+
 		if (!selectedSomethin)
 		{
 			if (host.controls.UI_UP_P)
@@ -103,6 +112,9 @@ class DesktopMenuState extends FlxBasic
 
 			if (host.controls.ACCEPT)
 			{
+				if (optionShit[curSelected] == 'freeplay')
+					FreeplayDJPreloader.prepareCurrent();
+
 				FlxG.sound.play(Paths.sound('confirmMenu'));
 				FlxTransitionableState.skipNextTransIn = false;
 				FlxTransitionableState.skipNextTransOut = false;
@@ -124,26 +136,7 @@ class DesktopMenuState extends FlxBasic
 							case 'story_mode':
 								MusicBeatState.switchState(new StoryMenuState());
 							case 'freeplay':
-								{
-									host.persistentDraw = true;
-									host.persistentUpdate = false;
-									// Freeplay has its own custom transition
-									FlxTransitionableState.skipNextTransIn = true;
-									FlxTransitionableState.skipNextTransOut = true;
-
-									host.openSubState(new FreeplayState());
-									host.subStateOpened.addOnce(state ->
-									{
-										for (i in 0...menuItems.members.length)
-										{
-											menuItems.members[i].revive();
-											menuItems.members[i].alpha = 1;
-											menuItems.members[i].visible = true;
-											selectedSomethin = false;
-										}
-										changeItem(0);
-									});
-								}
+								pendingFreeplayOpen = true;
 
 							#if MODS_ALLOWED
 							case 'mods':
@@ -189,6 +182,27 @@ class DesktopMenuState extends FlxBasic
 		super.update(elapsed);
 	}
 
+	function openFreeplay():Void
+	{
+		host.persistentDraw = true;
+		host.persistentUpdate = false;
+		FlxTransitionableState.skipNextTransIn = true;
+		FlxTransitionableState.skipNextTransOut = true;
+
+		host.openSubState(new FreeplayState());
+		host.subStateOpened.addOnce(state ->
+		{
+			for (i in 0...menuItems.members.length)
+			{
+				menuItems.members[i].revive();
+				menuItems.members[i].alpha = 1;
+				menuItems.members[i].visible = true;
+				selectedSomethin = false;
+			}
+			changeItem(0);
+		});
+	}
+
 	function changeItem(huh:Int = 0)
 	{
 		if (huh != 0)
@@ -210,5 +224,8 @@ class DesktopMenuState extends FlxBasic
 
 		camFollow.setPosition(menuItems.members[curSelected].getGraphicMidpoint().x,
 			menuItems.members[curSelected].getGraphicMidpoint().y - (menuItems.length > 4 ? menuItems.length * 8 : 0));
+
+		if (optionShit[curSelected] == 'freeplay')
+			FreeplayDJPreloader.prepareCurrent();
 	}
 }

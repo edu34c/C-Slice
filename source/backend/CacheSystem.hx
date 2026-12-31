@@ -358,6 +358,16 @@ class CacheSystem
 		 * @param parentfolder 
 		 * @return String
 		 */
+	/**
+	 * Resolves the exact texture file used by loadBitmap without decoding it.
+	 * This is used by the Freeplay DJ preloader so ASTC files are never decoded
+	 * from a worker thread.
+	 */
+	public static function getTexturePathForPreload(key:String, ?parentfolder:String):String
+	{
+		return getTexturePath(Path.withoutExtension(key), parentfolder);
+	}
+
 	private static function getTexturePath(file:String, ?parentfolder:String):String
 	{
 		function astcGetSharedPath(path:String)
