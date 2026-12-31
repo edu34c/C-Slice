@@ -2179,6 +2179,13 @@ class FreeplayState extends MusicBeatSubstate
 	 */
 	function capsuleOnConfirmDefault(cap:SongMenuItem, ?targetInstId:String):Void
 	{
+		if (previewTimer != null)
+		{
+			previewTimer.cancel();
+			previewTimer = null;
+		}
+		FunkinSound.cancelPendingPreview();
+
 		busy = true;
 		letterSort.inputEnabled = false;
 
