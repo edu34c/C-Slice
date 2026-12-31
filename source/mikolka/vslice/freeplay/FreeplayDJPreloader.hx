@@ -218,7 +218,19 @@ class FreeplayDJPreloader
 		if (animationObject != null)
 			FlxAtlasSprite.ANIMATION_OBJECTS_BY_SOURCE.set(animationPath, animationObject);
 		if (loadBitmap)
-			EnginePaths.image('$atlasPath/spritemap1');
+		{
+			var previousMod:String = ModsHelper.getActiveMod();
+			try
+			{
+				ModsHelper.loadModDir(selectedMod);
+				EnginePaths.image('$atlasPath/spritemap1');
+			}
+			catch (e:Dynamic)
+			{
+				trace('Freeplay DJ bitmap preload fallback failed: $e');
+			}
+			ModsHelper.loadModDir(previousMod);
+		}
 
 		loading = false;
 		ready = true;
