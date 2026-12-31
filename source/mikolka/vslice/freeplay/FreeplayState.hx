@@ -182,6 +182,7 @@ class FreeplayState extends MusicBeatSubstate
 		return grpCapsules.activeSongItems[curSelected];
 	}
 	var curPlaying:Bool = false;
+	var previewTimer:Null<FlxTimer> = null;
 
 	var dj:Null<FreeplayDJ> = null;
 
@@ -1886,6 +1887,12 @@ class FreeplayState extends MusicBeatSubstate
 
 	public override function destroy():Void
 	{
+		if (previewTimer != null)
+		{
+			previewTimer.cancel();
+			previewTimer = null;
+		}
+		FunkinSound.cancelPendingPreview();
 		controls.isInSubstate = false;
 		super.destroy();
 		var daSong:Null<FreeplaySongData> = currentFilteredSongs[curSelected];
@@ -2302,6 +2309,13 @@ class FreeplayState extends MusicBeatSubstate
 				return;
 			}
 
+		if (previewTimer != null)
+		{
+			previewTimer.cancel();
+			previewTimer = null;
+		}
+		FunkinSound.cancelPendingPreview();
+
 		if (!prepForNewRank && curSelected != prevSelected && change != 0){
 			HapticUtil.vibrate(0, 0.01, 0.5);
 			FunkinSound.playOnce(Paths.sound('scrollMenu'), 0.4);
@@ -2336,7 +2350,13 @@ class FreeplayState extends MusicBeatSubstate
 				FreeplayHelpers.loadDiffsFromWeek(daSongCapsule.songData);
 
 			FlxG.sound.music.pause(); // muting previous track must be done NOW
-			FlxTimer.wait(FADE_IN_DELAY, playCurSongPreview.bind(daSongCapsule)); // Wait a little before trying to pull a Inst file
+			previewTimer = new FlxTimer().start(FADE_IN_DELAY, function(_)
+			{
+				previewTimer = null;
+				if (daSongCapsule != curCapsule)
+					return;
+				playCurSongPreview(daSongCapsule);
+			});
 
 			tweenCurSongColor(daSongCapsule);
 			if (!curCapsule.selected)
