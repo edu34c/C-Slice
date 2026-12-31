@@ -126,7 +126,7 @@ class ModsMenuState extends MusicBeatState
 		actionsY = FlxG.height - 206;
 		actionsWidth = Std.int(Math.min(780, panelWidth - 48));
 		actionsX = (FlxG.width - actionsWidth) * 0.5;
-		focusHeight = Std.int(Math.min(220, Math.max(190, actionsY - focusBaseY - 210)));
+		focusHeight = Std.int(Math.min(220, Math.max(130, actionsY - focusBaseY - 24)));
 		carouselStartY = focusBaseY + focusHeight - 28;
 
 		modsGroup = new FlxTypedGroup<ModItem>();
