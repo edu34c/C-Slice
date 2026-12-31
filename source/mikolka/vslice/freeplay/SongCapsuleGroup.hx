@@ -82,6 +82,9 @@ class SongCapsuleGroup extends FlxTypedGroup<SongMenuItem> {
         {
             for (capsule in drawItems)
             {
+                if (i >= capsule.members.length)
+                    continue;
+
                 var member:FlxBasic = capsule.members[i];
                 if (member == null || !member.exists || !member.visible || !member.alive)
                     continue;
