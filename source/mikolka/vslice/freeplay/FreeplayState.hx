@@ -2347,7 +2347,8 @@ class FreeplayState extends MusicBeatSubstate
 		if (grpCapsules.countLiving() > 0 && !prepForNewRank)
 		{
 			if (daSongCapsule.songData != null)
-				FreeplayHelpers.loadDiffsFromWeek(daSongCapsule.songData);
+				// changeDiff() has already loaded this song's difficulty list; keep only the week/mod context update.
+				FreeplayHelpers.loadDiffsFromWeek(daSongCapsule.songData, false);
 
 			FlxG.sound.music.pause(); // muting previous track must be done NOW
 			previewTimer = new FlxTimer().start(FADE_IN_DELAY, function(_)
