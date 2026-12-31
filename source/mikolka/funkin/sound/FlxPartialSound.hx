@@ -23,6 +23,50 @@ import sys.FileSystem;
 
 class FlxPartialSound
 {
+	#if (target.threaded && !web)
+	static var pendingLoads:Map<String, Promise<Sound>> = new Map();
+	static var pendingLoadPools:Map<String, ThreadPool> = new Map();
+	#end
+
+	static inline function partialCacheKey(path:String, rangeStart:Float, rangeEnd:Float):String
+	{
+		return path + ".partial-" + rangeStart + "-" + rangeEnd;
+	}
+
+	#if (target.threaded && !web)
+	static inline function isPendingLoad(cacheKey:String, promise:Promise<Sound>):Bool
+	{
+		return pendingLoads.get(cacheKey) == promise && !promise.isError;
+	}
+
+	static function finishPendingLoad(cacheKey:String, promise:Promise<Sound>):Void
+	{
+		if (pendingLoads.get(cacheKey) == promise)
+		{
+			pendingLoads.remove(cacheKey);
+			pendingLoadPools.remove(cacheKey);
+		}
+	}
+	#end
+
+	public static function cancelPartialLoad(path:String, ?rangeStart:Float = 0, ?rangeEnd:Float = 1):Void
+	{
+		#if (target.threaded && !web)
+		var cacheKey = partialCacheKey(path, rangeStart, rangeEnd);
+		var promise = pendingLoads.get(cacheKey);
+		if (promise == null)
+			return;
+
+		pendingLoads.remove(cacheKey);
+		var threadPool = pendingLoadPools.get(cacheKey);
+		pendingLoadPools.remove(cacheKey);
+
+		if (threadPool != null)
+			threadPool.cancel();
+
+		promise.error("Cancelled partial sound load");
+		#end
+	}
 	/**
 	 * Loads partial sound bytes from a file, returning a Sound object.
 	 * Will play the sound after loading via FlxG.sound.play()
@@ -51,12 +95,19 @@ class FlxPartialSound
 	public static function partialLoadFromFile(path:String, ?rangeStart:Float = 0, ?rangeEnd:Float = 1, ?paddedIntro:Bool = false):Promise<Sound>
 	{
 		var promise:Promise<Sound> = new Promise<Sound>();
+		var cacheKey = partialCacheKey(path, rangeStart, rangeEnd);
 
-		if (Assets.cache.hasSound(path + ".partial-" + rangeStart + "-" + rangeEnd))
+		if (Assets.cache.hasSound(cacheKey))
 		{
-			promise.complete(Assets.cache.getSound(path + ".partial-" + rangeStart + "-" + rangeEnd));
+			promise.complete(Assets.cache.getSound(cacheKey));
 			return promise;
 		}
+
+		#if (target.threaded && !web)
+		var existingLoad = pendingLoads.get(cacheKey);
+		if (existingLoad != null)
+			return existingLoad;
+		#end
 
 		#if web
 		requestContentLength(path).onComplete(function(contentLength:Int)
@@ -113,11 +164,29 @@ class FlxPartialSound
 			return null;
 		}
 
+		#if (target.threaded && !web)
+		pendingLoads.set(cacheKey, promise);
+		#end
+
 		var byteNum:Int = 0;
+		var loadPool:Null<ThreadPool> = null;
 
 		// on native, it will always be an ogg file, although eventually we might want to add WAV?
-		loadBytes(path).onComplete(function(data:Bytes)
+		loadBytes(path, function(pool:ThreadPool)
 		{
+			loadPool = pool;
+			#if (target.threaded && !web)
+			pendingLoadPools.set(cacheKey, pool);
+			#end
+		}).onComplete(function(data:Bytes)
+		{
+			#if (target.threaded && !web)
+			if (pendingLoadPools.get(cacheKey) == loadPool)
+				pendingLoadPools.remove(cacheKey);
+			if (!isPendingLoad(cacheKey, promise))
+				return;
+			#end
+
 			var input = new BytesInput(data);
 
 			#if !hl
@@ -143,12 +212,19 @@ class FlxPartialSound
 
 					oggBytesAsync.onComplete(function(oggBytesIntro:Bytes)
 					{
+						#if (target.threaded && !web)
+						if (!isPendingLoad(cacheKey, promise))
+						{
+							input.close();
+							return;
+						}
+						#end
+
 						var oggRangeMin:Float = rangeStart * size;
 						var oggRangeMax:Float = rangeEnd * size;
 						var oggBytesFull = Bytes.alloc(Std.int(oggRangeMax - oggRangeMin));
 
 						byteNum = 0;
-
 						input.position = Std.int(oggRangeMin);
 
 						var fullBytesAsync = new Future<Bytes>(function()
@@ -158,32 +234,67 @@ class FlxPartialSound
 								oggBytesFull.set(byteNum, input.readByte());
 								byteNum++;
 							}
-
 							return cleanOggBytes(oggBytesFull);
 						}, true);
 
 						fullBytesAsync.onComplete(function(fullAssOgg:Bytes)
 						{
+							input.close();
+
+							#if (target.threaded && !web)
+							if (!isPendingLoad(cacheKey, promise))
+								return;
+							#end
+
 							var oggFullBytes = Bytes.alloc(oggBytesIntro.length + fullAssOgg.length);
 							oggFullBytes.blit(0, oggBytesIntro, 0, oggBytesIntro.length);
 							oggFullBytes.blit(oggBytesIntro.length, fullAssOgg, 0, fullAssOgg.length);
-							@:privateAccess{
+							@:privateAccess
+							{
 								oggBytesIntro.b.clear();
 								fullAssOgg.b.clear();
 							}
-							input.close();
 
 							var audioBuffer:AudioBuffer = parseBytesOgg(oggFullBytes, true);
-
 							var sndShit = Sound.fromAudioBuffer(audioBuffer);
-							Assets.cache.setSound(path + ".partial-" + rangeStart + "-" + rangeEnd, sndShit);
+							Assets.cache.setSound(cacheKey, sndShit);
+
+							#if (target.threaded && !web)
+							finishPendingLoad(cacheKey, promise);
+							#end
 							promise.complete(sndShit);
+						}).onError(function(error)
+						{
+							input.close();
+							#if (target.threaded && !web)
+							if (isPendingLoad(cacheKey, promise))
+								finishPendingLoad(cacheKey, promise);
+							#end
+							promise.error(error);
 						});
+					}).onError(function(error)
+					{
+						input.close();
+						#if (target.threaded && !web)
+						if (isPendingLoad(cacheKey, promise))
+							finishPendingLoad(cacheKey, promise);
+						#end
+						promise.error(error);
 					});
 
 				default:
+					#if (target.threaded && !web)
+					finishPendingLoad(cacheKey, promise);
+					#end
 					promise.error("Unsupported file type: " + Path.extension(path));
 			}
+		}).onError(function(error)
+		{
+			#if (target.threaded && !web)
+			if (isPendingLoad(cacheKey, promise))
+				finishPendingLoad(cacheKey, promise);
+			#end
+			promise.error(error);
 		});
 
 		return promise;
@@ -264,10 +375,12 @@ class FlxPartialSound
 	}
 
 	#if (target.threaded)
-	public static function loadBytes(path:String):Future<Bytes>
+	public static function loadBytes(path:String, ?onThreadPool:ThreadPool->Void):Future<Bytes>
 	{
 		var promise = new Promise<Bytes>();
 		var threadPool = new ThreadPool();
+		if (onThreadPool != null)
+			onThreadPool(threadPool);
 		var bytes:Null<Bytes> = null;
 
 		function doWork(state:Dynamic)
