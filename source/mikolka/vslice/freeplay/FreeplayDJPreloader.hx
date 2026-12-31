@@ -24,6 +24,7 @@ class FreeplayDJPreloader
 	static var requestedImageKey:String = null;
 	static var requestedSpriteMapPath:String = null;
 	static var requestedAnimationPath:String = null;
+	static var requestedModDirectory:String = "";
 	static var needsBitmap:Bool = false;
 	static var needsAstcFallback:Bool = false;
 
@@ -51,13 +52,18 @@ class FreeplayDJPreloader
 			return;
 
 		var previousMod:String = ModsHelper.getActiveMod();
+		var selection = VsliceOptions.LAST_MOD;
+		var selectedMod:String = selection.mod_dir;
 		var atlasPath:String = null;
+		var spriteMapPath:String = null;
+		var animationPath:String = null;
+		var imageKey:String = null;
+		var texturePath:String = null;
 
 		try
 		{
-			var selection = VsliceOptions.LAST_MOD;
-			if (ModsHelper.isModDirEnabled(selection.mod_dir))
-				ModsHelper.loadModDir(selection.mod_dir);
+			if (ModsHelper.isModDirEnabled(selectedMod))
+				ModsHelper.loadModDir(selectedMod);
 
 			var character = PlayerRegistry.instance.fetchEntry(selection.char_name);
 			if (character == null)
@@ -69,21 +75,28 @@ class FreeplayDJPreloader
 				if (djData != null)
 					atlasPath = djData.getAtlasPath();
 			}
+
+			if (atlasPath != null && atlasPath.trim().length > 0)
+			{
+				// FreeplayDJ loads its atlas while this character's saved mod is active.
+				ModsHelper.loadModDir(selectedMod);
+				spriteMapPath = EnginePaths.getPath('images/$atlasPath/spritemap1.json');
+				animationPath = EnginePaths.getPath('images/$atlasPath/Animation.json');
+				imageKey = Language.getFileTranslation('images/$atlasPath/spritemap1') + '.png';
+				texturePath = CacheSystem.getTexturePathForPreload(imageKey);
+			}
 		}
 		catch (e:Dynamic)
 		{
 			trace('Freeplay DJ preload could not resolve the selected character: $e');
 		}
+		finally
+		{
+			ModsHelper.loadModDir(previousMod);
+		}
 
-		ModsHelper.loadModDir(previousMod);
-
-		if (atlasPath == null || atlasPath.trim().length == 0)
+		if (atlasPath == null || atlasPath.trim().length == 0 || spriteMapPath == null || animationPath == null || imageKey == null)
 			return;
-
-		var spriteMapPath:String = EnginePaths.getPath('images/$atlasPath/spritemap1.json');
-		var animationPath:String = EnginePaths.getPath('images/$atlasPath/Animation.json');
-		var imageKey:String = Language.getFileTranslation('images/$atlasPath/spritemap1') + '.png';
-		var texturePath:String = CacheSystem.getTexturePathForPreload(imageKey);
 
 		var loadSpriteJson:Bool = !FlxAtlasSprite.SPRITEMAP_JSONS.exists(spriteMapPath);
 		var loadAnimationJson:Bool = !FlxAtlasSprite.ANIMATION_OBJECTS_BY_SOURCE.exists(animationPath);
@@ -96,6 +109,7 @@ class FreeplayDJPreloader
 		requestedImageKey = imageKey;
 		requestedSpriteMapPath = spriteMapPath;
 		requestedAnimationPath = animationPath;
+		requestedModDirectory = selectedMod;
 		needsBitmap = loadBitmap;
 		needsAstcFallback = loadBitmap && texturePath != null && texturePath.toLowerCase().endsWith('.astc');
 
@@ -254,12 +268,12 @@ class FreeplayDJPreloader
 
 		if (needsBitmap && !CacheSystem.currentTrackedAssets.exists(requestedImageKey))
 		{
-			var cached = null;
+			var cacheSucceeded:Bool = false;
 			if (bitmap != null)
 			{
 				try
 				{
-					cached = CacheSystem.cacheBitmap(requestedImageKey, bitmap);
+					cacheSucceeded = CacheSystem.cacheBitmap(requestedImageKey, bitmap) != null;
 				}
 				catch (e:Dynamic)
 				{
@@ -267,15 +281,21 @@ class FreeplayDJPreloader
 				}
 			}
 
-			if (cached == null && !CacheSystem.currentTrackedAssets.exists(requestedImageKey))
+			if (!cacheSucceeded && !CacheSystem.currentTrackedAssets.exists(requestedImageKey))
 			{
+				var previousMod:String = ModsHelper.getActiveMod();
 				try
 				{
+					ModsHelper.loadModDir(requestedModDirectory);
 					EnginePaths.image(requestedAtlasPath + '/spritemap1');
 				}
 				catch (e:Dynamic)
 				{
 					trace('Freeplay DJ bitmap fallback failed: $e');
+				}
+				finally
+				{
+					ModsHelper.loadModDir(previousMod);
 				}
 			}
 		}
