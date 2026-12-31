@@ -357,10 +357,13 @@ class FreeplayDJ extends FlxAtlasSprite
     cartoonSnd.time = FlxG.random.float(0, Math.max(cartoonSnd.length - (5 * Constants.MS_PER_SEC), 0.0));
   }
   //? cartoons are in "assets/shared/sounds"
-  final cartoonList:Array<String> = openfl.utils.Assets.list().filter(function(path) return path.startsWith("assets/shared/sounds/cartoons/"));
+  static var cartoonList:Array<String> = null;
 
   function getRandomFlashToon():String
   {
+    if (cartoonList == null)
+      cartoonList = openfl.utils.Assets.list().filter(function(path) return path.startsWith("assets/shared/sounds/cartoons/"));
+
     var randomFile = FlxG.random.getObject(cartoonList);
 
     // Strip folder prefix

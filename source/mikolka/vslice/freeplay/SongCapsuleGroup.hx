@@ -1,5 +1,7 @@
 package mikolka.vslice.freeplay;
 
+import flixel.FlxBasic;
+import flixel.FlxCamera;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import mikolka.compatibility.freeplay.FreeplaySongData;
@@ -48,6 +50,50 @@ class SongCapsuleGroup extends FlxTypedGroup<SongMenuItem> {
         BIG_NUMBER_FRAMES = null;
         SMALL_NUMBER_FRAMES = null;
         super.destroy();
+    }
+
+
+    var drawItems:Array<SongMenuItem> = [];
+
+    @:access(flixel.FlxCamera)
+    override public function draw():Void
+    {
+        drawItems.resize(0);
+        var memberCount:Int = 0;
+
+        for (capsule in members)
+        {
+            if (capsule == null || !capsule.exists || !capsule.visible)
+                continue;
+
+            drawItems.push(capsule);
+            if (capsule.members.length > memberCount)
+                memberCount = capsule.members.length;
+        }
+
+        if (drawItems.length == 0)
+            return;
+
+        final oldDefaultCameras = FlxCamera._defaultCameras;
+        if (_cameras != null)
+            FlxCamera._defaultCameras = _cameras;
+
+        for (i in 0...memberCount)
+        {
+            for (capsule in drawItems)
+            {
+                if (i >= capsule.members.length)
+                    continue;
+
+                var member:FlxBasic = capsule.members[i];
+                if (member == null || !member.exists || !member.visible || !member.alive)
+                    continue;
+
+                member.draw();
+            }
+        }
+
+        FlxCamera._defaultCameras = oldDefaultCameras;
     }
 
     public function updateSongDifficulties(currentDifficulty:String) {
