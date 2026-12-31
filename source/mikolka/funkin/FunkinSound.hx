@@ -77,63 +77,108 @@ class FunkinSound extends FlxSound
 		return sound;
 	}
 
-	static var prevSound:Sound = null;
-	public static function playMusic(key:String, params:FunkinSoundPlayMusicParams):Bool {
-		if(params.pathsFunction == INST){
-			var instPath = "";
-			
-			try{
-				//key = songData.songId
+	static var previewRequestId:Int = 0;
+	static var pendingPreviewPath:Null<String> = null;
+	static var pendingPreviewStart:Float = 0;
+	static var pendingPreviewEnd:Float = 1;
 
+	public static function cancelPendingPreview():Void
+	{
+		previewRequestId++;
+
+		if (pendingPreviewPath != null)
+			FlxPartialSound.cancelPartialLoad(pendingPreviewPath, pendingPreviewStart, pendingPreviewEnd);
+
+		pendingPreviewPath = null;
+	}
+
+	public static function playMusic(key:String, params:FunkinSoundPlayMusicParams):Bool
+	{
+		cancelPendingPreview();
+
+		if (params.pathsFunction == INST)
+		{
+			var instPath = "";
+
+			try
+			{
 				instPath = 'assets/songs/${Paths.formatToSongPath(key)}/Inst.${Paths.SOUND_EXT}';
 				#if MODS_ALLOWED
 				var modsInstPath = Paths.modFolders('songs/${Paths.formatToSongPath(key)}/Inst.${Paths.SOUND_EXT}');
 				var real_modSngPath = NativeFileSystem.getPathLike(modsInstPath);
 				#if (mac || ios)
-				if(real_modSngPath != null) instPath = haxe.io.Path.join([StorageUtil.getStorageDirectory(),real_modSngPath]);
+				if (real_modSngPath != null)
+					instPath = haxe.io.Path.join([StorageUtil.getStorageDirectory(), real_modSngPath]);
 				#else
-				if(real_modSngPath != null) instPath = real_modSngPath;
+				if (real_modSngPath != null)
+					instPath = real_modSngPath;
+				#end
 				#end
 
-				#end
-				
-				var future = FlxPartialSound.partialLoadFromFile(instPath,params.partialParams.start,params.partialParams.end);
-				if(future == null){
+				var requestId = previewRequestId;
+				var partialStart = params.partialParams.start;
+				var partialEnd = params.partialParams.end;
+				pendingPreviewPath = instPath;
+				pendingPreviewStart = partialStart;
+				pendingPreviewEnd = partialEnd;
+
+				var future = FlxPartialSound.partialLoadFromFile(instPath, partialStart, partialEnd);
+				if (future == null)
+				{
+					pendingPreviewPath = null;
 					trace('Internal failure loading instrumentals for ${key} "${instPath}"');
 					return false;
 				}
-				future.future.onComplete(function(sound:Sound)
-					{
-						@:privateAccess{
-							if(!Std.isOfType(FlxG.state.subState,FreeplayState)) return;
-							var fp = cast (FlxG.state.subState,FreeplayState);
 
-							var cap = fp.grpCapsules.activeSongItems[fp.curSelected];
-							if(cap.songData == null || cap.songData.getNativeSongId() != key || fp.busy) return;
-						}
-						
-						trace("Playing preview!");
-						FlxG.sound.playMusic(sound,0);
-						// #if (lime_vorbis && linux)
-						// prevSound?.close();
-						// prevSound = sound;
-						// #end
+				future.future.onComplete(function(sound:Sound)
+				{
+					if (requestId != previewRequestId)
+						return;
+
+					pendingPreviewPath = null;
+
+					@:privateAccess
+					{
+						if (!Std.isOfType(FlxG.state.subState, FreeplayState))
+							return;
+
+						var fp = cast(FlxG.state.subState, FreeplayState);
+						var cap = fp.grpCapsules.activeSongItems[fp.curSelected];
+						if (cap.songData == null || cap.songData.getNativeSongId() != key || fp.busy)
+							return;
+					}
+
+					FlxG.sound.playMusic(sound, 0);
+					if (params.onLoad != null)
 						params.onLoad();
-					});
+				});
+
+				future.future.onError(function(_)
+				{
+					if (requestId == previewRequestId)
+						pendingPreviewPath = null;
+				});
+
 				return true;
 			}
-			catch (x:Exception){
-				var targetPath = instPath == "" ? "" : "from "+instPath;
+			catch (x:Exception)
+			{
+				pendingPreviewPath = null;
+				var targetPath = instPath == "" ? "" : "from " + instPath;
 				trace(x.message);
 				trace('Failed to parialy load instrumentals for ${key} ${targetPath}');
 				return false;
 			}
 		}
-		else{
-			var targetPath = key+"/"+key;
-			if(key == "freakyMenu") targetPath = "freakyMenu";
-			FlxG.sound.playMusic(Paths.music(targetPath),params.startingVolume,params.loop);
-			if(params.onLoad!= null)params.onLoad();
+		else
+		{
+			var targetPath = key + "/" + key;
+			if (key == "freakyMenu")
+				targetPath = "freakyMenu";
+
+			FlxG.sound.playMusic(Paths.music(targetPath), params.startingVolume, params.loop);
+			if (params.onLoad != null)
+				params.onLoad();
 			return true;
 		}
 	}
