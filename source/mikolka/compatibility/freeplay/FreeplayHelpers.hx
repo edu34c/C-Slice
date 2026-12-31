@@ -177,11 +177,12 @@ class FreeplayHelpers
 		state.openSubState(new GameplayChangersSubstate());
 	}
 
-	public static function loadDiffsFromWeek(songData:FreeplaySongData)
+	public static function loadDiffsFromWeek(songData:FreeplaySongData, rebuildDifficultyList:Bool = true)
 	{
 		Mods.currentModDirectory = songData.folder;
 		PlayState.storyWeek = songData.levelId; // TODO
-		Difficulty.loadFromWeek();
+		if (rebuildDifficultyList)
+			Difficulty.loadFromWeek();
 	}
 
 	public static function getDifficultyName()
