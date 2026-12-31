@@ -41,6 +41,9 @@ class ModsMenuState extends MusicBeatState
 	var modRestartText:FlxText;
 
 	var actionsBg:FlxSprite;
+	var moveToTopButton:MenuButton;
+	var moveUpButton:MenuButton;
+	var moveDownButton:MenuButton;
 	var settingsButton:MenuButton;
 	var toggleButton:MenuButton;
 	var bulkButton:MenuButton;
@@ -120,7 +123,7 @@ class ModsMenuState extends MusicBeatState
 		layoutX = (FlxG.width - panelWidth) * 0.5;
 
 		focusBaseY = searchY + searchHeight + 30;
-		actionsY = FlxG.height - 154;
+		actionsY = FlxG.height - 206;
 		actionsWidth = Std.int(Math.min(780, panelWidth - 48));
 		actionsX = (FlxG.width - actionsWidth) * 0.5;
 		focusHeight = Std.int(Math.min(220, Math.max(190, actionsY - focusBaseY - 210)));
@@ -240,8 +243,8 @@ class ModsMenuState extends MusicBeatState
 		add(noResultsTxt);
 
 		actionsBg = FlxSpriteUtil.drawRoundRect(new FlxSprite(actionsX, actionsY)
-			.makeGraphic(actionsWidth, 108, FlxColor.TRANSPARENT),
-			0, 0, actionsWidth, 108, 19, 19, FlxColor.BLACK);
+			.makeGraphic(actionsWidth, 180, FlxColor.TRANSPARENT),
+			0, 0, actionsWidth, 180, 19, 19, FlxColor.BLACK);
 		actionsBg.alpha = 0.78;
 		add(actionsBg);
 
@@ -253,11 +256,29 @@ class ModsMenuState extends MusicBeatState
 		var innerPad:Int = 16;
 		var buttonGap:Int = 10;
 		var buttonWidth:Int = Std.int((actionsWidth - (innerPad * 2) - (buttonGap * 3)) / 4);
-		var buttonHeight:Int = 66;
-		var buttonY:Float = actionsY + 30;
-		var buttonX:Float = actionsX + innerPad;
+		var buttonHeight:Int = 60;
+		var firstRowY:Float = actionsY + 30;
+		var secondRowY:Float = actionsY + 100;
+		var firstRowX:Float = actionsX + innerPad;
+		var secondRowWidth:Float = (buttonWidth * 3) + (buttonGap * 2);
+		var secondRowX:Float = actionsX + ((actionsWidth - secondRowWidth) * 0.5);
 
-		settingsButton = new MenuButton(buttonX, buttonY, buttonWidth, buttonHeight, null, function()
+		moveToTopButton = new MenuButton(firstRowX, firstRowY, buttonWidth, buttonHeight, null,
+			function() moveModToPosition(0), 0);
+		add(moveToTopButton);
+		buttons.push(moveToTopButton);
+
+		moveUpButton = new MenuButton(firstRowX + (buttonWidth + buttonGap), firstRowY, buttonWidth, buttonHeight, null,
+			function() moveModToPosition(curSelectedMod - 1), 1);
+		add(moveUpButton);
+		buttons.push(moveUpButton);
+
+		moveDownButton = new MenuButton(firstRowX + ((buttonWidth + buttonGap) * 2), firstRowY, buttonWidth, buttonHeight, null,
+			function() moveModToPosition(curSelectedMod + 1), 2);
+		add(moveDownButton);
+		buttons.push(moveDownButton);
+
+		settingsButton = new MenuButton(firstRowX + ((buttonWidth + buttonGap) * 3), firstRowY, buttonWidth, buttonHeight, null, function()
 		{
 			var current = getSelectedMod();
 			if (current != null && current.settings != null && current.settings.length > 0)
@@ -266,7 +287,7 @@ class ModsMenuState extends MusicBeatState
 		add(settingsButton);
 		buttons.push(settingsButton);
 
-		toggleButton = new MenuButton(buttonX + (buttonWidth + buttonGap), buttonY, buttonWidth, buttonHeight, null, toggleSelectedMod, 4);
+		toggleButton = new MenuButton(secondRowX, secondRowY, buttonWidth, buttonHeight, null, toggleSelectedMod, 4);
 		toggleButton.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
@@ -275,7 +296,7 @@ class ModsMenuState extends MusicBeatState
 		add(toggleButton);
 		buttons.push(toggleButton);
 
-		bulkButton = new MenuButton(buttonX + ((buttonWidth + buttonGap) * 2), buttonY, buttonWidth, buttonHeight, "TOGGLE ALL MODS", toggleAllMods, -1, true);
+		bulkButton = new MenuButton(secondRowX + (buttonWidth + buttonGap), secondRowY, buttonWidth, buttonHeight, "TOGGLE ALL MODS", toggleAllMods, -1, true);
 		bulkButton.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
@@ -284,7 +305,7 @@ class ModsMenuState extends MusicBeatState
 		add(bulkButton);
 		buttons.push(bulkButton);
 
-		reloadButton = new MenuButton(buttonX + ((buttonWidth + buttonGap) * 3), buttonY, buttonWidth, buttonHeight, "RELOAD", reload, -1, true);
+		reloadButton = new MenuButton(secondRowX + ((buttonWidth + buttonGap) * 2), secondRowY, buttonWidth, buttonHeight, "RELOAD", reload, -1, true);
 		add(reloadButton);
 		buttons.push(reloadButton);
 
@@ -308,6 +329,9 @@ class ModsMenuState extends MusicBeatState
 		{
 			focusGroup.visible = false;
 			noModsTxt.visible = true;
+			moveToTopButton.enabled = false;
+			moveUpButton.enabled = false;
+			moveDownButton.enabled = false;
 			settingsButton.enabled = false;
 			toggleButton.enabled = false;
 			bulkButton.enabled = false;
@@ -583,9 +607,22 @@ class ModsMenuState extends MusicBeatState
 			selectedFilterIndex = 0;
 
 		curSelectedMod = filteredMods.length > 0 ? filteredMods[selectedFilterIndex] : -1;
+		checkReorderButtons();
 		lastSearchText = normalized;
 		updateItemPositions(false);
 		updateModDisplayData(false);
+	}
+
+	function checkReorderButtons():Void
+	{
+		if (moveToTopButton == null || moveUpButton == null || moveDownButton == null)
+			return;
+
+		var canReorder:Bool = modsList != null && modsList.all.length > 1
+			&& filteredMods.length == modsList.all.length;
+		moveToTopButton.enabled = canReorder;
+		moveUpButton.enabled = canReorder;
+		moveDownButton.enabled = canReorder;
 	}
 
 	function selectFilteredPosition(position:Int, animate:Bool = false):Void
