@@ -90,10 +90,8 @@ class FreeplayDJPreloader
 		{
 			trace('Freeplay DJ preload could not resolve the selected character: $e');
 		}
-		finally
-		{
-			ModsHelper.loadModDir(previousMod);
-		}
+
+		ModsHelper.loadModDir(previousMod);
 
 		if (atlasPath == null || atlasPath.trim().length == 0 || spriteMapPath == null || animationPath == null || imageKey == null)
 			return;
@@ -293,10 +291,7 @@ class FreeplayDJPreloader
 				{
 					trace('Freeplay DJ bitmap fallback failed: $e');
 				}
-				finally
-				{
-					ModsHelper.loadModDir(previousMod);
-				}
+				ModsHelper.loadModDir(previousMod);
 			}
 		}
 
