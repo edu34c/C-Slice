@@ -14,6 +14,9 @@ import openfl.utils.Assets;
 #if (target.threaded)
 import lime.system.ThreadPool;
 #end
+#if (target.threaded && !web)
+import lime.system.WorkOutput;
+#end
 #if sys
 import sys.io.File;
 import sys.FileSystem;
@@ -25,7 +28,10 @@ class FlxPartialSound
 {
 	#if (target.threaded && !web)
 	static var pendingLoads:Map<String, Promise<Sound>> = new Map();
-	static var pendingLoadPools:Map<String, ThreadPool> = new Map();
+	static var pendingLoadJobs:Map<String, Int> = new Map();
+	static var pendingLoadTokens:Map<String, Int> = new Map();
+	static var partialLoadPool:ThreadPool;
+	static var nextLoadToken:Int = 0;
 	#end
 
 	static inline function partialCacheKey(path:String, rangeStart:Float, rangeEnd:Float):String
@@ -34,18 +40,177 @@ class FlxPartialSound
 	}
 
 	#if (target.threaded && !web)
-	static inline function isPendingLoad(cacheKey:String, promise:Promise<Sound>):Bool
+	static function getPartialLoadPool():ThreadPool
 	{
-		return pendingLoads.get(cacheKey) == promise && !promise.isError;
+		if (partialLoadPool == null)
+		{
+			partialLoadPool = new ThreadPool(0, 1);
+			partialLoadPool.onComplete.add(completePartialLoad);
+			partialLoadPool.onError.add(errorPartialLoad);
+		}
+		return partialLoadPool;
 	}
 
-	static function finishPendingLoad(cacheKey:String, promise:Promise<Sound>):Void
+	static function finishPendingLoad(cacheKey:String, promise:Promise<Sound>, token:Int):Void
 	{
-		if (pendingLoads.get(cacheKey) == promise)
+		if (pendingLoads.get(cacheKey) == promise && pendingLoadTokens.get(cacheKey) == token)
 		{
 			pendingLoads.remove(cacheKey);
-			pendingLoadPools.remove(cacheKey);
+			pendingLoadJobs.remove(cacheKey);
+			pendingLoadTokens.remove(cacheKey);
 		}
+	}
+
+	static function processPartialLoadJob(state:Dynamic, output:WorkOutput):Void
+	{
+		try
+		{
+			switch (state.stage)
+			{
+				case 0:
+					var path:String = state.path;
+					if (Path.extension(path) != "ogg")
+						throw "Unsupported file type: " + Path.extension(path);
+
+					var data:Bytes = null;
+					if (FileSystem.exists(path))
+						data = File.getBytes(path);
+					else if (Assets.exists(path))
+						data = Assets.getBytes(path);
+
+					if (data == null)
+						throw "Cannot load file: " + path;
+
+					state.data = data;
+					state.size = data.length;
+					state.input = new BytesInput(data);
+					state.stage = 1;
+
+				case 1:
+					var introBytes = Bytes.alloc(16 * 400);
+					var input:BytesInput = cast state.input;
+					for (i in 0...(16 * 400))
+						introBytes.set(i, input.readByte());
+
+					state.intro = cleanOggBytes(introBytes);
+					state.stage = 2;
+
+				case 2:
+					var size:Int = state.size;
+					var rangeMin:Float = state.rangeStart * size;
+					var rangeMax:Float = state.rangeEnd * size;
+					var segmentLength:Int = Std.int(rangeMax - rangeMin);
+					var segmentBytes = Bytes.alloc(segmentLength);
+					var input:BytesInput = cast state.input;
+					input.position = Std.int(rangeMin);
+
+					var position = 0;
+					while (position < segmentLength)
+					{
+						segmentBytes.set(position, input.readByte());
+						position++;
+					}
+
+					state.segment = cleanOggBytes(segmentBytes);
+					state.stage = 3;
+
+				case 3:
+					var intro:Bytes = cast state.intro;
+					var segment:Bytes = cast state.segment;
+					var combined = Bytes.alloc(intro.length + segment.length);
+					combined.blit(0, intro, 0, intro.length);
+					combined.blit(intro.length, segment, 0, segment.length);
+
+					@:privateAccess
+					{
+						intro.b.clear();
+						segment.b.clear();
+					}
+
+					var input:BytesInput = cast state.input;
+					input.close();
+					state.data = null;
+					state.input = null;
+					state.intro = null;
+					state.segment = null;
+					state.combined = combined;
+					state.stage = 4;
+
+				case 4:
+					var combined:Bytes = cast state.combined;
+					var audioBuffer = parseBytesOgg(combined, true);
+					if (audioBuffer == null)
+						throw "Failed to decode partial OGG audio";
+
+					state.combined = null;
+					output.sendComplete({
+						cacheKey: state.cacheKey,
+						token: state.token,
+						audioBuffer: audioBuffer
+					});
+
+				default:
+					throw "Invalid partial sound load stage";
+			}
+		}
+		catch (error:Dynamic)
+		{
+			if (state.input != null)
+			{
+				try
+					(cast state.input : BytesInput).close()
+				catch (_:Dynamic) {}
+			}
+			output.sendError({
+				cacheKey: state.cacheKey,
+				token: state.token,
+				error: error
+			});
+		}
+	}
+
+	static function completePartialLoad(result:Dynamic):Void
+	{
+		if (result == null)
+			return;
+
+		var cacheKey:String = result.cacheKey;
+		var token:Null<Int> = pendingLoadTokens.get(cacheKey);
+		var promise = pendingLoads.get(cacheKey);
+		if (promise == null || token == null || token != result.token || promise.isError)
+			return;
+
+		try
+		{
+			var audioBuffer:AudioBuffer = cast result.audioBuffer;
+			if (audioBuffer == null)
+				throw "Failed to create partial audio buffer";
+
+			var sound = Sound.fromAudioBuffer(audioBuffer);
+			Assets.cache.setSound(cacheKey, sound);
+			finishPendingLoad(cacheKey, promise, result.token);
+			promise.complete(sound);
+		}
+		catch (error:Dynamic)
+		{
+			finishPendingLoad(cacheKey, promise, result.token);
+			promise.error(error);
+		}
+	}
+
+	static function errorPartialLoad(result:Dynamic):Void
+	{
+		if (result == null)
+			return;
+
+		var cacheKey:String = result.cacheKey;
+		var token:Null<Int> = pendingLoadTokens.get(cacheKey);
+		var promise = pendingLoads.get(cacheKey);
+		if (promise == null || token == null || token != result.token || promise.isError)
+			return;
+
+		finishPendingLoad(cacheKey, promise, result.token);
+		promise.error(result.error);
 	}
 	#end
 
@@ -57,13 +222,13 @@ class FlxPartialSound
 		if (promise == null)
 			return;
 
+		var jobId = pendingLoadJobs.get(cacheKey);
+		if (jobId != null && partialLoadPool != null)
+			partialLoadPool.cancelJob(jobId);
+
 		pendingLoads.remove(cacheKey);
-		var threadPool = pendingLoadPools.get(cacheKey);
-		pendingLoadPools.remove(cacheKey);
-
-		if (threadPool != null)
-			threadPool.cancel();
-
+		pendingLoadJobs.remove(cacheKey);
+		pendingLoadTokens.remove(cacheKey);
 		promise.error("Cancelled partial sound load");
 		#end
 	}
@@ -166,136 +331,32 @@ class FlxPartialSound
 
 		#if (target.threaded && !web)
 		pendingLoads.set(cacheKey, promise);
-		#end
+		var token = nextLoadToken++;
+		pendingLoadTokens.set(cacheKey, token);
 
-		var byteNum:Int = 0;
-		var loadPool:Null<ThreadPool> = null;
-
-		// on native, it will always be an ogg file, although eventually we might want to add WAV?
-		loadBytes(path, function(pool:ThreadPool)
+		try
 		{
-			loadPool = pool;
-			#if (target.threaded && !web)
-			pendingLoadPools.set(cacheKey, pool);
-			#end
-		}).onComplete(function(data:Bytes)
+			var state:Dynamic = {
+				cacheKey: cacheKey,
+				path: path,
+				rangeStart: rangeStart,
+				rangeEnd: rangeEnd,
+				token: token,
+				stage: 0
+			};
+			var jobId = getPartialLoadPool().run(processPartialLoadJob, state);
+			pendingLoadJobs.set(cacheKey, jobId);
+		}
+		catch (error:Dynamic)
 		{
-			#if (target.threaded && !web)
-			if (pendingLoadPools.get(cacheKey) == loadPool)
-				pendingLoadPools.remove(cacheKey);
-			if (!isPendingLoad(cacheKey, promise))
-				return;
-			#end
-
-			var input = new BytesInput(data);
-
-			#if !hl
-			@:privateAccess
-			var size = input.b.length;
-			#else
-			var size = input.length;
-			#end
-
-			switch (Path.extension(path))
-			{
-				case "ogg":
-					var oggBytesAsync = new Future<Bytes>(function()
-					{
-						var oggBytesIntro = Bytes.alloc(16 * 400);
-						while (byteNum < 16 * 400)
-						{
-							oggBytesIntro.set(byteNum, input.readByte());
-							byteNum++;
-						}
-						return cleanOggBytes(oggBytesIntro);
-					}, true);
-
-					oggBytesAsync.onComplete(function(oggBytesIntro:Bytes)
-					{
-						#if (target.threaded && !web)
-						if (!isPendingLoad(cacheKey, promise))
-						{
-							input.close();
-							return;
-						}
-						#end
-
-						var oggRangeMin:Float = rangeStart * size;
-						var oggRangeMax:Float = rangeEnd * size;
-						var oggBytesFull = Bytes.alloc(Std.int(oggRangeMax - oggRangeMin));
-
-						byteNum = 0;
-						input.position = Std.int(oggRangeMin);
-
-						var fullBytesAsync = new Future<Bytes>(function()
-						{
-							while (byteNum < oggRangeMax - oggRangeMin)
-							{
-								oggBytesFull.set(byteNum, input.readByte());
-								byteNum++;
-							}
-							return cleanOggBytes(oggBytesFull);
-						}, true);
-
-						fullBytesAsync.onComplete(function(fullAssOgg:Bytes)
-						{
-							input.close();
-
-							#if (target.threaded && !web)
-							if (!isPendingLoad(cacheKey, promise))
-								return;
-							#end
-
-							var oggFullBytes = Bytes.alloc(oggBytesIntro.length + fullAssOgg.length);
-							oggFullBytes.blit(0, oggBytesIntro, 0, oggBytesIntro.length);
-							oggFullBytes.blit(oggBytesIntro.length, fullAssOgg, 0, fullAssOgg.length);
-							@:privateAccess
-							{
-								oggBytesIntro.b.clear();
-								fullAssOgg.b.clear();
-							}
-
-							var audioBuffer:AudioBuffer = parseBytesOgg(oggFullBytes, true);
-							var sndShit = Sound.fromAudioBuffer(audioBuffer);
-							Assets.cache.setSound(cacheKey, sndShit);
-
-							#if (target.threaded && !web)
-							finishPendingLoad(cacheKey, promise);
-							#end
-							promise.complete(sndShit);
-						}).onError(function(error)
-						{
-							input.close();
-							#if (target.threaded && !web)
-							if (isPendingLoad(cacheKey, promise))
-								finishPendingLoad(cacheKey, promise);
-							#end
-							promise.error(error);
-						});
-					}).onError(function(error)
-					{
-						input.close();
-						#if (target.threaded && !web)
-						if (isPendingLoad(cacheKey, promise))
-							finishPendingLoad(cacheKey, promise);
-						#end
-						promise.error(error);
-					});
-
-				default:
-					#if (target.threaded && !web)
-					finishPendingLoad(cacheKey, promise);
-					#end
-					promise.error("Unsupported file type: " + Path.extension(path));
-			}
-		}).onError(function(error)
-		{
-			#if (target.threaded && !web)
-			if (isPendingLoad(cacheKey, promise))
-				finishPendingLoad(cacheKey, promise);
-			#end
+			pendingLoads.remove(cacheKey);
+			pendingLoadJobs.remove(cacheKey);
+			pendingLoadTokens.remove(cacheKey);
 			promise.error(error);
-		});
+		}
+		#else
+		promise.error("Background partial sound loading is unavailable on this target");
+		#end
 
 		return promise;
 		#end
