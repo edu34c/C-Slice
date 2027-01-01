@@ -5050,9 +5050,11 @@ public function callOnLuas(funcToCall:String, args:Array<Dynamic> = null, ignore
 			returnVal = myValue;
 
 		if (script.closed)
+		{
 			if (arr == null)
 				arr = [];
 			arr.push(script);
+		}
 	}
 
 	if (arr != null && arr.length > 0)
