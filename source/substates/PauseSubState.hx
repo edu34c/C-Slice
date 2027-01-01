@@ -113,13 +113,20 @@ class PauseSubState extends MusicBeatSubstate
 			for (i in 0...Difficulty.list.length)
 			{
 				var diff:String = Difficulty.getString(i);
+				var diffName:String = Difficulty.getString(i, false);
+
+				// Story Mode follows V-Slice: only expose the standard campaign difficulties.
+				// Freeplay keeps the complete difficulty list, including Erect variants.
+				if (PlayState.isStoryMode && !Difficulty.defaultList.contains(diffName))
+					continue;
+
 				var chartSongName:String = songLowercase;
 
 				if (useErect)
 				{
-					if (chartSongName.endsWith("-erect") && diff != "Erect" && diff != "Nightmare")
+					if (chartSongName.endsWith("-erect") && diffName != "Erect" && diffName != "Nightmare")
 						chartSongName = chartSongName.substring(0, chartSongName.length - "-erect".length);
-					else if (!chartSongName.endsWith("-erect") && (diff == "Erect" || diff == "Nightmare"))
+					else if (!chartSongName.endsWith("-erect") && (diffName == "Erect" || diffName == "Nightmare"))
 						chartSongName += "-erect";
 				}
 
@@ -618,23 +625,41 @@ class PauseSubState extends MusicBeatSubstate
 					return;
 				}
 
-				if (difficultyChoiceIndices.length <= 1 || curSelected >= difficultyChoiceIndices.length)
+				if (curSelected < 0 || curSelected >= difficultyChoices.length
+					|| curSelected >= difficultyChoiceIndices.length || difficultyChoiceIndices.length <= 1
+					|| selectedOption != difficultyChoices[curSelected])
+					return;
+
+				var selectedDifficultyIndex:Int = difficultyChoiceIndices[curSelected];
+				if (selectedDifficultyIndex < 0 || selectedDifficultyIndex >= Difficulty.list.length)
+				{
+					menuItems = menuItemsOG;
+					regenMenu();
+					return;
+				}
+
+				var selectedDifficultyName:String = Difficulty.getString(selectedDifficultyIndex, false);
+				// Revalidate at confirmation time; hiding an option is not the only guard.
+				if (PlayState.isStoryMode && !Difficulty.defaultList.contains(selectedDifficultyName))
+				{
+					menuItems = menuItemsOG;
+					regenMenu();
+					return;
+				}
+
+				if (selectedDifficultyIndex == PlayState.storyDifficulty)
 					return;
 
 				var songLowercase:String = Paths.formatToSongPath(PlayState.SONG.song);
 				var useErect = FreeplayMeta.getMeta(songLowercase).allowErectVariants;
 				if(useErect){
-					var curDiffText = selectedOption;
-					if(songLowercase.endsWith("-erect") && curDiffText != "Erect" && curDiffText != "Nightmare"){
+					if(songLowercase.endsWith("-erect") && selectedDifficultyName != "Erect" && selectedDifficultyName != "Nightmare"){
 						songLowercase = songLowercase.substring(0,songLowercase.length-"-erect".length);
 					}
-					else if(!songLowercase.endsWith("-erect") && (curDiffText == "Erect" || curDiffText == "Nightmare")){
+					else if(!songLowercase.endsWith("-erect") && (selectedDifficultyName == "Erect" || selectedDifficultyName == "Nightmare")){
 						songLowercase = songLowercase+"-erect";
 					}
 				}
-				var selectedDifficultyIndex:Int = difficultyChoiceIndices[curSelected];
-				if (selectedDifficultyIndex == PlayState.storyDifficulty)
-					return;
 
 				var poop:String = Highscore.formatSong(songLowercase, selectedDifficultyIndex);
 				try
