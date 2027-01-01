@@ -16,6 +16,13 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			BOOL); //Variable type
 		addOption(option);
 
+		var option:Option = new Option('HUD Text Style',
+			'Chooses between the original Psych score text and the C-Slice HUD. Use legacy bar temporarily overrides this choice.',
+			'hudTextStyle',
+			STRING,
+			['Psych', 'C-Slice']);
+		addOption(option);
+
 		var option:Option = new Option('Icon Bop Style',
 			'Chooses the health icon animation style: the current Psych bop or the V-Slice-style bop.',
 			'iconBopStyle',

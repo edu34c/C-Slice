@@ -58,6 +58,7 @@ import states.InitState;
 	public var cameraMovementReturnDelay:Float = 0.25;
 	public var fadeAudio:Bool = true;
 	public var hideHud:Bool = false;
+	public var hudTextStyle:String = 'C-Slice';
 	public var iconBopStyle:String = 'V-Slice';
 
 	public var vsliceMobileControls:Bool = false;
@@ -241,6 +242,7 @@ class ClientPrefs {
 		sanitizeCameraMovementPrefs();
 		sanitizeWideScreenArrowOffset();
 		sanitizeFontStyle();
+		sanitizeHudTextStyle();
 		for (key in Reflect.fields(data))
 			Reflect.setField(FlxG.save.data, key, Reflect.field(data, key));
 
@@ -289,6 +291,12 @@ class ClientPrefs {
 			data.fontStyle = "VCR";
 	}
 
+	private static function sanitizeHudTextStyle():Void
+	{
+		if (data.hudTextStyle != "Psych" && data.hudTextStyle != "C-Slice")
+			data.hudTextStyle = "C-Slice";
+	}
+
 	public static function loadPrefs() {
 		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
 
@@ -299,6 +307,7 @@ class ClientPrefs {
 		sanitizeCameraMovementPrefs();
 		sanitizeWideScreenArrowOffset();
 		sanitizeFontStyle();
+		sanitizeHudTextStyle();
 		
 		if(Main.debugDisplay != null){
 			Main.debugDisplay.isAdvanced = data.fpsRework;

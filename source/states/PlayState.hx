@@ -241,7 +241,7 @@ class PlayState extends MusicBeatState
 	private var scoreHudLastBotplay:Bool = false;
 	private var scoreHudLastPractice:Bool = false;
 	private var scoreHudLastInstakill:Bool = false;
-	private var scoreHudLegacyMode:Bool = false;
+	private var scoreHudCurrentMode:String = "";
 
 	private var scoreHudCurrentR:Float = 255;
 	private var scoreHudCurrentG:Float = 255;
@@ -629,21 +629,11 @@ class PlayState extends MusicBeatState
 		}
 
 		scoreTxt = new FlxText(0, healthBar.y + 40, FlxG.width, "", 20);
-		scoreTxt.antialiasing = ClientPrefs.data.antialiasing;
-		scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 22 : 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		scoreTxt.scrollFactor.set();
 		scoreTxt.visible = !ClientPrefs.data.hideHud;
-		scoreHudLegacyMode = ClientPrefs.data.vsliceLegacyBar;
-		if (!scoreHudLegacyMode)
-		{
-			scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 18 : 16, FlxColor.WHITE, CENTER);
-			scoreTxt.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
-			scoreTxt.alpha = 0.9;
-			scoreTxt.antialiasing = true;
-			scoreTxt.y += 4;
-		}
-		updateScore(false);
 		uiGroup.add(scoreTxt);
+		updateScoreHudMode();
+		updateScore(false);
 
 		botplayTxt = new FlxText(400, healthBar.y - 90, FlxG.width - 800, Language.getPhrase("Botplay").toUpperCase(), 32);
 		botplayTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -1369,7 +1359,7 @@ class PlayState extends MusicBeatState
 
 	public dynamic function updateScoreText()
 	{
-		if (ClientPrefs.data.vsliceLegacyBar)
+		if (getScoreHudMode() != "C-Slice")
 		{
 			if (scoreTxt == null)
 				return;
@@ -1514,7 +1504,7 @@ class PlayState extends MusicBeatState
 
 	private function updateScoreHudColor(elapsed:Float):Void
 	{
-		if (scoreTxt == null || ClientPrefs.data.vsliceLegacyBar)
+		if (scoreTxt == null || getScoreHudMode() != "C-Slice")
 			return;
 
 		var healthPercent:Int = getScoreHudHealth();
@@ -1576,13 +1566,21 @@ class PlayState extends MusicBeatState
 		}
 	}
 
+	private function getScoreHudMode():String
+	{
+		if (ClientPrefs.data.vsliceLegacyBar)
+			return "V-Slice";
+
+		return ClientPrefs.data.hudTextStyle == "Psych" ? "Psych" : "C-Slice";
+	}
+
 	private function updateScoreHudMode():Void
 	{
-		var legacyMode:Bool = ClientPrefs.data.vsliceLegacyBar;
-		if (legacyMode == scoreHudLegacyMode)
+		var nextMode:String = getScoreHudMode();
+		if (nextMode == scoreHudCurrentMode)
 			return;
 
-		scoreHudLegacyMode = legacyMode;
+		scoreHudCurrentMode = nextMode;
 		if (scoreTxt != null)
 		{
 			if (scoreTxtTween != null)
@@ -1591,25 +1589,33 @@ class PlayState extends MusicBeatState
 				scoreTxtTween = null;
 			}
 			scoreTxt.scale.set(1, 1);
+			scoreTxt.color = FlxColor.WHITE;
 
-			if (legacyMode)
+			switch (nextMode)
 			{
-				scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 22 : 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-				scoreTxt.borderSize = 1.25;
-				scoreTxt.alpha = 1;
-				scoreTxt.antialiasing = ClientPrefs.data.antialiasing;
-				scoreTxt.y = healthBar.y + 40;
-			}
-			else
-			{
-				scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 18 : 16, FlxColor.WHITE, CENTER);
-				scoreTxt.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
-				scoreTxt.alpha = 0.9;
-				scoreTxt.antialiasing = true;
-				scoreTxt.y = healthBar.y + 44;
-				scoreHudCurrentR = 255;
-				scoreHudCurrentG = 255;
-				scoreHudCurrentB = 255;
+				case "V-Slice":
+					scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 22 : 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+					scoreTxt.borderSize = 1.25;
+					scoreTxt.alpha = 1;
+					scoreTxt.antialiasing = ClientPrefs.data.antialiasing;
+					scoreTxt.y = healthBar.y + 40;
+
+				case "Psych":
+					scoreTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+					scoreTxt.borderSize = 1.25;
+					scoreTxt.alpha = 1;
+					scoreTxt.antialiasing = true;
+					scoreTxt.y = healthBar.y + 40;
+
+				default:
+					scoreTxt.setFormat(Paths.font("vcr.ttf"), ClientPrefs.data.fontStyle == "PhantomMuff" ? 18 : 16, FlxColor.WHITE, CENTER);
+					scoreTxt.setBorderStyle(FlxTextBorderStyle.OUTLINE, 0xD9000000, 1);
+					scoreTxt.alpha = 0.9;
+					scoreTxt.antialiasing = true;
+					scoreTxt.y = healthBar.y + 44;
+					scoreHudCurrentR = 255;
+					scoreHudCurrentG = 255;
+					scoreHudCurrentB = 255;
 			}
 		}
 
@@ -1629,12 +1635,13 @@ class PlayState extends MusicBeatState
 
 	private function updateScoreHud(elapsed:Float):Void
 	{
+		var currentMode:String = getScoreHudMode();
 		if (botplayTxt != null)
-			botplayTxt.visible = false;
+			botplayTxt.visible = currentMode == "Psych" && cpuControlled && !ClientPrefs.data.hideHud;
 
 		updateScoreHudMode();
 
-		if (ClientPrefs.data.vsliceLegacyBar)
+		if (currentMode != "C-Slice")
 			return;
 
 		updateScoreHudColor(elapsed);
@@ -2448,8 +2455,11 @@ override public function update(elapsed:Float)
 		setOnScripts('curDecBeat', curDecBeat);
 	}
 
-	if (botplayTxt != null)
-		botplayTxt.visible = false;
+	if (botplayTxt != null && botplayTxt.visible)
+	{
+		botplaySine += 180 * elapsed;
+		botplayTxt.alpha = 1 - Math.sin((Math.PI * botplaySine) / 180);
+	}
 
 	if ((controls.PAUSE #if TOUCH_CONTROLS_ALLOWED || touchPad?.buttonP.justPressed #end#if android || FlxG.android.justReleased.BACK #end)
 		&& startedCountdown
