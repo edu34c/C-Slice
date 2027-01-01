@@ -5023,11 +5023,13 @@ public function callOnLuas(funcToCall:String, args:Array<Dynamic> = null, ignore
 	if (excludeValues == null)
 		excludeValues = [LuaUtils.Function_Continue];
 
-	var arr:Array<FunkinLua> = [];
+	var arr:Array<FunkinLua> = null;
 	for (script in luaArray)
 	{
 		if (script.closed)
 		{
+			if (arr == null)
+				arr = [];
 			arr.push(script);
 			continue;
 		}
@@ -5048,10 +5050,12 @@ public function callOnLuas(funcToCall:String, args:Array<Dynamic> = null, ignore
 			returnVal = myValue;
 
 		if (script.closed)
+			if (arr == null)
+				arr = [];
 			arr.push(script);
 	}
 
-	if (arr.length > 0)
+	if (arr != null && arr.length > 0)
 		for (script in arr)
 			luaArray.remove(script);
 	#end
