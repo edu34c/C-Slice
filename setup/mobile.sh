@@ -11,7 +11,7 @@ haxelib git flxanimate https://github.com/Psych-Slice/FlxAnimate.git 82a720663f9
 haxelib git funkin.vis https://github.com/FunkinCrew/funkVis 22b1ce089dd924f15cdc4632397ef3504d464e90 --quiet --skip-dependencies
 haxelib git hxcpp https://github.com/Psych-Slice/hxcpp.git 65b851f749a10c1df34f2ef55836bdec67ee81c2 --quiet --skip-dependencies
 
-haxelib git openfl https://github.com/edu34c/openfl.git 99ceb647b3b39f9e059250cdb155e630165a501d --quiet --skip-dependencies
+haxelib git openfl https://github.com/FunkinCrew/openfl.git c4fa1dcfc384f07bb537e08cae671f9507fe49e6 --quiet --skip-dependencies
 haxelib git lime https://github.com/Psych-Slice/lime-pslice.git c6ed780a33cfc07d3fd2fd7325c1428236bc4b61 --quiet
 python3 setup/patch_android_gles.py
 
