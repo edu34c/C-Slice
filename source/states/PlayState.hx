@@ -1604,7 +1604,7 @@ class PlayState extends MusicBeatState
 					scoreTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 					scoreTxt.borderSize = 1.25;
 					scoreTxt.alpha = 1;
-					scoreTxt.antialiasing = true;
+					scoreTxt.antialiasing = false;
 					scoreTxt.y = healthBar.y + 40;
 
 				default:
