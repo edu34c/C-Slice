@@ -21,6 +21,7 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			'hudTextStyle',
 			STRING,
 			['Psych', 'C-Slice']);
+		option.defaultValue = 'C-Slice';
 		addOption(option);
 
 		var option:Option = new Option('Icon Bop Style',
